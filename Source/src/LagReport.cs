@@ -78,7 +78,7 @@ internal static class LagReport
     // The running program keeps its log open for writing; reading it must not need exclusive access.
     static IEnumerable<string> ReadLinesShared(string path){using var stream=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite);using var reader=new StreamReader(stream);while(reader.ReadLine() is {} line)yield return line;}
     internal static string Run(string? path,double thresholdSeconds=20){
-        string folder=Environment.GetEnvironmentVariable("LIVE_TRANSCRIPT_DIAGNOSTICS_ROOT")??Path.Combine(AppContext.BaseDirectory,"diagnostics");
+        string folder=Environment.GetEnvironmentVariable("LIVE_TRANSCRIPT_DIAGNOSTICS_ROOT")??PortablePaths.Diagnostics;
         path??=new DirectoryInfo(folder).EnumerateFiles("*.jsonl").Where(f=>!Diagnostics.IsDictation(f)).OrderByDescending(f=>f.LastWriteTimeUtc).FirstOrDefault()?.FullName;
         if(path==null||!File.Exists(path))return "No session log found in "+folder;
         return "Log: "+Path.GetFileName(path)+Environment.NewLine+Render(Analyze(ReadLinesShared(path),thresholdSeconds),thresholdSeconds);

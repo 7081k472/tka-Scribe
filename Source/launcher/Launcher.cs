@@ -6,8 +6,8 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-[assembly:System.Reflection.AssemblyVersion("0.15.1.0")]
-[assembly:System.Reflection.AssemblyFileVersion("0.15.1.0")]
+[assembly:System.Reflection.AssemblyVersion("0.15.1.1")]
+[assembly:System.Reflection.AssemblyFileVersion("0.15.1.1")]
 [assembly:System.Reflection.AssemblyProduct("tka-Scribe")]
 // Tiny launcher uses the .NET Framework built into supported Windows 11.
 // The actual WPF app and its private, self-contained runtime live in Program.

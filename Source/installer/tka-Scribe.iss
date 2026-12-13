@@ -1,12 +1,13 @@
-; x64 installer for tka-Scribe (user request 2026-12-13, same procedure as tka-AudioSwitcher), built with Inno Setup 7 by
-; scripts/publish-github.ps1:
+; x64 installer for tka-Scribe (tka Build & Release Spec; user decisions 2026-12-13), built with Inno Setup 7 by scripts/publish-github.ps1:
 ;   ISCC.exe /DAppVersion=<version> /DPortableDir=<Portable folder without model weights> /DOutputDir=<folder> /DOutputName=<file name> tka-Scribe.iss
-; - per user, no administrator rights: %LOCALAPPDATA%\Programs\tka-Scribe. The folder stays writable, so it works exactly like the
-;   Portable ZIP: settings, glossary, recordings and the models downloaded on the first start live beside the program, and the
-;   in-app update (src/Updates.cs) swaps the Program folder there.
-; - a reinstall or newer setup replaces the Program folder (Program\diagnostics stays) and the launcher; settings, glossary, voice
-;   profiles, recordings and models are never overwritten or removed, not even by the uninstaller.
+; - installs by default for all users to C:\Program Files\tka-Scribe (administrator prompt once); the language of Setup can always be
+;   chosen among the languages of the app (English, German).
+; - only program files: launcher, Program, Manual, factory settings/glossary and the model descriptions as templates, plus the marker
+;   tka-Scribe.installed. With the marker the app keeps all user data (settings, glossary, recordings, voice profiles, models,
+;   diagnostics) in %LOCALAPPDATA%\tka-Scribe (src/PortablePaths.cs); Setup and the uninstaller never touch that folder.
+; - a newer Setup replaces the program files; Program\diagnostics of an older layout is kept.
 ; - a running tka-Scribe is never closed or killed: Setup asks the user to exit it (AppMutex, see DesktopInstance.RunningMutex).
+; - the in-app update of an installed copy runs this Setup silently (/SILENT /ALLUSERS) after the app has ended (src/Updates.cs).
 #ifndef AppVersion
   #error Pass /DAppVersion=<version>
 #endif
@@ -24,18 +25,19 @@
 AppId=tka-Scribe
 AppName=tka-Scribe
 AppVersion={#AppVersion}
-AppVerName=tka-Scribe {#AppVersion}
+AppVerName=tka-Scribe v{#AppVersion}
 AppPublisher=tka
 AppPublisherURL=https://github.com/7081k472/tka-Scribe
 AppSupportURL=https://github.com/7081k472/tka-Scribe/issues
 AppUpdatesURL=https://github.com/7081k472/tka-Scribe/releases
 VersionInfoVersion={#AppVersion}
 VersionInfoDescription=tka-Scribe Setup
-DefaultDirName={localappdata}\Programs\tka-Scribe
+DefaultDirName={autopf}\tka-Scribe
 DefaultGroupName=tka-Scribe
 DisableProgramGroupPage=yes
 DisableDirPage=auto
-PrivilegesRequired=lowest
+PrivilegesRequired=admin
+PrivilegesRequiredOverridesAllowed=dialog commandline
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.22000
@@ -51,43 +53,43 @@ OutputBaseFilename={#OutputName}
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
-ShowLanguageDialog=auto
+ShowLanguageDialog=yes
 UsePreviousLanguage=no
 
 [Languages]
+; exactly the program languages of the app (ProgramLanguage.cs)
 Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "de"; MessagesFile: "compiler:Languages\German.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
+[InstallDelete]
+; generated files of the previous version (the manual is rebuilt with every release)
+Type: filesandordirs; Name: "{app}\Manual"
+
 [Files]
-; Program and launcher: always the files of this version.
 Source: "{#PortableDir}\tka-Scribe.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#PortableDir}\Program\*"; DestDir: "{app}\Program"; Excludes: "diagnostics,*.partial"; Flags: ignoreversion recursesubdirs createallsubdirs
-; Model descriptions and licences (no weights; the app offers the download on the first start).
-Source: "{#PortableDir}\models\*"; DestDir: "{app}\models"; Excludes: "*.gguf,*.partial"; Flags: ignoreversion recursesubdirs createallsubdirs uninsneveruninstall
-; Factory settings and an empty glossary only on the first installation; the user's own files are never replaced or removed.
-Source: "{#PortableDir}\tka-Scribe.json"; DestDir: "{app}"; Flags: onlyifdoesntexist uninsneveruninstall
-Source: "{#PortableDir}\glossary.txt"; DestDir: "{app}"; Flags: onlyifdoesntexist uninsneveruninstall
-
-[Dirs]
-Name: "{app}\Transcripts"; Flags: uninsneveruninstall
+Source: "{#PortableDir}\Manual\*"; DestDir: "{app}\Manual"; Flags: ignoreversion recursesubdirs createallsubdirs
+; templates the app copies into %LOCALAPPDATA%\tka-Scribe: model descriptions and small bundled models (no weights), factory settings, empty glossary
+Source: "{#PortableDir}\models\*"; DestDir: "{app}\models"; Excludes: "*.gguf,*.partial"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#PortableDir}\tka-Scribe.json"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#PortableDir}\glossary.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{userprograms}\tka-Scribe"; Filename: "{app}\tka-Scribe.exe"; WorkingDir: "{app}"
-Name: "{userdesktop}\tka-Scribe"; Filename: "{app}\tka-Scribe.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{autoprograms}\tka-Scribe"; Filename: "{app}\tka-Scribe.exe"; WorkingDir: "{app}"
+Name: "{autodesktop}\tka-Scribe"; Filename: "{app}\tka-Scribe.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\tka-Scribe.exe"; Description: "{cm:LaunchProgram,tka-Scribe}"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent
+; started as the signed-in user, not with the administrator rights of Setup
+Filename: "{app}\tka-Scribe.exe"; Description: "{cm:LaunchProgram,tka-Scribe}"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 
 [UninstallDelete]
-; Leftovers of an in-app update (the previous program files); personal files stay.
-Type: filesandordirs; Name: "{app}\Program.previous"
+Type: files; Name: "{app}\tka-Scribe.installed"
 
 [Code]
-// Before files are copied: remove the program files of an older installation so nothing stale stays behind; Program\diagnostics
-// (calibration and logs, user state) is kept.
+// Before files are copied: remove the program files of an older installation so nothing stale stays behind; Program\diagnostics is kept.
 procedure ClearProgram(const Folder: String);
 var Found: TFindRec; Path: String;
 begin
@@ -108,6 +110,8 @@ end;
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssInstall then ClearProgram(ExpandConstant('{app}\Program'));
+  // the marker switches the app to the installed layout (data in %LOCALAPPDATA%\tka-Scribe)
+  if CurStep = ssPostInstall then SaveStringToFile(ExpandConstant('{app}\tka-Scribe.installed'), 'Installed by Setup {#AppVersion}. User data: %LOCALAPPDATA%\tka-Scribe' + #13#10, False);
 end;
 
 // Remove the "Start with Windows" entry of the app only if it starts THIS installed copy (a portable copy elsewhere keeps its own).

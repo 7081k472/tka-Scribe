@@ -1,6 +1,6 @@
 """Generate the self-contained English manual (offline HTML + native manual.json) from the frozen release identity and real WPF captures.
 
-The same tree is shown in the app (logo button) and in 'Manual/index.html'. Only tags the native viewer knows are used:
+The same tree is shown in the app (logo button) and in 'Portable/Manual/index.html' (since 0.15.1.1 inside Portable; tka Build & Release Spec). Only tags the native viewer knows are used:
 h1-h3, p, ul/ol/li, two-column tables, img/figure/figcaption, a, strong/em/code; div and section are containers. Keep tables at exactly two columns.
 The native viewer also reads two classes: an image with class "wide" (the flow diagrams) uses the full width, and a div or p with class
 "note", "tip" or "example" becomes a tinted call-out. Since 0.15.0.1 there is a German manual as well (manual-de.json, index-de.html, written by manual-de.py with the screenshots *-de.png); the program language decides which one the app shows."""
@@ -59,6 +59,9 @@ footer{margin-top:32px;font-size:13px;color:var(--subtle)}
 # 0.12.5: the folder was called 'Description und Manual' until 0.12.4. Its images are taken over and the old folder, which holds only
 # generated files (index.html, manual.json, images), is removed so that only one manual folder remains beside Portable.
 def migrate(root,out):
+    # 0.15.1.1 (user request 2026-12-13, tka Build & Release Spec): the manual moved from <workspace>/Manual into Portable/Manual.
+    former=root/'Manual'
+    if former.is_dir() and not out.exists():out.parent.mkdir(parents=True,exist_ok=True);former.rename(out)
     old=root/'Description und Manual'
     if not old.is_dir():return
     generated=all(p.is_dir() or p.name in ('index.html','manual.json','index-de.html','manual-de.json') or (p.parent.name=='images' and p.suffix.lower() in ('.png','.svg','.jpg')) for p in old.rglob('*'))
@@ -70,7 +73,7 @@ def migrate(root,out):
     shutil.rmtree(old)
 
 def create(root,final=False):
-    root=Path(root);meta=json.loads((root/'Source/release/release.json').read_text(encoding='utf-8-sig'));out=root/'Manual';migrate(root,out);out.mkdir(exist_ok=True)
+    root=Path(root);meta=json.loads((root/'Source/release/release.json').read_text(encoding='utf-8-sig'));out=root/'Portable/Manual';migrate(root,out);out.mkdir(parents=True,exist_ok=True)
     display=html.escape(meta['display'])
     def optional(name):return (out/'images'/name).exists()
     lang=['en']
@@ -124,7 +127,7 @@ def create(root,final=False):
 <p>During the call you read the running summary on the left, for example what was decided and what is still open. Afterwards you open the folder: it holds the recording, the transcript, the summary and a video of the slides shown, all with the date, time and “Quarterly planning” in their names. Nothing was uploaded to a cloud.</p></div></section>
 
 <section id="start"><h2>Get started in 5 minutes</h2>
-<p class="intro">No installation is needed; a writable folder is enough. From GitHub you can also take the installer (<code>…-Setup-x64.exe</code>): it installs for the current user without administrator rights and works the same way.</p>
+<p class="intro">No installation is needed; a writable folder is enough. From GitHub you can also take the installer (<code>tka-Scribe-v…-Setup-x64.exe</code>, Setup in English or German): it installs to C:\\Program Files\\tka-Scribe (Windows asks once for administrator rights) and keeps your settings, glossary, recordings and models in %LOCALAPPDATA%\\tka-Scribe.</p>
 <div class="split"><div><ol class="steps">
 <li><strong>Unpack:</strong> extract the ZIP completely into a writable folder. <code>Portable</code>, <code>Source</code> and <code>Manual</code> sit side by side. You can move the folder later.</li>
 <li><strong>Start:</strong> open <code>Portable/tka-Scribe.exe</code>. Python or a developer SDK is not needed. With the download from GitHub (installer or <code>…-Portable-x64.zip</code>, program without models) the app first offers the included models: click <strong>Download now</strong> (4.5 GB, checked by SHA-256; the app can be used meanwhile).</li>
@@ -395,6 +398,6 @@ def create(root,final=False):
     parser=ManualTree();parser.feed(page_de);(out/'manual-de.json').write_text(json.dumps({'build':meta['display'],'language':'de','body':parser.body()},ensure_ascii=False),encoding='utf-8')
     for file in ['index.html','manual.json','index-de.html','manual-de.json']:shutil.copy2(out/file,embedded/file)
     shutil.copytree(out/'images',embedded/'images',dirs_exist_ok=True)
-    print(json.dumps({'manual':'Manual/index.html','release':meta['display']}))
+    print(json.dumps({'manual':'Portable/Manual/index.html','release':meta['display']}))
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--workspace',required=True);p.add_argument('--final',action='store_true');a=p.parse_args();create(a.workspace,a.final)

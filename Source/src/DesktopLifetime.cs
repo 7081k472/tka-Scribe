@@ -15,7 +15,7 @@ internal sealed class WindowsStartup : IStartupRegistration
     const string ValueName="tka-Scribe";
     // Until 0.10.8 the Run value and the launcher were named tka-Live2. RepointAfterMove moves such an entry to the new name once.
     const string FormerValueName=AppSettings.FormerName;const string FormerExecutableName=AppSettings.FormerName+".exe";
-    internal static string Executable=>Path.Combine(PortablePaths.Root,"tka-Scribe.exe");
+    internal static string Executable=>Path.Combine(PortablePaths.ProgramRoot,"tka-Scribe.exe");
     internal static string CommandFor(string executable){if(executable.Contains('"'))throw new IOException("Invalid portable application path.");string command='"'+Path.GetFullPath(executable)+"\" --startup";if(command.Length>260)throw new IOException("The portable application path is too long for Windows startup. Move it to a shorter path.");return command;}
     public bool Enabled {get{using var key=Registry.CurrentUser.OpenSubKey(KeyPath);return string.Equals(key?.GetValue(ValueName) as string,CommandFor(Executable),StringComparison.OrdinalIgnoreCase);}}
     // The Run entry of this PC names the folder the app was in when it was enabled. After the folder was moved the old file

@@ -5,7 +5,7 @@ namespace TkaScribe;
 // or audio) and flush the recording headers, then let the process end. The app is not kept running after an unexpected error.
 internal static class CrashReport
 {
-    internal static string Folder=>Environment.GetEnvironmentVariable("LIVE_TRANSCRIPT_DIAGNOSTICS_ROOT") is {Length:>0} overridden?overridden:Path.Combine(AppContext.BaseDirectory,"diagnostics");
+    internal static string Folder=>Environment.GetEnvironmentVariable("LIVE_TRANSCRIPT_DIAGNOSTICS_ROOT") is {Length:>0} overridden?overridden:PortablePaths.Diagnostics;
     static int unobserved;
     // Returns the written file or null; never throws.
     internal static string? Write(string kind,Exception? error,string? folder=null){

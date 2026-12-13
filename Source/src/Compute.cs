@@ -11,8 +11,8 @@ internal static class Compute
     internal static string Level(string? value)=>Levels.Contains(value)?value!:Medium;
     // Intensity = how many CPU threads a model may use (the share of the processor it may take from recognition and recording).
     internal static int Threads(string? level)=>Math.Clamp(Level(level) switch{Low=>2,High=>8,_=>4},1,Math.Max(1,Environment.ProcessorCount));
-    internal static string CpuRuntime=>Path.Combine(PortablePaths.Root,"Program","Summary","llama-server.exe");
-    internal static string GpuRuntime=>Path.Combine(PortablePaths.Root,"Program","SummaryVulkan","llama-server.exe");
+    internal static string CpuRuntime=>Path.Combine(PortablePaths.ProgramRoot,"Program","Summary","llama-server.exe");
+    internal static string GpuRuntime=>Path.Combine(PortablePaths.ProgramRoot,"Program","SummaryVulkan","llama-server.exe");
     // Tests replace the hardware probe.
     internal static Func<bool>? GpuProbe;
     static bool? devices;

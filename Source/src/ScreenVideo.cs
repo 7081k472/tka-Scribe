@@ -16,7 +16,7 @@ internal static class ScreenVideo
     internal const int MaxSide=16384;internal const long MaxArea=35_000_000;
     internal static string? FindEncoder(){
         string? fixedPath=Environment.GetEnvironmentVariable("LIVE_TRANSCRIPT_FFMPEG");if(!string.IsNullOrWhiteSpace(fixedPath))return File.Exists(fixedPath)?fixedPath:null;
-        string path=Path.Combine(PortablePaths.Root,"Program","Video","ffmpeg.exe");return File.Exists(path)?path:null;
+        string path=Path.Combine(PortablePaths.ProgramRoot,"Program","Video","ffmpeg.exe");return File.Exists(path)?path:null;
     }
     // Shown in the footer while parts are being encoded ("Encoding video 1/2"); null when idle.
     internal static volatile string? Activity;

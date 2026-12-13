@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
@@ -175,7 +175,7 @@ internal sealed partial class MainWindow
         try{await Task.Run(()=>model.DisposeAsync().AsTask());}catch(Exception fault){Faults.Note("closing the translation model",fault);}
     }
     static void LogTranslation(string text){
-        try{string folder=Environment.GetEnvironmentVariable("LIVE_TRANSCRIPT_DIAGNOSTICS_ROOT")??Path.Combine(AppContext.BaseDirectory,"diagnostics");Directory.CreateDirectory(folder);string path=Path.Combine(folder,"translation.log");
+        try{string folder=Environment.GetEnvironmentVariable("LIVE_TRANSCRIPT_DIAGNOSTICS_ROOT")??PortablePaths.Diagnostics;Directory.CreateDirectory(folder);string path=Path.Combine(folder,"translation.log");
             if(File.Exists(path)&&new FileInfo(path).Length>200_000)File.Delete(path);File.AppendAllText(path,DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")+"  "+text+Environment.NewLine);}catch(Exception ex) when(ex is IOException or UnauthorizedAccessException){}
     }
     async Task LoadTranslator(){

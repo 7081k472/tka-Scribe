@@ -17,7 +17,7 @@ internal sealed class OcrEngine : IDisposable
     internal const int MaxSide=2560;
     static readonly float[] Mean=[0.485f,0.456f,0.406f],Std=[0.229f,0.224f,0.225f];
     readonly InferenceSession detector,recognizer;readonly string[] dictionary;readonly string detInput,recInput;
-    internal static string Folder=>Path.Combine(PortablePaths.Root,"Program","Ocr");
+    internal static string Folder=>Path.Combine(PortablePaths.ProgramRoot,"Program","Ocr");
     internal static string DetectorPath=>Path.Combine(Folder,"ppocrv5-mobile-det.onnx");
     internal static string RecognizerPath=>Path.Combine(Folder,"latin-ppocrv5-mobile-rec.onnx");
     internal static string DictionaryPath=>Path.Combine(Folder,"latin-ppocrv5-mobile-rec.yml");

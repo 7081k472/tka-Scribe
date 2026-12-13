@@ -24,17 +24,18 @@ internal static class UpdateTests
             void Add(string name,string text){using var w=new StreamWriter(zip.CreateEntry(name).Open());w.Write(text);}
             // 0.15.1.0: the update is the downloadable Portable ZIP: Portable (with factory settings, glossary and model list) and Manual
             Add("Portable/Program/version.json","{\"version\":\""+version+"\"}");Add("Portable/Program/tka-Scribe.exe","new exe");if(withDll)Add("Portable/Program/tka-Scribe.dll","new dll");Add("Portable/Program/assets/a.txt","new asset");Add("Portable/tka-Scribe.exe","new launcher");
-            Add("Portable/tka-Scribe.json","{factory}");Add("Portable/glossary.txt","");Add("Portable/models/manifest.json","{}");Add("Manual/index.html","manual");
+            Add("Portable/tka-Scribe.json","{factory}");Add("Portable/glossary.txt","");Add("Portable/models/manifest.json","{}");Add("Portable/Manual/index.html","new manual");
         }
         return memory.ToArray();
     }
+    static readonly byte[] SetupBytes=Encoding.UTF8.GetBytes("new setup");
     static string Sha(byte[] data)=>Convert.ToHexString(SHA256.HashData(data)).ToLowerInvariant();
     internal static string Release(string version,byte[] zip,bool digest=true,string? shaFile=null)=>
         "{\"tag_name\":\"v"+version+"\",\"html_url\":\"https://github.com/o/r/releases/v"+version+"\",\"body\":\"- New thing\\n- Fixed thing\",\"assets\":["+
-        "{\"name\":\"tka-Scribe-"+version+"-Setup-x64.exe\",\"size\":300000000,\"browser_download_url\":\"https://example.invalid/setup.exe\",\"digest\":\"sha256:"+new string('1',64)+"\"},"+
+        "{\"name\":\"tka-Scribe-v"+version+"-Setup-x64.exe\",\"size\":300000000,\"browser_download_url\":\"https://example.invalid/setup.exe\",\"digest\":\"sha256:"+Sha(SetupBytes)+"\"},"+
         "{\"name\":\"tka-Scribe-v"+version+"-20270101-1200-CET-Update.zip\",\"size\":1,\"browser_download_url\":\"https://example.invalid/old-update.zip\",\"digest\":\"sha256:"+new string('2',64)+"\"},"+
-        "{\"name\":\"tka-Scribe-"+version+"-Portable-x64.zip\",\"size\":"+zip.Length+",\"browser_download_url\":\"https://example.invalid/portable.zip\""+(digest?",\"digest\":\"sha256:"+Sha(zip)+"\"":"")+"}"+
-        (shaFile!=null?",{\"name\":\"tka-Scribe-"+version+"-Portable-x64.zip.sha256\",\"size\":64,\"browser_download_url\":\"https://example.invalid/portable.zip.sha256\"}":"")+"]}";
+        "{\"name\":\"tka-Scribe-v"+version+"-Portable-x64.zip\",\"size\":"+zip.Length+",\"browser_download_url\":\"https://example.invalid/portable.zip\""+(digest?",\"digest\":\"sha256:"+Sha(zip)+"\"":"")+"}"+
+        (shaFile!=null?",{\"name\":\"tka-Scribe-v"+version+"-Portable-x64.zip.sha256\",\"size\":64,\"browser_download_url\":\"https://example.invalid/portable.zip.sha256\"}":"")+"]}";
     static HttpResponseMessage Ok(string text)=>new(HttpStatusCode.OK){Content=new StringContent(text,Encoding.UTF8)};
     static HttpResponseMessage Ok(byte[] data)=>new(HttpStatusCode.OK){Content=new ByteArrayContent(data)};
 
@@ -57,8 +58,8 @@ internal static class UpdateTests
             // release JSON: the Portable ZIP of exactly this version is chosen (not the installer or an older update package), with GitHub's checksum
             byte[] zip=Package("99.0.0.1");
             var info=Updates.Parse(Release("99.0.0.1",zip))!;
-            Check(info.Version=="99.0.0.1"&&info.AssetName=="tka-Scribe-99.0.0.1-Portable-x64.zip"&&info.Bytes==zip.Length&&info.Sha256==Sha(zip)&&info.Notes.Contains("New thing"),"The update package and its checksum are taken from the release");
-            Check(Updates.Parse("{\"tag_name\":\"v99.0.0.1\",\"assets\":[{\"name\":\"tka-Scribe-v99.0.0.1-x.zip\",\"size\":1,\"browser_download_url\":\"u\"},{\"name\":\"tka-Scribe-99.0.0.0-Portable-x64.zip\",\"size\":1,\"browser_download_url\":\"u\"}]}")==null,"A release without the Portable ZIP of its own version offers no update");
+            Check(info.Version=="99.0.0.1"&&info.AssetName=="tka-Scribe-v99.0.0.1-Portable-x64.zip"&&info.Bytes==zip.Length&&info.Sha256==Sha(zip)&&info.Notes.Contains("New thing"),"The update package and its checksum are taken from the release");
+            Check(Updates.Parse("{\"tag_name\":\"v99.0.0.1\",\"assets\":[{\"name\":\"tka-Scribe-v99.0.0.1-x.zip\",\"size\":1,\"browser_download_url\":\"u\"},{\"name\":\"tka-Scribe-v99.0.0.0-Portable-x64.zip\",\"size\":1,\"browser_download_url\":\"u\"}]}")==null,"A release without the Portable ZIP of its own version offers no update");
 
             // latest release through the GitHub API (fake): newer is offered, same or none is not, the request carries no personal data
             string? asked=null;string? agent=null;
@@ -92,17 +93,42 @@ internal static class UpdateTests
             try{
                 Directory.CreateDirectory(Path.Combine(portable,"Program","diagnostics"));Directory.CreateDirectory(Path.Combine(portable,"models"));
                 File.WriteAllText(Path.Combine(portable,"Program","old.dll"),"old");File.WriteAllText(Path.Combine(portable,"Program","diagnostics","faults.log"),"log");
-                File.WriteAllText(Path.Combine(portable,"tka-Scribe.json"),"{settings}");File.WriteAllText(Path.Combine(portable,"glossary.txt"),"terms");File.WriteAllText(Path.Combine(portable,"models","m.gguf"),"weights");File.WriteAllText(Path.Combine(portable,"tka-Scribe.exe"),"old launcher");
+                File.WriteAllText(Path.Combine(portable,"tka-Scribe.json"),"{settings}");File.WriteAllText(Path.Combine(portable,"glossary.txt"),"terms");File.WriteAllText(Path.Combine(portable,"models","m.gguf"),"weights");File.WriteAllText(Path.Combine(portable,"tka-Scribe.exe"),"old launcher");Directory.CreateDirectory(Path.Combine(portable,"Manual"));File.WriteAllText(Path.Combine(portable,"Manual","index.html"),"old manual");File.WriteAllText(Path.Combine(portable,"Manual","stale.png"),"x");
                 Updates.ApplyFiles(staged,portable);
                 Check(File.ReadAllText(Path.Combine(portable,"Program","tka-Scribe.dll"))=="new dll"&&!File.Exists(Path.Combine(portable,"Program","old.dll"))&&File.ReadAllText(Path.Combine(portable,"Program","diagnostics","faults.log"))=="log","The Program folder is replaced; diagnostics move over");
                 Check(File.ReadAllText(Path.Combine(portable,"tka-Scribe.json"))=="{settings}"&&File.ReadAllText(Path.Combine(portable,"glossary.txt"))=="terms"&&File.ReadAllText(Path.Combine(portable,"models","m.gguf"))=="weights"&&File.ReadAllText(Path.Combine(portable,"tka-Scribe.exe"))=="new launcher","Settings, glossary and models stay; the launcher is updated");
+                Check(File.ReadAllText(Path.Combine(portable,"Manual","index.html"))=="new manual"&&!File.Exists(Path.Combine(portable,"Manual","stale.png")),"The manual in Portable\\Manual is replaced with the program");
                 Check(File.ReadAllText(Path.Combine(portable,"Program.previous","old.dll"))=="old","The previous Program folder is kept until the new version runs");
                 string broken=Path.Combine(Path.GetTempPath(),"tka-update-broken-"+Guid.NewGuid());Directory.CreateDirectory(broken);
                 try{Updates.ApplyFiles(broken,portable);throw new Exception("A package without Program was installed");}catch(InvalidDataException){}finally{Directory.Delete(broken,true);}
                 Check(File.ReadAllText(Path.Combine(portable,"Program","tka-Scribe.dll"))=="new dll","A broken package leaves the installed program as it is");
             }finally{try{Directory.Delete(portable,true);}catch(IOException){}}
+            // 0.15.1.1: an installed copy (Program Files) downloads the checked Setup instead and runs it after the app has ended
+            Check(info.SetupName=="tka-Scribe-v99.0.0.1-Setup-x64.exe"&&info.SetupUrl=="https://example.invalid/setup.exe"&&info.SetupSha256==Sha(SetupBytes),"The installer of the release and its checksum are known");
+            Updates.InstalledMode=true;
+            try{
+                Updates.ClientFactory=()=>new HttpClient(new FakeGitHub(r=>r.RequestUri!.AbsolutePath.EndsWith("setup.exe")?Ok(SetupBytes):Ok(zip)),false);
+                string setup=await Updates.Prepare(info,null,default);
+                Check(Path.GetFileName(setup)=="tka-Scribe-v99.0.0.1-Setup-x64.exe"&&File.ReadAllBytes(setup).SequenceEqual(SetupBytes),"An installed copy downloads the checked Setup");
+                var helper=Updates.SetupHelper(setup,12345,Path.GetTempPath());
+                Check(helper.FileName=="powershell.exe"&&helper.ArgumentList.Contains("/CURRENTUSER")&&helper.ArgumentList.Contains("12345")&&File.ReadAllText(Path.Combine(Path.GetDirectoryName(setup)!,"run-setup.ps1")).Contains("/SILENT"),"The Setup runs silently after the app has ended, then the app starts again");
+                Updates.ClientFactory=()=>new HttpClient(new FakeGitHub(_=>Ok(Encoding.UTF8.GetBytes("tampered"))),false);
+                try{await Updates.Prepare(info,null,default);throw new Exception("A tampered Setup was accepted");}catch(InvalidDataException){}
+                Check(!Directory.Exists(Path.Combine(Updates.StagingRoot,"99.0.0.1")),"A Setup that does not match its checksum is refused and removed");
+                try{await Updates.Prepare(info with{SetupUrl=null},null,default);throw new Exception("A release without installer was accepted");}catch(InvalidDataException){}
+            }finally{Updates.InstalledMode=false;}
+            // installed data folder: factory files are added, the user's own files are kept, model descriptions follow the program
+            string program=Path.Combine(Path.GetTempPath(),"tka-seed-program-"+Guid.NewGuid()),data=Path.Combine(Path.GetTempPath(),"tka-seed-data-"+Guid.NewGuid());
+            try{
+                Directory.CreateDirectory(Path.Combine(program,"models"));Directory.CreateDirectory(Path.Combine(data,"models"));
+                File.WriteAllText(Path.Combine(program,"tka-Scribe.json"),"{factory}");File.WriteAllText(Path.Combine(program,"glossary.txt"),"");
+                File.WriteAllText(Path.Combine(program,"models","a.manifest.json"),"{new}");File.WriteAllText(Path.Combine(program,"models","vad.bin"),"vad");
+                File.WriteAllText(Path.Combine(data,"tka-Scribe.json"),"{mine}");File.WriteAllText(Path.Combine(data,"models","a.manifest.json"),"{old}");File.WriteAllText(Path.Combine(data,"models","w.gguf"),"weights");
+                PortablePaths.Seed(program,data);
+                Check(File.ReadAllText(Path.Combine(data,"tka-Scribe.json"))=="{mine}"&&File.Exists(Path.Combine(data,"glossary.txt"))&&File.ReadAllText(Path.Combine(data,"models","a.manifest.json"))=="{new}"&&File.ReadAllText(Path.Combine(data,"models","vad.bin"))=="vad"&&File.ReadAllText(Path.Combine(data,"models","w.gguf"))=="weights"&&Directory.Exists(Path.Combine(data,"Transcripts")),"Installed: settings and models of the user stay, factory files and model descriptions are added");
+            }finally{foreach(string d in new[]{program,data})try{Directory.Delete(d,true);}catch(IOException){}}
             foreach(string v in new[]{"99.0.0.1","99.0.0.5"})try{Directory.Delete(Path.Combine(Updates.StagingRoot,v),true);}catch(IOException){}
-        }finally{Updates.ClientFactory=factory;}
+        }finally{Updates.ClientFactory=factory;Updates.InstalledMode=PortablePaths.Installed;}
         Console.WriteLine("PASS: Cohere Transcribe 2 Nano option; updates: version check, GitHub release and checksum, refused downloads, Program swap keeps settings, models and diagnostics");
     }
 

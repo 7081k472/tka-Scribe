@@ -21,7 +21,7 @@ internal sealed class Diagnostics : IDisposable
     {
         this.status=status;
         try {
-            string dir=Environment.GetEnvironmentVariable("LIVE_TRANSCRIPT_DIAGNOSTICS_ROOT")??Path.Combine(AppContext.BaseDirectory,"diagnostics");
+            string dir=Environment.GetEnvironmentVariable("LIVE_TRANSCRIPT_DIAGNOSTICS_ROOT")??PortablePaths.Diagnostics;
             Directory.CreateDirectory(dir);PruneAll(dir,dictation);writer=new(Path.Combine(dir,(dictation?DictationPrefix:"")+session+".jsonl"),false,new System.Text.UTF8Encoding(false));
         }catch(Exception ex){Disable(ex);}
     }

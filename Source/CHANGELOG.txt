@@ -1,3 +1,13 @@
+v0.15.1.1 2026-12-13 17:12 CET
+
+- Installer: installs to C:\Program Files\tka-Scribe by default; Setup language English or German
+- Installed version keeps settings, glossary, recordings and models in %LOCALAPPDATA%\tka-Scribe
+- Installed version updates by downloading, checking and running the new installer
+- Manual now inside Portable\Manual; updates and installer replace it
+- GitHub downloads named with v: tka-Scribe-v<version>-Setup-x64.exe, -Portable-x64.zip
+- Release folder: GitHub\Repository and GitHub\Release; earlier release files move to _old\v<version>
+
+
 v0.15.1.0 2026-12-13 15:56 CET
 
 - GitHub: two downloads named by version only, an installer (per user, no administrator rights, Start menu entry) and a portable ZIP

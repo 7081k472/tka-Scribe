@@ -7,7 +7,7 @@ namespace TkaScribe;
 
 // 0.15.0.2 (user request 2026-12-12): updates from GitHub Releases. "Check for updates" beside the version asks the GitHub API for the
 // latest release of Repository; a newer version is shown there and can be installed at once:
-//  1. download the release asset tka-Scribe-<version>-Portable-x64.zip (since 0.15.1.0 the same ZIP people download: Portable and
+//  1. download the release asset tka-Scribe-v<version>-Portable-x64.zip (since 0.15.1.0 the same ZIP people download: Portable and
 //     Manual without model weights; until 0.15.0.3 a separate <stem>-Update.zip), checked against the SHA-256 that GitHub
 //     publishes for the asset (or a <asset>.sha256 file);
 //  2. extract it to %TEMP%\tka-Scribe-update\<version> and check that Portable\Program\version.json names this version;
@@ -18,7 +18,7 @@ namespace TkaScribe;
 //  5. the new version deletes Program.previous and the temporary folder after it has run for two minutes.
 // Settings, glossary, recordings, voice profiles and models are outside Program and stay untouched. Only the request to GitHub
 // leaves the PC (no user data); the automatic check runs at most once a day and can be switched off.
-internal sealed record UpdateInfo(string Version,string Tag,string Notes,string PageUrl,string AssetName,string AssetUrl,long Bytes,string? Sha256,string? ShaUrl);
+internal sealed record UpdateInfo(string Version,string Tag,string Notes,string PageUrl,string AssetName,string AssetUrl,long Bytes,string? Sha256,string? ShaUrl,string? SetupName=null,string? SetupUrl=null,string? SetupSha256=null);
 
 internal static class Updates
 {
@@ -26,8 +26,12 @@ internal static class Updates
     internal const string DefaultRepository="7081k472/tka-Scribe";
     internal static string ApiBase="https://api.github.com";
     internal static Func<HttpClient> ClientFactory=()=>new HttpClient(new SocketsHttpHandler{AllowAutoRedirect=true,MaxAutomaticRedirections=5,ConnectTimeout=TimeSpan.FromSeconds(20)}){Timeout=Timeout.InfiniteTimeSpan};
-    internal const string AssetSuffix="-Portable-x64.zip";internal static string AssetName(string version)=>"tka-Scribe-"+version+AssetSuffix;
+    internal const string AssetSuffix="-Portable-x64.zip";internal static string AssetName(string version)=>"tka-Scribe-v"+version+AssetSuffix; // 0.15.1.1: versions are always written v1.2.3.4 (tka Build & Release Spec)
 
+    // 0.15.1.1: an installed copy (C:\Program Files, PortablePaths.Installed) updates by running the new Setup, which needs administrator
+    // rights there; a portable copy swaps its Program folder as before.
+    internal static bool InstalledMode=PortablePaths.Installed;
+    internal static string SetupName(string version)=>"tka-Scribe-v"+version+"-Setup-x64.exe";
     internal static string Repository(AppSettings settings)=>Clean(settings.UpdateRepository)??Clean(DefaultRepository)??"";
     static string? Clean(string? repo){repo=repo?.Trim().Trim('/');return repo is {Length:>2}&&System.Text.RegularExpressions.Regex.IsMatch(repo,@"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")?repo:null;}
 
@@ -67,33 +71,49 @@ internal static class Updates
         string assetName=chosen.GetProperty("name").GetString()!;
         foreach(var a in root.GetProperty("assets").EnumerateArray())if(a.GetProperty("name").GetString()==assetName+".sha256")shaUrl=a.GetProperty("browser_download_url").GetString();
         string? sha=chosen.TryGetProperty("digest",out var digest)&&digest.GetString() is {} d&&d.StartsWith("sha256:",StringComparison.OrdinalIgnoreCase)?d[7..].ToLowerInvariant():null;
-        return new(version,tag,notes,page,assetName,chosen.GetProperty("browser_download_url").GetString()!,chosen.GetProperty("size").GetInt64(),sha,shaUrl);
+        string? setupUrl=null,setupSha=null;
+        foreach(var a in root.GetProperty("assets").EnumerateArray())if(string.Equals(a.GetProperty("name").GetString(),SetupName(version),StringComparison.OrdinalIgnoreCase)){setupUrl=a.GetProperty("browser_download_url").GetString();setupSha=a.TryGetProperty("digest",out var sd)&&sd.GetString() is {} s&&s.StartsWith("sha256:",StringComparison.OrdinalIgnoreCase)?s[7..].ToLowerInvariant():null;}
+        return new(version,tag,notes,page,assetName,chosen.GetProperty("browser_download_url").GetString()!,chosen.GetProperty("size").GetInt64(),sha,shaUrl,setupUrl!=null?SetupName(version):null,setupUrl,setupSha);
     }
 
     internal static string StagingRoot=>Path.Combine(Path.GetTempPath(),"tka-Scribe-update");
 
-    // Downloads and checks the update; returns the extracted Portable folder (Program folder and launcher).
+    // Downloads and checks the update; returns the extracted Portable folder (Program folder and launcher), or for an installed copy the
+    // checked Setup file.
     internal static async Task<string> Prepare(UpdateInfo info,Action<long,long>? progress,CancellationToken token){
         using var http=ClientFactory();
+        if(InstalledMode){
+            if(info.SetupUrl==null||info.SetupName==null||info.SetupSha256 is not {Length:64})throw new InvalidDataException("The release has no installer with a published SHA-256 checksum, so it is not installed.");
+            string setupFolder=Path.Combine(StagingRoot,info.Version);if(Directory.Exists(setupFolder))Directory.Delete(setupFolder,true);Directory.CreateDirectory(setupFolder);
+            string setup=Path.Combine(setupFolder,info.SetupName);
+            try{await Download(http,info.SetupUrl,setup,info.SetupSha256,0,progress,token);return setup;}
+            catch{try{Directory.Delete(setupFolder,true);}catch(IOException){}catch(UnauthorizedAccessException){}throw;}
+        }
         string? expected=info.Sha256;
         if(expected==null&&info.ShaUrl!=null){using var r=await http.SendAsync(Request(info.ShaUrl,false),token);r.EnsureSuccessStatusCode();expected=(await r.Content.ReadAsStringAsync(token)).Split((char[])[' ','\t','\r','\n'],StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.ToLowerInvariant();}
         if(expected is not {Length:64})throw new InvalidDataException("The release publishes no SHA-256 checksum for the update, so it is not installed.");
         string folder=Path.Combine(StagingRoot,info.Version);if(Directory.Exists(folder))Directory.Delete(folder,true);Directory.CreateDirectory(folder);
         string zip=Path.Combine(StagingRoot,info.AssetName);
         try{
-            using(var response=await http.SendAsync(Request(info.AssetUrl,false),HttpCompletionOption.ResponseHeadersRead,token)){
-                response.EnsureSuccessStatusCode();long total=response.Content.Headers.ContentLength??info.Bytes;
-                await using var input=await response.Content.ReadAsStreamAsync(token);await using var output=new FileStream(zip,FileMode.Create,FileAccess.Write,FileShare.None,1<<20,true);
-                using var hash=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);var buffer=new byte[1<<20];long done=0;int read;
-                while((read=await input.ReadAsync(buffer,token))>0){await output.WriteAsync(buffer.AsMemory(0,read),token);hash.AppendData(buffer,0,read);done+=read;progress?.Invoke(done,total);}
-                if(Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant()!=expected)throw new InvalidDataException("The downloaded update does not match its published checksum; it was not installed.");
-            }
+            await Download(http,info.AssetUrl,zip,expected,info.Bytes,progress,token);
             ZipFile.ExtractToDirectory(zip,folder); // refuses entries that would land outside the folder
             string portable=Path.Combine(folder,"Portable");
             Check(portable,info.Version);
             return portable;
         }catch{try{Directory.Delete(folder,true);}catch(IOException){}catch(UnauthorizedAccessException){}throw;}
         finally{try{File.Delete(zip);}catch(IOException){}catch(UnauthorizedAccessException){}}
+    }
+
+    static async Task Download(HttpClient http,string url,string path,string expected,long size,Action<long,long>? progress,CancellationToken token){
+        using var response=await http.SendAsync(Request(url,false),HttpCompletionOption.ResponseHeadersRead,token);
+        response.EnsureSuccessStatusCode();long total=response.Content.Headers.ContentLength??size;bool matches;
+        await using(var input=await response.Content.ReadAsStreamAsync(token))
+        await using(var output=new FileStream(path,FileMode.Create,FileAccess.Write,FileShare.None,1<<20,true)){
+            using var hash=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);var buffer=new byte[1<<20];long done=0;int read;
+            while((read=await input.ReadAsync(buffer,token))>0){await output.WriteAsync(buffer.AsMemory(0,read),token);hash.AppendData(buffer,0,read);done+=read;progress?.Invoke(done,total);}
+            matches=Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant()==expected;
+        }
+        if(!matches){File.Delete(path);throw new InvalidDataException("The downloaded update does not match its published checksum; it was not installed.");}
     }
 
     internal static void Check(string folder,string version){
@@ -108,9 +128,25 @@ internal static class Updates
 
     // Starts the new program as the installer; the caller then quits. The helper does nothing until this process has ended.
     internal static void StartInstall(string staged){
+        if(InstalledMode&&staged.EndsWith(".exe",StringComparison.OrdinalIgnoreCase)){Process.Start(SetupHelper(staged,Environment.ProcessId,PortablePaths.ProgramRoot))?.Dispose();return;}
         var info=new ProcessStartInfo(Path.Combine(staged,"Program","tka-Scribe.exe")){UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=staged};
         foreach(string arg in new[]{"--apply-update",Environment.ProcessId.ToString(),staged,PortableRoot})info.ArgumentList.Add(arg);
         Process.Start(info)?.Dispose();
+    }
+
+    // Installed copy: a small Windows PowerShell script waits until this process has ended, runs the checked Setup silently (with the
+    // administrator prompt when the program folder is write-protected) and starts the app again as the user.
+    internal static ProcessStartInfo SetupHelper(string setup,int pid,string programRoot){
+        bool writable;try{string probe=Path.Combine(programRoot,".write-test-"+Guid.NewGuid().ToString("N"));File.WriteAllText(probe,"");File.Delete(probe);writable=true;}catch(Exception fault) when(fault is IOException or UnauthorizedAccessException){writable=false;}
+        string script=Path.Combine(Path.GetDirectoryName(setup)!,"run-setup.ps1");
+        File.WriteAllText(script,"param([int]$Id,[string]$Setup,[string]$App,[string]$Scope,[string]$Elevate)\r\n"+
+            "try{Wait-Process -Id $Id -Timeout 900 -ErrorAction Stop}catch{}\r\n"+
+            "$arguments=@('/SILENT','/SUPPRESSMSGBOXES','/NORESTART',$Scope)\r\n"+
+            "try{if($Elevate -eq '1'){Start-Process -FilePath $Setup -ArgumentList $arguments -Verb RunAs -Wait}else{Start-Process -FilePath $Setup -ArgumentList $arguments -Wait}}catch{}\r\n"+
+            "Start-Process -FilePath $App\r\n");
+        var info=new ProcessStartInfo("powershell.exe"){UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=Path.GetDirectoryName(setup)!};
+        foreach(string arg in new[]{"-NoProfile","-NonInteractive","-ExecutionPolicy","Bypass","-WindowStyle","Hidden","-File",script,"-Id",pid.ToString(),"-Setup",setup,"-App",Path.Combine(programRoot,"tka-Scribe.exe"),"-Scope",writable?"/CURRENTUSER":"/ALLUSERS","-Elevate",writable?"0":"1"})info.ArgumentList.Add(arg);
+        return info;
     }
 
     // --apply-update <pid> <staged folder> <portable folder>: runs from the staged copy.
@@ -149,6 +185,9 @@ internal static class Updates
         }
         string launcher=Path.Combine(staged,"tka-Scribe.exe"),target=Path.Combine(portable,"tka-Scribe.exe");
         if(File.Exists(launcher))try{if(File.Exists(target))File.Copy(target,Path.Combine(previous,"launcher-tka-Scribe.exe"),true);File.Copy(launcher,target,true);}catch(IOException){}catch(UnauthorizedAccessException){} // the old launcher keeps working
+        // 0.15.1.1: the manual lives in Portable\Manual and is replaced with the program (generated files only; the app falls back to its embedded copy)
+        string manual=Path.Combine(staged,"Manual"),manualTarget=Path.Combine(portable,"Manual");
+        if(Directory.Exists(manual))try{if(Directory.Exists(manualTarget))Directory.Delete(manualTarget,true);Copy(manual,manualTarget);}catch(IOException){}catch(UnauthorizedAccessException){}
     }
 
     static void Retry(Action action){for(int i=0;;i++){try{action();return;}catch(Exception) when(i<20){Thread.Sleep(500);}}}

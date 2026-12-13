@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -43,7 +43,7 @@ internal static class Acceleration
             return gpu!=null?new("vulkan",threads,Device:gpu.Index,DeviceName:gpu.Name):new("cpu",threads);
         }
         string key=Fingerprint(Models.IdFor(model),requestedThreads);
-        string folder=Environment.GetEnvironmentVariable("LIVE_TRANSCRIPT_DIAGNOSTICS_ROOT")??Path.Combine(AppContext.BaseDirectory,"diagnostics");
+        string folder=Environment.GetEnvironmentVariable("LIVE_TRANSCRIPT_DIAGNOSTICS_ROOT")??PortablePaths.Diagnostics;
         // A forced CPU or GPU choice is measured and cached on its own, so the automatic result stays valid.
         string cache=Path.Combine(folder,"acceleration-"+key+(choice==Compute.Auto?"":"-"+choice.ToLowerInvariant())+".json");
         try{var saved=JsonSerializer.Deserialize<AccelerationPlan>(await File.ReadAllTextAsync(cache,token));if(saved!=null&&saved.Threads>=0&&saved.Threads<=8&&saved.Milliseconds>0&&(saved.Backend=="cpu"||saved.Backend=="vulkan"&&GpuAvailable(Models.IdFor(model)))){status("Performance: "+saved.Description);return saved;}}catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or JsonException){}

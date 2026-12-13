@@ -58,8 +58,8 @@ The interface, the manual and the built-in help assistant (*Scribe Helper*) are 
 
 Every [release](../../releases/latest) offers two downloads; both contain the same program and update themselves.
 
-- **Installer** (`tka-Scribe-<version>-Setup-x64.exe`, recommended): installs for the current user to `%LOCALAPPDATA%\Programs\tka-Scribe`, without administrator rights, with a Start menu entry (optionally a desktop icon). Uninstall it in Windows Settings › Apps; your recordings, settings and models stay. If tka-Scribe is running, Setup asks you to exit it first.
-- **Portable** (`tka-Scribe-<version>-Portable-x64.zip`): extract it completely into a writable folder and start `Portable/tka-Scribe.exe`. Nothing is installed; the folder can be moved or copied to a USB drive later.
+- **Installer** (`tka-Scribe-v<version>-Setup-x64.exe`, recommended): Setup in English or German; installs to `C:\Program Files\tka-Scribe` (Windows asks once for administrator rights) with a Start menu entry (optionally a desktop icon). Your settings, glossary, recordings and models are kept in `%LOCALAPPDATA%\tka-Scribe`. Updates from within the app download and run the new installer. Uninstall it in Windows Settings › Apps; your data stays. If tka-Scribe is running, Setup asks you to exit it first.
+- **Portable** (`tka-Scribe-v<version>-Portable-x64.zip`): extract it completely into a writable folder and start `Portable/tka-Scribe.exe`. Nothing is installed; the folder can be moved or copied to a USB drive later.
 
 Then:
 

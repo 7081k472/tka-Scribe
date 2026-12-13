@@ -29,7 +29,9 @@ internal sealed class ManualWindow : Window
     internal ManualWindow(string theme,bool forceEmbedded=false){
         Title="Introduction & Manual · tka-Scribe";Width=Math.Min(960,SystemParameters.WorkArea.Width*.92);Height=SystemParameters.WorkArea.Height*.9;MinWidth=Math.Min(420,Width);MinHeight=Math.Min(320,Height);WindowStartupLocation=WindowStartupLocation.CenterOwner;
         Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse(MainWindow.Styles));AppTheme.Apply(this,theme);
-        Manual? manual=null;string candidate=Path.GetFullPath(Path.Combine(PortablePaths.Root,"..","Manual"));
+        // 0.15.1.1: the manual lives in Portable\Manual (until 0.15.1.0 beside Portable)
+        Manual? manual=null;string candidate=Path.GetFullPath(Path.Combine(PortablePaths.ProgramRoot,"Manual"));
+        if(!Directory.Exists(candidate))candidate=Path.GetFullPath(Path.Combine(PortablePaths.ProgramRoot,"..","Manual"));
         if(!forceEmbedded)try{var content=JsonSerializer.Deserialize<Manual>(File.ReadAllText(Path.Combine(candidate,ProgramLanguage.ManualFile)),Json);if(content?.Build==BuildInfo.Display&&AllImages(content.Body).All(f=>File.Exists(ImagePath(candidate,f)))){manual=content;directory=candidate;}}catch(IOException){}catch(JsonException){}catch(UnauthorizedAccessException){}catch(ArgumentException){}
         // 0.15.0.1: an older build without the German manual falls back to the English one
         if(manual==null){using var input=Assembly.GetExecutingAssembly().GetManifestResourceStream("TkaScribe.Manual."+ProgramLanguage.ManualFile)??Embedded("manual.json");manual=JsonSerializer.Deserialize<Manual>(input,Json)??throw new InvalidDataException("Missing manual contents");}

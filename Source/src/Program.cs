@@ -15,6 +15,7 @@ internal static class Program
         System.Globalization.CultureInfo.DefaultThreadCurrentCulture=System.Globalization.CultureInfo.GetCultureInfo("en-US");
         System.Globalization.CultureInfo.DefaultThreadCurrentUICulture=System.Globalization.CultureInfo.GetCultureInfo("en-US");
         if(args.Length>3 && args[0]=="--apply-update")return Updates.Apply(args); // 0.15.0.2: runs from the downloaded update, before any window or single-instance check
+        try{PortablePaths.SeedInstalledData();}catch(Exception fault) when(fault is IOException or UnauthorizedAccessException){Console.Error.WriteLine("Data folder not prepared: "+fault.Message);} // 0.15.1.1: installed under Program Files
         if(args.Length>0 && args[0]=="--recording-test")return RecordingTests.Run(args[1]).GetAwaiter().GetResult();
         if(args.Length>0 && args[0]=="--recording-crash-child")return RecordingTests.CrashChild(args[1]).GetAwaiter().GetResult();
         if(args.Length>0 && args[0]=="--worker") {Worker.Run(args[1],args[2],args.Length>3?int.Parse(args[3]):0,args.Length>4?args[4]:"auto",args.Length>5&&args[5]=="drafts",args.Length>6?JsonSerializer.Deserialize<ModelOptions>(args[6]):null);return Environment.ExitCode;}

@@ -9,12 +9,15 @@ No cloud, no account, no subscription: audio, text and images never leave the co
 <a href="../../releases/latest"><b>⬇ Download the latest version</b></a> ·
 <a href="#what-it-does">What it does</a> ·
 <a href="#getting-started">Getting started</a> ·
+<a href="#the-extended-view">Extended view</a> ·
 <a href="#how-a-meeting-works">How a meeting works</a> ·
 <a href="#dictation-anywhere">Dictation</a> ·
 <a href="#build-from-source">Build from source</a>
 </p>
 
-<p align="center"><img src="Source/src/assets/manual/images/main-light.png" width="760" alt="tka-Scribe main window with transcript and summary"></p>
+<p align="center"><img src="Source/src/assets/manual/images/main-simple-light.png" width="760" alt="tka-Scribe in the Simple view: start, two sources, the live transcript"></p>
+
+<p align="center"><sub>The <b>Simple</b> view: press Start, and tka-Scribe writes down what is said on your microphone and on the computer. Everything else is out of the way.</sub></p>
 
 ## Why “Scribe”?
 
@@ -33,15 +36,21 @@ A scribe is a person who writes for others: in earlier times scribes copied text
 | **Screens** | Optionally records images of a shared display while you talk; text on slides is recognised and can feed the summary. Notes, numbers and screenshots can be added to the transcript at the moment they matter. |
 | **Models** | Parakeet, Nemotron, Whisper, Qwen3-ASR, Cohere Transcribe 2 and 2 Nano for speech; Qwen3.5/3.6 and Ternary Bonsai for summaries and prompts. All run locally; the app chooses between CPU and graphics card (Vulkan) by itself. |
 
-The interface, the manual and the built-in help assistant (*Scribe Helper*) are available in English and German. There is a **Simple** view (transcribe and translate, nothing else) and an **Extended** view with all functions; colour scheme A · Orange/Blue or B · Petrol/Amber, each light, dark or following Windows.
+The interface, the manual and the built-in help assistant (*Scribe Helper*) are available in English and German. It starts in the **Simple** view (transcribe and translate, nothing else); the **Extended** view adds everything else (see [below](#the-extended-view)). Colour scheme A · Orange/Blue or B · Petrol/Amber, each light, dark or following Windows.
+
+## The Extended view
+
+Click **Extended** at the top right when you need more than the transcript. The window then adds the running **Meeting Summary** with its options (on/off, language, interval, rebuild), the choice of summary model, screen images of a shared display, a topic suffix for the meeting folder, speaker names in the transcript and **Additional information**, where notes, numbers and screenshots join the transcript at the moment they matter. **Simple** at the top right brings back the plain view.
+
+<p align="center"><img src="Source/src/assets/manual/images/main-light.png" width="760" alt="tka-Scribe in the Extended view with transcript and summary"></p>
 
 <table>
 <tr>
-<td width="50%"><img src="Source/src/assets/manual/images/main-simple-light.png" alt="Simple view"><br><sub>The Simple view: start, two sources, the transcript</sub></td>
+<td width="50%"><img src="Source/src/assets/manual/images/main-simple-translation.png" alt="Translation column"><br><sub>Simple view: original and translation side by side</sub></td>
 <td width="50%"><img src="Source/src/assets/manual/images/main-dark.png" alt="Extended view, dark"><br><sub>The Extended view in dark mode</sub></td>
 </tr>
 <tr>
-<td><img src="Source/src/assets/manual/images/main-simple-translation.png" alt="Translation column"><br><sub>Original and translation side by side</sub></td>
+<td><img src="Source/src/assets/manual/images/models-settings.png" alt="Model settings"><br><sub>Settings › Models: download, pause, delete</sub></td>
 <td><img src="Source/src/assets/manual/images/model-menu-light.png" alt="Model menu"><br><sub>Choosing a transcription model</sub></td>
 </tr>
 <tr>

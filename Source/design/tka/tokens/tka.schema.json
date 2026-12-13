@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "tka semantic tokens v1",
+  "type": "object",
+  "required": [
+    "name",
+    "version",
+    "format",
+    "defaults",
+    "palettes",
+    "space",
+    "radius",
+    "density",
+    "typography",
+    "geometry",
+    "motion",
+    "logo",
+    "contrastContract"
+  ],
+  "properties": {
+    "format": {
+      "const": "tka-semantic-tokens-v1"
+    },
+    "palettes": {
+      "type": "object",
+      "required": [
+        "classic-light",
+        "classic-dark",
+        "quiet-light",
+        "quiet-dark"
+      ],
+      "additionalProperties": {
+        "type": "object",
+        "minProperties": 23,
+        "additionalProperties": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$"
+        }
+      }
+    }
+  }
+}

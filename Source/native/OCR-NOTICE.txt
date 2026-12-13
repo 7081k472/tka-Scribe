@@ -1,0 +1,8 @@
+﻿tka-Scribe · screen text recognition (OCR)
+
+Program/Ocr contains two models from PaddlePaddle's PaddleOCR project, converted to ONNX and published by PaddlePaddle on Hugging Face under the Apache License 2.0:
+- ppocrv5-mobile-det.onnx: PP-OCRv5 mobile text detection (https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det_onnx)
+- latin-ppocrv5-mobile-rec.onnx with its character list latin-ppocrv5-mobile-rec.yml: PP-OCRv5 mobile Latin recognition (https://huggingface.co/PaddlePaddle/latin_PP-OCRv5_mobile_rec_onnx), which covers German, English and other Latin-script languages.
+The pinned revisions and SHA-256 values are in dependencies.lock.json. The models are not modified.
+
+They run in-process with Microsoft ONNX Runtime (MIT, https://github.com/microsoft/onnxruntime), included as onnxruntime.dll. The detection and recognition steps follow the published PaddleOCR pipeline (DB detection, CTC decoding). Recognition quality on your screens depends on text size and contrast; text can be wrong or missing and must be checked against the screen where it matters.

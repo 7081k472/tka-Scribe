@@ -1,0 +1,169 @@
+using System.Diagnostics;
+using System.IO.Compression;
+using System.Net.Http;
+using System.Security.Cryptography;
+using System.Text.Json;
+namespace TkaScribe;
+
+// 0.15.0.2 (user request 2026-12-12): updates from GitHub Releases. "Check for updates" beside the version asks the GitHub API for the
+// latest release of Repository; a newer version is shown there and can be installed at once:
+//  1. download the release asset tka-Scribe-<version>-Portable-x64.zip (since 0.15.1.0 the same ZIP people download: Portable and
+//     Manual without model weights; until 0.15.0.3 a separate <stem>-Update.zip), checked against the SHA-256 that GitHub
+//     publishes for the asset (or a <asset>.sha256 file);
+//  2. extract it to %TEMP%\tka-Scribe-update\<version> and check that Portable\Program\version.json names this version;
+//     only Program and the launcher are taken from it (its settings, glossary and model list are factory files);
+//  3. start the NEW program from there with --apply-update; the running app quits normally (open files are finished first);
+//  4. the helper waits for the old process, renames Portable\Program to Program.previous, copies the new Program folder in,
+//     moves Program\diagnostics over, replaces the launcher and starts tka-Scribe again;
+//  5. the new version deletes Program.previous and the temporary folder after it has run for two minutes.
+// Settings, glossary, recordings, voice profiles and models are outside Program and stay untouched. Only the request to GitHub
+// leaves the PC (no user data); the automatic check runs at most once a day and can be switched off.
+internal sealed record UpdateInfo(string Version,string Tag,string Notes,string PageUrl,string AssetName,string AssetUrl,long Bytes,string? Sha256,string? ShaUrl);
+
+internal static class Updates
+{
+    // The GitHub repository "owner/name" that publishes tka-Scribe; AppSettings.UpdateRepository can override it.
+    internal const string DefaultRepository="7081k472/tka-Scribe";
+    internal static string ApiBase="https://api.github.com";
+    internal static Func<HttpClient> ClientFactory=()=>new HttpClient(new SocketsHttpHandler{AllowAutoRedirect=true,MaxAutomaticRedirections=5,ConnectTimeout=TimeSpan.FromSeconds(20)}){Timeout=Timeout.InfiniteTimeSpan};
+    internal const string AssetSuffix="-Portable-x64.zip";internal static string AssetName(string version)=>"tka-Scribe-"+version+AssetSuffix;
+
+    internal static string Repository(AppSettings settings)=>Clean(settings.UpdateRepository)??Clean(DefaultRepository)??"";
+    static string? Clean(string? repo){repo=repo?.Trim().Trim('/');return repo is {Length:>2}&&System.Text.RegularExpressions.Regex.IsMatch(repo,@"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")?repo:null;}
+
+    // "v0.15.0.3" > "0.15.0.2"; anything that is not a plain version number is never newer.
+    internal static bool Newer(string candidate,string current)=>Version.TryParse(candidate.TrimStart('v','V'),out var a)&&Version.TryParse(current.TrimStart('v','V'),out var b)&&a>b;
+
+    static HttpRequestMessage Request(string url,bool json){
+        var request=new HttpRequestMessage(HttpMethod.Get,url);
+        request.Headers.UserAgent.ParseAdd("tka-Scribe-update-check");if(json)request.Headers.Accept.ParseAdd("application/vnd.github+json");
+        return request;
+    }
+
+    // The latest published release (GitHub leaves out drafts and pre-releases), or null when it is not newer than this build.
+    internal static async Task<UpdateInfo?> Latest(string repository,CancellationToken token){
+        if(Clean(repository)==null)throw new InvalidOperationException("No update source is set.");
+        using var http=ClientFactory();http.Timeout=TimeSpan.FromSeconds(30);
+        using var response=await http.SendAsync(Request($"{ApiBase}/repos/{repository}/releases/latest",true),token);
+        if(response.StatusCode==System.Net.HttpStatusCode.NotFound)return null; // no release published yet
+        response.EnsureSuccessStatusCode();
+        var info=Parse(await response.Content.ReadAsStringAsync(token));
+        return info!=null&&Newer(info.Version,BuildInfo.Version)?info:null;
+    }
+
+    // Documentation screenshots only (--update-window, --update-available): the next version with the notes of this release.
+    internal static UpdateInfo Preview(){var v=Version.Parse(BuildInfo.Version);string next=$"{v.Major}.{v.Minor}.{v.Build}.{Math.Max(0,v.Revision)+1}";string notes=string.Join("\n",ChangelogWindow.Read().Replace("\r","").Split('\n').Skip(1).SkipWhile(l=>l.Trim().Length==0).TakeWhile(l=>!l.StartsWith("v")));return new(next,"v"+next,notes,"https://github.com/",AssetName(next),"https://github.com/",281_000_000,new string('0',64),null);}
+    internal static UpdateInfo? Parse(string json){
+        using var document=JsonDocument.Parse(json);var root=document.RootElement;
+        string tag=root.GetProperty("tag_name").GetString()??"";string version=tag.TrimStart('v','V');
+        if(!Version.TryParse(version,out _))return null;
+        string notes=root.TryGetProperty("body",out var body)?body.GetString()??"":"";string page=root.TryGetProperty("html_url",out var html)?html.GetString()??"":"";
+        JsonElement? asset=null;string? shaUrl=null;
+        foreach(var a in root.GetProperty("assets").EnumerateArray()){
+            string name=a.GetProperty("name").GetString()??"";
+            if(string.Equals(name,AssetName(version),StringComparison.OrdinalIgnoreCase))asset=a;
+        }
+        if(asset is not {} chosen)return null;
+        string assetName=chosen.GetProperty("name").GetString()!;
+        foreach(var a in root.GetProperty("assets").EnumerateArray())if(a.GetProperty("name").GetString()==assetName+".sha256")shaUrl=a.GetProperty("browser_download_url").GetString();
+        string? sha=chosen.TryGetProperty("digest",out var digest)&&digest.GetString() is {} d&&d.StartsWith("sha256:",StringComparison.OrdinalIgnoreCase)?d[7..].ToLowerInvariant():null;
+        return new(version,tag,notes,page,assetName,chosen.GetProperty("browser_download_url").GetString()!,chosen.GetProperty("size").GetInt64(),sha,shaUrl);
+    }
+
+    internal static string StagingRoot=>Path.Combine(Path.GetTempPath(),"tka-Scribe-update");
+
+    // Downloads and checks the update; returns the extracted Portable folder (Program folder and launcher).
+    internal static async Task<string> Prepare(UpdateInfo info,Action<long,long>? progress,CancellationToken token){
+        using var http=ClientFactory();
+        string? expected=info.Sha256;
+        if(expected==null&&info.ShaUrl!=null){using var r=await http.SendAsync(Request(info.ShaUrl,false),token);r.EnsureSuccessStatusCode();expected=(await r.Content.ReadAsStringAsync(token)).Split((char[])[' ','\t','\r','\n'],StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.ToLowerInvariant();}
+        if(expected is not {Length:64})throw new InvalidDataException("The release publishes no SHA-256 checksum for the update, so it is not installed.");
+        string folder=Path.Combine(StagingRoot,info.Version);if(Directory.Exists(folder))Directory.Delete(folder,true);Directory.CreateDirectory(folder);
+        string zip=Path.Combine(StagingRoot,info.AssetName);
+        try{
+            using(var response=await http.SendAsync(Request(info.AssetUrl,false),HttpCompletionOption.ResponseHeadersRead,token)){
+                response.EnsureSuccessStatusCode();long total=response.Content.Headers.ContentLength??info.Bytes;
+                await using var input=await response.Content.ReadAsStreamAsync(token);await using var output=new FileStream(zip,FileMode.Create,FileAccess.Write,FileShare.None,1<<20,true);
+                using var hash=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);var buffer=new byte[1<<20];long done=0;int read;
+                while((read=await input.ReadAsync(buffer,token))>0){await output.WriteAsync(buffer.AsMemory(0,read),token);hash.AppendData(buffer,0,read);done+=read;progress?.Invoke(done,total);}
+                if(Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant()!=expected)throw new InvalidDataException("The downloaded update does not match its published checksum; it was not installed.");
+            }
+            ZipFile.ExtractToDirectory(zip,folder); // refuses entries that would land outside the folder
+            string portable=Path.Combine(folder,"Portable");
+            Check(portable,info.Version);
+            return portable;
+        }catch{try{Directory.Delete(folder,true);}catch(IOException){}catch(UnauthorizedAccessException){}throw;}
+        finally{try{File.Delete(zip);}catch(IOException){}catch(UnauthorizedAccessException){}}
+    }
+
+    internal static void Check(string folder,string version){
+        string manifest=Path.Combine(folder,"Program","version.json");
+        if(!File.Exists(manifest))throw new InvalidDataException("The update package has no Portable\\Program\\version.json.");
+        using var document=JsonDocument.Parse(File.ReadAllText(manifest));
+        if(document.RootElement.GetProperty("version").GetString()!=version)throw new InvalidDataException("The update package holds another version than the release.");
+        foreach(string file in new[]{"Program/tka-Scribe.exe","Program/tka-Scribe.dll"})if(!File.Exists(Path.Combine(folder,file)))throw new InvalidDataException("The update package is incomplete ("+file+" is missing).");
+    }
+
+    internal static string PortableRoot=>Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,".."));
+
+    // Starts the new program as the installer; the caller then quits. The helper does nothing until this process has ended.
+    internal static void StartInstall(string staged){
+        var info=new ProcessStartInfo(Path.Combine(staged,"Program","tka-Scribe.exe")){UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=staged};
+        foreach(string arg in new[]{"--apply-update",Environment.ProcessId.ToString(),staged,PortableRoot})info.ArgumentList.Add(arg);
+        Process.Start(info)?.Dispose();
+    }
+
+    // --apply-update <pid> <staged folder> <portable folder>: runs from the staged copy.
+    internal static int Apply(string[] args){
+        string staged=args[2],portable=args[3],log=Path.Combine(staged,"update.log");
+        void Log(string text){try{File.AppendAllText(log,$"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {text}\n");}catch(IOException){}}
+        try{
+            Log("waiting for the running app (process "+args[1]+")");
+            try{using var old=Process.GetProcessById(int.Parse(args[1]));if(!old.WaitForExit(TimeSpan.FromMinutes(15)))throw new TimeoutException("tka-Scribe did not end within 15 minutes; the update was not installed.");}catch(ArgumentException){}
+            ApplyFiles(staged,portable);Log("installed");
+            try{File.Copy(log,Path.Combine(portable,"Program","diagnostics","update.log"),true);}catch(IOException){}catch(UnauthorizedAccessException){}
+            if(Environment.GetEnvironmentVariable("LIVE_TRANSCRIPT_UPDATE_NO_RESTART")!="1") // release check of the swap without opening a window
+                Process.Start(new ProcessStartInfo(Path.Combine(portable,"tka-Scribe.exe")){UseShellExecute=false,WorkingDirectory=portable})?.Dispose();
+            return 0;
+        }catch(Exception fault){
+            Log("failed: "+fault);
+            System.Windows.MessageBox.Show("The update could not be installed:\n"+fault.Message+"\n\nThe previous version stays in place and starts again.","tka-Scribe update",System.Windows.MessageBoxButton.OK,System.Windows.MessageBoxImage.Warning);
+            try{Process.Start(new ProcessStartInfo(Path.Combine(portable,"tka-Scribe.exe")){UseShellExecute=false,WorkingDirectory=portable})?.Dispose();}catch(Exception){}
+            return 1;
+        }
+    }
+
+    // Swaps the Program folder; on any failure the previous folder is put back.
+    internal static void ApplyFiles(string staged,string portable){
+        string program=Path.Combine(portable,"Program"),previous=Path.Combine(portable,"Program.previous"),incoming=Path.Combine(staged,"Program");
+        if(!Directory.Exists(incoming))throw new InvalidDataException("The update package has no Program folder.");
+        if(Directory.Exists(previous))Directory.Delete(previous,true);
+        Retry(()=>Directory.Move(program,previous)); // the old process may need a moment to release its files
+        try{
+            Copy(incoming,program);
+            string oldDiagnostics=Path.Combine(previous,"diagnostics"),newDiagnostics=Path.Combine(program,"diagnostics");
+            if(Directory.Exists(oldDiagnostics)){if(Directory.Exists(newDiagnostics))Directory.Delete(newDiagnostics,true);Directory.Move(oldDiagnostics,newDiagnostics);}
+        }catch{
+            try{if(Directory.Exists(program))Directory.Delete(program,true);}catch(IOException){}
+            Directory.Move(previous,program);throw;
+        }
+        string launcher=Path.Combine(staged,"tka-Scribe.exe"),target=Path.Combine(portable,"tka-Scribe.exe");
+        if(File.Exists(launcher))try{if(File.Exists(target))File.Copy(target,Path.Combine(previous,"launcher-tka-Scribe.exe"),true);File.Copy(launcher,target,true);}catch(IOException){}catch(UnauthorizedAccessException){} // the old launcher keeps working
+    }
+
+    static void Retry(Action action){for(int i=0;;i++){try{action();return;}catch(Exception) when(i<20){Thread.Sleep(500);}}}
+    static void Copy(string from,string to){
+        Directory.CreateDirectory(to);
+        foreach(string dir in Directory.GetDirectories(from,"*",SearchOption.AllDirectories))Directory.CreateDirectory(Path.Combine(to,Path.GetRelativePath(from,dir)));
+        foreach(string file in Directory.GetFiles(from,"*",SearchOption.AllDirectories))File.Copy(file,Path.Combine(to,Path.GetRelativePath(from,file)),false);
+    }
+
+    // After a successful start of the new version: remove the old Program folder and the download.
+    internal static void CleanUpLater(){
+        string previous=Path.Combine(PortableRoot,"Program.previous");
+        if(!Directory.Exists(previous))return; // only right after an update
+        Task.Delay(TimeSpan.FromMinutes(2)).ContinueWith(_=>{
+            foreach(string folder in new[]{previous,StagingRoot})try{if(Directory.Exists(folder))Directory.Delete(folder,true);}catch(Exception fault) when(fault is IOException or UnauthorizedAccessException){Faults.Note("update cleanup",fault);}
+        },TaskScheduler.Default);
+    }
+}

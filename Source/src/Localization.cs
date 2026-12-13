@@ -1,0 +1,130 @@
+using System.ComponentModel;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Media;
+namespace TkaScribe;
+
+// 0.15.0.1 (user request 2026-12-12): program language English (default) or German, chosen in Settings · General and applied at once.
+// The code keeps writing English; every text shown in a TextBlock (labels, buttons, menus, list entries, tool tips, notes) and every window
+// title is looked up in assets/i18n/de.json when it is shown or changed. Values (combo box items, settings) stay English, so nothing that is
+// saved or compared changes. Texts that combine parts ("A · B", several lines) are translated part by part when at least one part is
+// known; unknown parts (names, models, values) are kept. Content (transcript, translation, summary, dictated text, notes) is marked Keep and never translated.
+internal static class Localization
+{
+    internal const string English="English",German="Deutsch";
+    internal static readonly string[] Languages=[English,German];
+    internal static bool IsGerman {get;private set;}
+    internal static string Code=>IsGerman?"de":"en";
+    static Dictionary<string,string> toGerman=new(StringComparer.Ordinal),toEnglish=new(StringComparer.Ordinal);
+    static List<(Regex English,string German,Regex Back,string Forward)> patterns=new();
+    static bool loaded,installed;
+    // Texts shown in German without a translation (design review: --ui-preview … --german --missing <file>).
+    internal static readonly SortedSet<string> Missing=new(StringComparer.Ordinal);internal static string? LoadError;
+    internal static readonly DependencyProperty KeepProperty=DependencyProperty.RegisterAttached("Keep",typeof(bool),typeof(Localization),new FrameworkPropertyMetadata(false,FrameworkPropertyMetadataOptions.Inherits));
+    internal static T Keep<T>(T element) where T:DependencyObject{element.SetValue(KeepProperty,true);return element;}
+    internal static string Normalize(string? value)=>value is German or "German" or "de"?German:English;
+
+    internal static void Set(string? language){
+        bool german=Normalize(language)==German;if(german)Load();
+        if(german==IsGerman)return;IsGerman=german;
+        if(Application.Current is {} app)foreach(Window window in app.Windows)Retranslate(window);
+    }
+    static void Load(){
+        if(loaded)return;loaded=true;
+        try{
+            using var stream=typeof(Localization).Assembly.GetManifestResourceStream("TkaScribe.i18n.de.json")!;
+            var file=JsonSerializer.Deserialize<Dictionary<string,JsonElement>>(stream)!;
+            foreach(var p in file["texts"].EnumerateObject()){string de=p.Value.GetString()!;toGerman[p.Name]=de;toEnglish.TryAdd(de,p.Name);}
+            if(file.TryGetValue("patterns",out var list))foreach(var item in list.EnumerateArray()){
+                string en=item[0].GetString()!,de=item[1].GetString()!;
+                patterns.Add((new Regex("^"+en+"$",RegexOptions.CultureInvariant),de,new Regex("^"+Reverse(en,de)+"$",RegexOptions.CultureInvariant),Forward(en)));
+            }
+        }catch(Exception ex){Faults.Note("program language",ex);LoadError=ex.Message;}
+    }
+    // A pattern "Screen (?<n>\d+) · …" with German "Bildschirm ${n} · …": the way back matches the German text with the same groups.
+    static string Reverse(string en,string de){
+        var groups=Regex.Matches(en,@"\(\?<(\w+)>((?:[^()]|\([^()]*\))*)\)").ToDictionary(m=>m.Groups[1].Value,m=>m.Value);
+        var parts=Regex.Split(de,@"(\$\{\w+\})");
+        return string.Concat(parts.Select(p=>Regex.Match(p,@"^\$\{(\w+)\}$") is {Success:true} m&&groups.TryGetValue(m.Groups[1].Value,out var g)?g:Regex.Escape(p)));
+    }
+    static string Forward(string en)=>Regex.Replace(en,@"\(\?<(\w+)>(?:[^()]|\([^()]*\))*\)",m=>"${"+m.Groups[1].Value+"}").Replace("\\","");
+
+    // The text in the current language (English texts are the keys; German texts are turned back when English is chosen again).
+    internal static string T(string? text){
+        if(string.IsNullOrEmpty(text))return text??"";
+        if(!loaded)return text;
+        return Translate(text,IsGerman)??text;
+    }
+    // The English original of a shown text (code that compares what a TextBlock shows).
+    internal static string Original(string? text)=>string.IsNullOrEmpty(text)||!loaded?text??"":Translate(text,false)??text;
+    static readonly string[] Joints=["\n"," · "," · ",": ","; "," – "," — ",". "];
+    static string? Translate(string text,bool german){
+        var map=german?toGerman:toEnglish;
+        if(map.TryGetValue(text,out var direct))return direct;
+        if(text.Trim() is var trimmed&&trimmed.Length<text.Length&&trimmed.Length>0){var inner=Translate(trimmed,german);if(inner!=null)return text.Replace(trimmed,inner);}
+        foreach(var (en,de,back,forward) in patterns){
+            var m=(german?en:back).Match(text);if(!m.Success)continue;
+            string result=german?de:forward;
+            foreach(Group g in m.Groups)if(!int.TryParse(g.Name,out _))result=result.Replace("${"+g.Name+"}",Translate(g.Value,german)??g.Value);
+            return result;
+        }
+        foreach(string joint in Joints){
+            if(!text.Contains(joint))continue;
+            var parts=text.Split(joint);var done=new string[parts.Length];bool any=false;
+            for(int i=0;i<parts.Length;i++){
+                string part=parts[i];
+                if(part.Length==0||Neutral(part)){done[i]=part;continue;}
+                var t=Translate(part,german);if(t==null){if(joint==". "&&i==parts.Length-1&&part.EndsWith('.')&&Translate(part[..^1],german) is {} cut){done[i]=cut+".";any=true;continue;}done[i]=part;continue;} // unknown parts (names, models, values) stay
+                done[i]=t;any=true;
+            }
+            if(any)return string.Join(joint,done);
+        }
+        if(text.EndsWith('.')&&text.Length>1&&map.TryGetValue(text[..^1],out var noDot))return noDot+".";
+        if(text.EndsWith('…')&&text.Length>1&&map.TryGetValue(text[..^1],out var noDots))return noDots+"…";
+        if(text.EndsWith(':')&&text.Length>1&&map.TryGetValue(text[..^1],out var noColon))return noColon+":";
+        return null;
+    }
+    // Numbers, sizes, times, shortcuts, model names: the same in both languages.
+    static bool Neutral(string part)=>Regex.IsMatch(part,@"^[\d\s.,:%×x/+\-–()≈~<>=°]*(ms|s|GB|MB|KB|px|dB|Hz|kHz|%|×)?[\d\s.,:%×x/+\-–()≈~]*$")||KeepAsIs.Contains(part.Trim());
+    internal static readonly HashSet<string> KeepAsIs=new(StringComparer.Ordinal){"tka-Scribe","Parakeet","Whisper","Cohere","Vulkan","CUDA","CPU","GPU","SSD","RAM","NPU","MP3","MP4","JPEG","PNG","OCR","AC","OK","Ctrl","Alt","Shift","Win"};
+
+    // Installed once: every TextBlock and window is translated when it is shown and whenever its text changes.
+    internal static void Install(){
+        if(installed)return;installed=true;
+        EventManager.RegisterClassHandler(typeof(FrameworkElement),FrameworkElement.LoadedEvent,new RoutedEventHandler(OnLoaded),true);
+        EventManager.RegisterClassHandler(typeof(FrameworkElement),FrameworkElement.UnloadedEvent,new RoutedEventHandler(OnUnloaded),true);
+    }
+    static readonly DependencyPropertyDescriptor TextChange=DependencyPropertyDescriptor.FromProperty(TextBlock.TextProperty,typeof(TextBlock));
+    static readonly DependencyPropertyDescriptor TitleChange=DependencyPropertyDescriptor.FromProperty(Window.TitleProperty,typeof(Window));
+    static readonly HashSet<TextBlock> watched=new();
+    static void OnLoaded(object sender,RoutedEventArgs e){
+        if(!ReferenceEquals(sender,e.OriginalSource))return;
+        if(sender is TextBlock text&&!(bool)text.GetValue(KeepProperty)){if(watched.Add(text))TextChange.AddValueChanged(text,OnTextChanged);Apply(text);}
+        else if(sender is Window window){TitleChange.RemoveValueChanged(window,OnTitleChanged);TitleChange.AddValueChanged(window,OnTitleChanged);ApplyTitle(window);}
+    }
+    static void OnUnloaded(object sender,RoutedEventArgs e){if(sender is TextBlock text&&watched.Remove(text))TextChange.RemoveValueChanged(text,OnTextChanged);}
+    static bool applying;
+    static void OnTextChanged(object? sender,EventArgs e){if(!applying&&sender is TextBlock text)Apply(text);}
+    static void OnTitleChanged(object? sender,EventArgs e){if(!applying&&sender is Window window)ApplyTitle(window);}
+    static void ApplyTitle(Window window){if(!loaded)return;string t=T(window.Title);if(t!=window.Title){applying=true;try{window.Title=t;}finally{applying=false;}}}
+    static void Apply(TextBlock text){
+        if(!loaded||(bool)text.GetValue(KeepProperty))return;
+        applying=true;
+        try{
+            if(text.Inlines.Count>1||text.Inlines.FirstInline is not (null or Run)){foreach(var run in Runs(text.Inlines)){string t=T(run.Text);if(t!=run.Text)run.Text=t;}}
+            else{string t=T(text.Text);if(t!=text.Text)text.SetCurrentValue(TextBlock.TextProperty,t);else if(IsGerman&&System.Text.RegularExpressions.Regex.IsMatch(t,"[A-Za-z]{3}")&&!toEnglish.ContainsKey(t))Missing.Add(t);}
+        }finally{applying=false;}
+    }
+    static IEnumerable<Run> Runs(InlineCollection inlines){foreach(var inline in inlines){if(inline is Run run)yield return run;else if(inline is Span span)foreach(var inner in Runs(span.Inlines))yield return inner;}}
+    // A change of language: everything already shown is translated again (popups and pages that open later translate when they load).
+    static void Retranslate(Window window){ApplyTitle(window);ApplyTree(window);}
+    internal static void ApplyTree(DependencyObject root){foreach(var item in Tree(root))if(item is TextBlock text)Apply(text);}
+    static IEnumerable<DependencyObject> Tree(DependencyObject parent){
+        yield return parent;
+        int n=parent is Visual or System.Windows.Media.Media3D.Visual3D?VisualTreeHelper.GetChildrenCount(parent):0;
+        for(int i=0;i<n;i++)foreach(var c in Tree(VisualTreeHelper.GetChild(parent,i)))yield return c;
+    }
+}

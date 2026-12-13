@@ -1,0 +1,33 @@
+diff --git a/include/nemo_speech/asr.h b/include/nemo_speech/asr.h
+--- a/include/nemo_speech/asr.h
++++ b/include/nemo_speech/asr.h
+@@ -59,6 +59,9 @@
+ typedef struct nemo_speech_asr_backend_config {
+     size_t size;
+     int32_t gpu;  // -1 = CPU
++    // Do not reuse the v1 x64 padding: old callers also send size=16.
++    int32_t reserved_v1_padding;
++    int32_t cpu_threads;  // 0 = upstream default; positive = explicit limit
+ } nemo_speech_asr_backend_config;
+ 
+ typedef struct nemo_speech_asr_model_config {
+@@ -331,5 +334,7 @@
+ NEMO_SPEECH_ASR_API const char* nemo_speech_asr_last_error(void);
+ NEMO_SPEECH_ASR_API const char* nemo_speech_asr_version(void);
++// Project-local capability marker. Never infer support from struct size alone.
++NEMO_SPEECH_ASR_API int32_t nemo_speech_asr_live_cpu_threads_abi(void);
+ 
+ #ifdef __cplusplus
+ }  // extern "C"
+diff --git a/src/asr/c_api.cpp b/src/asr/c_api.cpp
+--- a/src/asr/c_api.cpp
++++ b/src/asr/c_api.cpp
+@@ -74,6 +74,8 @@
+         const auto* b = c->backend;
+         if (HAS_FIELD(b, nemo_speech_asr_backend_config, gpu))
+             cfg.backend.gpu = b->gpu;
++        if (HAS_FIELD(b, nemo_speech_asr_backend_config, cpu_threads))
++            cfg.backend.threads = b->cpu_threads;
+     }
+     if (HAS_FIELD(c, nemo_speech_asr_recognizer_config, model) && c->model) {
+         const auto* m = c->model;

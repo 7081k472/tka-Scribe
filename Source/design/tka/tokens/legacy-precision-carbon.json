@@ -1,0 +1,91 @@
+{
+  "source": "Designspezifikation-Precision-Carbon-Flat-V2-final [2026-10-16].md",
+  "specificationVersion": "1.1",
+  "date": "2026-10-16",
+  "colors": {
+    "bg-base": {
+      "light": "#F5F5F5",
+      "dark": "#121212"
+    },
+    "bg-surface": {
+      "light": "#FFFFFF",
+      "dark": "#1A1A1A"
+    },
+    "bg-elevated": {
+      "light": "#EBEBEB",
+      "dark": "#242424"
+    },
+    "bg-active": {
+      "light": "#E0E0E0",
+      "dark": "#2E2E2E"
+    },
+    "border-subtle": {
+      "light": "#DFDFDF",
+      "dark": "#2E2E2E"
+    },
+    "border-default": {
+      "light": "#D4D4D4",
+      "dark": "#333333"
+    },
+    "border-strong": {
+      "light": "#B8B8B8",
+      "dark": "#484848"
+    },
+    "brand-navy": {
+      "light": "#12265E",
+      "dark": "#152C6B"
+    },
+    "brand-navy-hover": {
+      "light": "#1A347D",
+      "dark": "#1E3B8A"
+    },
+    "border-brand": {
+      "light": "#25469E",
+      "dark": "#25469E"
+    },
+    "accent-blue": {
+      "light": "#0369A1",
+      "dark": "#0284C7"
+    },
+    "accent-blue-muted": {
+      "light": "#E0F2FE",
+      "dark": "#0D2538"
+    },
+    "highlight-orange": {
+      "light": "#C2410C",
+      "dark": "#D9530F"
+    },
+    "highlight-orange-muted": {
+      "light": "#FFEDD5",
+      "dark": "#2E160B"
+    },
+    "text-primary": {
+      "light": "#141414",
+      "dark": "#F0F0F0"
+    },
+    "text-secondary": {
+      "light": "#424242",
+      "dark": "#B0B0B0"
+    },
+    "text-muted": {
+      "light": "#666666",
+      "dark": "#8E8E8E"
+    },
+    "text-on-brand": {
+      "light": "#FFFFFF",
+      "dark": "#FFFFFF"
+    },
+    "status-success": {
+      "light": "#059669",
+      "dark": "#10B981"
+    },
+    "status-warning": {
+      "light": "#C2410C",
+      "dark": "#D9530F"
+    },
+    "status-error": {
+      "light": "#DC2626",
+      "dark": "#EF4444"
+    }
+  }
+}

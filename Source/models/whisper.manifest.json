@@ -1,0 +1,9 @@
+{
+  "file": "whisper-medium-q4_1.bin",
+  "sha256": "79283fc1f9fe12ca3248543fbd54b73292164d8df5a16e095e2bceeaaabddf57",
+  "bytes": 491852915,
+  "url": "https://huggingface.co/TalkBar/voice-models/resolve/main/whisper-medium-q4_1.bin?download=true",
+  "repository": "cjpais/Handy (SHA-256 verified byte-identical mirror)",
+  "quantization": "Q4_1",
+  "task": "translate to English"
+}

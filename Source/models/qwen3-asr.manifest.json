@@ -1,0 +1,9 @@
+{
+  "file": "Qwen3-ASR-1.7B-Q8_0.gguf",
+  "sha256": "58e22d0532d4eacaf034cfac17a6fed159f37c41390c710186783be439d1fc57",
+  "bytes": 2165034944,
+  "url": "https://huggingface.co/ggml-org/Qwen3-ASR-1.7B-GGUF/resolve/36a678687ba7d07a74ca70ccb0e36902e005fb80/Qwen3-ASR-1.7B-Q8_0.gguf",
+  "repository": "ggml-org/Qwen3-ASR-1.7B-GGUF (revision 36a678687ba7d07a74ca70ccb0e36902e005fb80)",
+  "quantization": "Q8_0",
+  "task": "original-language transcription"
+}

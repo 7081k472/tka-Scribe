@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="tka-Scribe waveform">
+  <rect x="0" y="68" width="40" height="120" rx="6" fill="#026FA9"/>
+  <rect x="54" y="12" width="40" height="232" rx="6" fill="#026FA9"/>
+  <rect x="108" y="48" width="40" height="160" rx="6" fill="#026FA9"/>
+  <rect x="162" y="0" width="40" height="256" rx="6" fill="#026FA9"/>
+  <rect x="216" y="80" width="40" height="96" rx="6" fill="#026FA9"/>
+  <rect x="216" y="26" width="40" height="40" rx="6" fill="#D9530F"/>
+</svg>

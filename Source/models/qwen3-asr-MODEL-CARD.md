@@ -1,0 +1,7 @@
+# Qwen3-ASR 1.7B (optional recognition model)
+
+- Weights: `Qwen3-ASR-1.7B-Q8_0.gguf` (2,165,034,944 bytes) and audio projector `mmproj-Qwen3-ASR-1.7B-Q8_0.gguf` (355,709,344 bytes), GGUF Q8_0 by ggml-org, revision `36a678687ba7d07a74ca70ccb0e36902e005fb80`.
+- Original model: Alibaba Qwen/Qwen3-ASR-1.7B, licence Apache-2.0. About 30 languages with automatic language detection; output stays in the original language.
+- Runtime: the llama.cpp server shipped for the summary models (`Program/Summary/llama-server.exe`, CPU), started on 127.0.0.1 only with a random access key; endpoint `/v1/audio/transcriptions`.
+- Decoding is chunk by chunk (pause or maximum window, like Whisper); the model returns no word times, so a chunk is one text block.
+- Status: checked with the real weights on 2026-11-16 (Windows speech-synthesis samples in German and English, CPU, 6 threads): correct text with umlauts; about 9 s of speech in 2.3-3 s; the server is ready after about 2 s; end to end through the application about 17 s for a 10 s sample including start. Not measured: long meetings, real microphones, several speakers, accuracy against Parakeet, memory use. Ratings in the model menu are estimates. The automatic tests use a simulated server.

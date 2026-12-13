@@ -1,0 +1,228 @@
+{
+  "$schema": "./tka.schema.json",
+  "name": "tka Precision Carbon",
+  "version": "1.6.8",
+  "date": "2026-12-07",
+  "format": "tka-semantic-tokens-v1",
+  "description": "Eigener einfacher Tokenvertrag; kein Anspruch auf DTCG-Austauschformat. Farben sRGB-Hex, Maße logische Einheiten.",
+  "defaults": {
+    "variant": "classic",
+    "theme": "system",
+    "density": "compact"
+  },
+  "palettes": {
+    "classic-light": {
+      "bg-base": "#F5F5F5",
+      "bg-surface": "#FFFFFF",
+      "bg-elevated": "#EBEBEB",
+      "bg-active": "#E0E0E0",
+      "border-default": "#D4D4D4",
+      "text-primary": "#141414",
+      "text-muted": "#595959",
+      "border-control": "#767676",
+      "action-primary": "#026FA9",
+      "action-hover": "#025E90",
+      "text-on-action": "#FFFFFF",
+      "accent": "#026FA9",
+      "accent-muted": "#E0F2FE",
+      "accent-text": "#025E90",
+      "attention": "#D9530F",
+      "attention-muted": "#FFEDD5",
+      "attention-text": "#9A3412",
+      "success": "#059669",
+      "success-text": "#046444",
+      "error": "#DC2626",
+      "error-text": "#A91C1C",
+      "header-bg": "#FFFFFF",
+      "header-text": "#141414"
+    },
+    "classic-dark": {
+      "bg-base": "#121212",
+      "bg-surface": "#1A1A1A",
+      "bg-elevated": "#242424",
+      "bg-active": "#2E2E2E",
+      "border-default": "#333333",
+      "text-primary": "#F0F0F0",
+      "text-muted": "#A0A0A0",
+      "border-control": "#808080",
+      "action-primary": "#026FA9",
+      "action-hover": "#025E90",
+      "text-on-action": "#FFFFFF",
+      "accent": "#55B5E7",
+      "accent-muted": "#0D2538",
+      "accent-text": "#55B5E7",
+      "attention": "#D9530F",
+      "attention-muted": "#2E160B",
+      "attention-text": "#F0AC82",
+      "success": "#10B981",
+      "success-text": "#10B981",
+      "error": "#EF4444",
+      "error-text": "#FCA5A5",
+      "header-bg": "#1A1A1A",
+      "header-text": "#F0F0F0"
+    },
+    "quiet-light": {
+      "bg-base": "#F5F5F5",
+      "bg-surface": "#FFFFFF",
+      "bg-elevated": "#EBEBEB",
+      "bg-active": "#E0E0E0",
+      "border-default": "#D4D4D4",
+      "text-primary": "#141414",
+      "text-muted": "#595959",
+      "border-control": "#767676",
+      "action-primary": "#3E7273",
+      "action-hover": "#356162",
+      "text-on-action": "#FFFFFF",
+      "accent": "#3E7273",
+      "accent-muted": "#E2EEEE",
+      "accent-text": "#356162",
+      "attention": "#92601F",
+      "attention-muted": "#F4EBDD",
+      "attention-text": "#754B19",
+      "success": "#059669",
+      "success-text": "#046444",
+      "error": "#DC2626",
+      "error-text": "#A91C1C",
+      "header-bg": "#FFFFFF",
+      "header-text": "#141414"
+    },
+    "quiet-dark": {
+      "bg-base": "#121212",
+      "bg-surface": "#1A1A1A",
+      "bg-elevated": "#242424",
+      "bg-active": "#2E2E2E",
+      "border-default": "#333333",
+      "text-primary": "#F0F0F0",
+      "text-muted": "#A0A0A0",
+      "border-control": "#808080",
+      "action-primary": "#3E7273",
+      "action-hover": "#356162",
+      "text-on-action": "#FFFFFF",
+      "accent": "#82B8B8",
+      "accent-muted": "#1C3030",
+      "accent-text": "#82B8B8",
+      "attention": "#D5AC70",
+      "attention-muted": "#332A1D",
+      "attention-text": "#D5AC70",
+      "success": "#10B981",
+      "success-text": "#10B981",
+      "error": "#EF4444",
+      "error-text": "#FCA5A5",
+      "header-bg": "#1A1A1A",
+      "header-text": "#F0F0F0"
+    }
+  },
+  "space": [
+    4,
+    8,
+    12,
+    16,
+    24,
+    32
+  ],
+  "radius": {
+    "xs": 3,
+    "sm": 4,
+    "md": 6,
+    "lg": 8
+  },
+  "density": {
+    "compact": {
+      "control": 30,
+      "row": 32,
+      "panel": 12,
+      "gap": 8
+    },
+    "comfortable": {
+      "control": 36,
+      "row": 40,
+      "panel": 16,
+      "gap": 8
+    },
+    "touch": {
+      "control": 44,
+      "row": 48,
+      "panel": 16,
+      "gap": 8
+    }
+  },
+  "typography": {
+    "ui": "\"Segoe UI Variable Text\", \"Segoe UI\", -apple-system, BlinkMacSystemFont, Cantarell, Ubuntu, sans-serif",
+    "mono": "\"Segoe UI Variable Text\", \"Segoe UI\", -apple-system, BlinkMacSystemFont, Cantarell, Ubuntu, sans-serif",
+    "body": 14,
+    "label": 14,
+    "meta": 12,
+    "title": 20,
+    "lineHeight": 1.5
+  },
+  "geometry": {
+    "border": 1,
+    "focus": 2,
+    "focusOffset": 2,
+    "icon": 16,
+    "iconLarge": 20,
+    "toolbar": 48,
+    "brandHeader": 60
+  },
+  "motion": {
+    "fast": 100,
+    "normal": 150
+  },
+  "logo": {
+    "container": "#1A1A1A",
+    "border": "#333333",
+    "primary": "#026FA9",
+    "secondary": "#55B5E7",
+    "focus": "#D9530F"
+  },
+  "contrastContract": {
+    "textMinimum": 4.5,
+    "nonTextMinimum": 3,
+    "scope": "Nur ausgewiesene Paarungen; vollständige App-Prüfung zusätzlich erforderlich."
+  },
+  "appIcon": {
+    "description": "Programm- und App-Icon seit 1.6.0: transparenter Hintergrund, genau zwei Farben (Grundfarbe + Akzent), gleiche Farben in App, Taskleiste und Desktop, Eckradius = radius.md (6, Radius der Fenster/Panels in der App) auf dem 256er Raster.",
+    "grid": 256,
+    "radius": 6,
+    "background": "transparent",
+    "classic": {
+      "primary": "#026FA9",
+      "accent": "#D9530F"
+    },
+    "quiet": {
+      "primary": "#3E7273",
+      "accent": "#92601F"
+    },
+    "checkBackgrounds": [
+      "#F3F3F3",
+      "#FFFFFF",
+      "#1A1A1A",
+      "#121212"
+    ],
+    "darkTaskbarNote": "Dunkle Windows-Taskleiste #202020: Grundfarben 2,99:1 (A und B), Akzent >= 3. Dokumentierte Ausnahme EX-012; Grundfarben sind Schemaentscheidung.",
+    "minimumContrast": 3,
+    "windowsDualIcon": {
+      "order": [
+        "classic",
+        "quiet"
+      ],
+      "default": "classic"
+    }
+  },
+  "logoVariants": {
+    "classic": {
+      "container": "#1A1A1A",
+      "border": "#333333",
+      "primary": "#026FA9",
+      "secondary": "#55B5E7",
+      "focus": "#D9530F"
+    },
+    "quiet": {
+      "container": "#1A1A1A",
+      "border": "#333333",
+      "primary": "#3E7273",
+      "secondary": "#82B8B8",
+      "focus": "#D5AC70"
+    }
+  }
+}

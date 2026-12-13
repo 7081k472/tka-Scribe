@@ -1,0 +1,924 @@
+v0.15.1.0 2026-12-13 15:56 CET
+
+- GitHub: two downloads named by version only, an installer (per user, no administrator rights, Start menu entry) and a portable ZIP
+- Installer: keeps settings, glossary, recordings and models when reinstalling, updating and uninstalling; asks you to exit a running tka-Scribe
+- Updates: the in-app update uses the portable ZIP of the release, checked against the SHA-256 that GitHub publishes
+- Privacy: work-related example topic replaced; the program file no longer names folders of the build PC
+- Manual: logo and colours of scheme A (Orange/Blue)
+- GitHub page: longer description with more screenshots; repository tidied (README, LICENSE, Source)
+
+
+v0.15.0.3 2026-12-12 16:57 CET
+
+- Published on GitHub: source code (MIT licence) and releases with a download without models
+- First start without models offers to download the included ones (4.5 GB, checked by SHA-256)
+- Update source set to the GitHub repository; updates install from GitHub Releases
+- Manual: screenshots of the update notice, the update window and the model download
+- Release script publishes each verified release on GitHub automatically
+
+
+v0.15.0.2 2026-12-12 14:19 CET
+
+- New transcription model: Cohere Transcribe 2 Nano (optional download, 0.5 GB, 14 languages)
+- Check for updates beside the version; a newer release is shown there and installs with one click
+- Daily update check, can be switched off in Settings › General
+- Release builds a small update package (program only, no models) for GitHub Releases
+
+
+v0.15.0.1 2026-12-12 09:47 CET
+
+- Program language: English (default) or German, Settings › General › Program language
+- German manual with German screenshots; German help notes for Scribe Helper
+- Screens: one monitor symbol per display (up to four), grey off, blue on; the display number shows briefly on the chosen screen
+- Simple and Extended share one minimum width: switching no longer widens the window
+- Additional information starts folded and remembers whether it was open
+- Scribe Helper figure: no hover frame, only the hand cursor
+
+
+v0.15.0.0 2026-12-11 15:40 CET
+
+- New model: Cohere Transcribe 2 (optional download, 2.4 GB, 14 languages, CPU or graphics card)
+- Icons: new shared icon set, outline at rest and filled while switched on
+- Text: one font and three sizes in all windows
+- Settings: spacing Normal or Compact for all windows (General, before: Layout)
+- Version number: grey area on hover, no underline
+- Manual: sharper pictures
+
+
+v0.14.0.10 2026-12-10 20:13 CET
+
+- Fixed: dictation with a prompt failed while the model was still loading
+
+
+v0.14.0.9 2026-12-10 19:46 CET
+
+- Translation file: contains the additional information too, at its time and untranslated
+- Speech recognition: newer engine (NeMo-Speech 0.3.1), about 0.6 GB less memory on the processor
+- Updated: llama.cpp 1.1.1, whisper.cpp 1.9.6, FFmpeg 9.1, ONNX Runtime 1.32, NAudio 3.3
+
+
+v0.14.0.8 2026-12-10 14:04 CET
+
+- Security: .NET 10.0.16 with Microsoft's latest security updates (before: 10.0.13)
+
+
+v0.14.0.7 2026-12-10 13:50 CET
+
+- Recording: saving the transcript no longer slows the window on slow drives
+- Recording: MP3 parts no longer hold up the recording while they are prepared
+- Stop: a failing step (translation, speakers) no longer keeps the recording from being saved
+- Settings: a refused change leaves all other settings as they were
+- Errors the app gets over by itself are noted in diagnostics/faults.log
+- Internal: recording and settings code split up, faster release, steadier tests
+
+
+v0.14.0.6 2026-12-10 09:29 CET
+
+- Speech recognition reserves far less memory: about 2.5 instead of 6.5 GB on the GPU, 1.6 instead of 3.5 GB on the processor
+- Settings › Models › Transcription: "Memory reservation" sets the calculation steps (default 16,384)
+
+
+v0.14.0.5 2026-12-09 18:16 CET
+
+- Internal: each interface test runs on its own and no longer uses the Windows clipboard (no visible change)
+
+
+v0.14.0.4 2026-12-09 17:47 CET
+
+- After Stop: the MP3 is finished first, before translation and speaker names
+- Stop: a failed translation no longer keeps the recording from being saved
+- Internal: copied text, saved transcript and summary input now come from one transcript module (no visible change)
+
+
+v0.14.0.3 2026-12-09 17:30 CET
+
+- Additional information: text and screenshots are now part of the transcript at the time you add them (window, saved file, copy), marked between two lines
+- Screenshots: text always recognized at once; setting and second copy button removed
+- Additional information card: hint to the right of the note field
+- Footer status in line with the dot of the model chip
+- Settings › Models: downloaded models first, then alphabetical
+- Fixed: dictation could not be started while Settings was open
+
+
+v0.14.0.2 2026-12-09 14:53 CET
+
+- Additional information card: fixed small height (also compact), no longer grows with the window
+- One-line entry tiles; scroll bar in line with the note field
+- Card folds to its title line in very low windows
+- Grey box in the transcript where additional information was added during a recording (picture, 4 lines, Show all)
+- Setting for reading screenshot text moved to Settings > Recording
+
+
+v0.14.0.1 2026-12-09 14:07 CET
+
+- Additional information: screenshots can be pasted again (Ctrl+V, Shift+Insert); image files can be dropped on the card
+- Additional information docked below the transcript, full width, no longer covering it
+- Folded: one title line; unfolded: about a quarter of the height (at most 40 %)
+- Note field on the left, entries as tiles on the right
+- Footer status line indented to the model chip text
+
+
+v0.14.0.0 2026-12-09 11:47 CET
+
+- Version 0.14.0.0: 13 skipped (superstition)
+- Additional information card (Extended view): paste text and screenshots (Ctrl+V), added below the saved transcript
+- Screenshots saved in "Add. Info"; screenshot text read locally after the recording or at once (Settings › Recording)
+- Copy entire transcript + additional information button
+- File names: short model name (e.g. _ParakeetU.txt); parts "_part1-3" style, a single part has no part number
+- New model: Whisper Large v3 (original language, 99 languages, optional download)
+- Settings › General › Layout: Normal or Compact (less spacing, more room for the transcript)
+- Scribe Helper: off-topic questions get a witty "only tka-Scribe" reply; model chip at the bottom; model loads on open, unloads on close
+- Logo button: grey hover without frame
+- Call detected / Call ended prompt shows the app logo
+- Model lists: not downloaded models on grey; Included/Installed badge also on the active model
+- Recommended summary model: Qwen3.5 9B (Qwen3.5 2B stays included)
+- Model ratings checked; descriptions corrected
+
+
+v0.12.9.20 2026-12-08 21:28 CET
+
+- Dictation window shows "Starting microphone …" until the microphone records, then "Listening …"
+- Dictation window opens at once again after the shortcut, without flashing
+
+
+v0.12.9.19 2026-12-08 13:16 CET
+
+- Design spec 1.6.8: merged with the shared 1.6.7 (AudioSwitcher, ClipTranslate, DiskMap)
+
+
+v0.12.9.18 2026-12-08 13:02 CET
+
+- Scribe Helper walks at the top right, right before the Simple/Extended switch
+- Dictation: taskbar and tray icon also show the orange recording dot
+- Design spec 1.6.5
+
+
+v0.12.9.17 2026-12-08 12:28 CET
+
+- Dictation window: no more half-drawn window with old text when it opens
+- Dictation window: cancel, prompt and finish as equal round buttons with larger icons, no ring
+- Recording dot orange in Orange/Blue (dictation window, taskbar, tray)
+- Jump to latest: as high as the tool bar before it, same text style as AC
+- Header: logo a quarter smaller, Scribe Helper walks beside it; help chat opens below it
+- Microphones that reject the 500 ms audio buffer open with their default buffer (from Handy 0.10.3)
+- Dictation: a result of only punctuation is not pasted (from Handy)
+
+
+v0.12.9.16 2026-12-07 18:31 CET
+
+- Windows icon: scheme A (blue/orange) by default; scheme B (petrol/amber) selectable as second icon in the EXE
+- Tray icon follows the colour scheme
+
+
+v0.12.9.15 2026-12-07 18:03 CET
+
+- Dictation: no false "microphone sends only silence" notice with noise-suppressing microphones (waits 6 s, disappears at the first sound)
+- Dictation: start and stop sounds reliably audible on wireless headsets
+
+
+v0.12.9.14 2026-12-07 17:11 CET
+
+- Translation backlog bar: shorter (a third of the column), no longer runs through the Scribe Helper
+- Design spec 1.6.2: one logo per window, short backlog bars, translation in small blocks
+
+
+v0.12.9.13 2026-12-07 14:45 CET
+
+- Title bar: the program name now starts flush left (no gap where the small logo was)
+
+
+v0.12.9.12 2026-12-07 13:51 CET
+
+- Translation: long turns of one speaker are split into blocks of at most about three sentences, so the translation follows sooner
+- Transcript and summary: "Jump to latest" is now a button
+- Design 1.6.1: colour scheme A (Orange/Blue) is the default; a saved choice is kept
+- Title bar shows only the program name, without the small logo
+
+
+v0.12.9.11 2026-12-07 13:06 CET
+
+- Fixed: live transcription produced no text; every audio packet was marked as a gap ("capture queue overflow", "Audio timeline interrupted")
+- Translation: Lithuanian added as an output language
+
+
+v0.12.9.10 2026-12-07 12:45 CET
+
+- New program logo: no background, asymmetric waveform, corners like the panels, only primary and accent colour (same in app and taskbar)
+- Orange/Blue scheme: neutral white or dark grey header instead of orange
+- Design system 1.6.0
+
+
+v0.12.9.9 2026-12-07 10:57 CET
+
+- Colours: fewer shades (8 greys per mode, one orange in A, merged duplicates; design spec 1.5.0)
+- Tool bars, soft buttons and drop-downs in the solid field grey
+- Model chips: dot in the primary colour = installed, orange/amber = loaded in memory
+- Load display only in the Extended view; a click opens Task Manager
+- Level meters without grey box
+- Scribe Helper box flush with the right edge of the transcript frame
+- Summaries: a corrected date or amount always names the new value
+
+
+v0.12.9.8 2026-12-07 06:40 CET
+
+- Colours: one solid colour per scheme for logo, programme icon, Start, accents and helper (A blue #026FA9, B petrol #3E7273)
+- Programme icon and logo recoloured to match the app
+- Controls: all buttons, fields and lists 30 high; Start recording no longer clips the g
+- Drop-down lists: tinted surface without grey frame
+- Load display exactly as high as the model chip
+- Scribe Helper walks on the bottom line of the transcript frame
+
+
+v0.12.9.7 2026-12-06 18:18 CET
+
+- Chip row: model chips and CPU/GPU/SSD/RAM display in one line, also with translation open
+- Window: minimum width grows as far as the chip row needs
+- Model chips: long names shortened in the middle, full name on hover
+- Load display: values closer to the curves, narrower
+
+
+v0.12.9.6 2026-12-06 17:44 CET
+
+- Changelog: one layout for all versions (bullets only, same spacing)
+- Changelog: two broken characters in v0.10.6.1 repaired
+- Drop-downs: lists and model chips share height, corners and chevron
+- Drop-down menus: rounded rows, hover tint, check mark on the chosen entry
+- Model menus: rows without frames
+- Load display: CPU, GPU, SSD, RAM as tinted group at the end of the chip row
+- Dictation: waits longer for a busy clipboard before giving up
+
+
+v0.12.9.2 2026-12-06 09:35 CET
+
+- New style in all windows: soft buttons without outlines
+- Settings page list as ghost rows, open page tinted
+- Model menus with rounder corners and hover tint
+- Orange/Blue: white header icons and labels on darker bars
+
+
+v0.12.9.0 2026-12-06 08:50 CET
+
+- Modern look: icon buttons without outlines, tint on hover
+- Related tools grouped in one tinted bar
+- View switch as track with raised selection
+- Model chips and recording state as tinted chips
+- Transcript meta lines in the UI font instead of mono
+
+
+v0.12.8.9 2026-12-06 08:12 CET
+
+- Recording: if the speech recognition stops or hangs, it restarts by itself and the recording goes on (before, the recording ended with "Error")
+- Recording: up to 3 minutes of audio wait for a slow recognizer instead of 10 seconds; nothing is lost from the transcript meanwhile
+- New: notice "Call detected" when Teams, Zoom, Webex, Slack, Skype or GoTo starts using the microphone, with Start recording; at the end of the call an offer to stop (Settings › Recording, on by default)
+- Dictation: less processor load while the dictation model is kept ready
+- Diagnostics: logs of recordings are kept 30 days, separate from dictation logs
+
+
+v0.12.8.8 2026-12-04 18:56 CET
+
+- Mascot: seven new special tricks (umbrella in the rain, beaming, skipping rope, catching a fly, watering a plant, paper plane, guitar song)
+- Mascot: a special trick about every 2 minutes instead of every 12
+
+
+v0.12.8.7 2026-12-04 18:17 CET
+
+- Dictation and recording: no more "capture queue overflow" when the computer is busy (own audio thread, 30 s buffer)
+- Dictation: passing audio notes in the status line, the dictation window keeps its recording dot
+- Dictation history: start time shows how long the microphone took to open ("device open")
+
+
+v0.12.8.6 2026-12-04 17:33 CET
+
+- Helper figure: "?" bubble two pixels taller, empty row above and below the "?" for better legibility
+
+
+v0.12.8.4 2026-12-04 15:57 CET
+
+- Helper figure: small "?" bubble at the top, coming from its head
+- Helper figure: walks almost twice as far (46 px instead of 26 px)
+- Helper figure: four rare special tricks about every 12 minutes: stumble, idea, note, ball
+- Dictation: ready signal with the first audio packet instead of after 0.32 s
+- Dictation: microphone prepared ahead, window and start code warmed up
+- Dictation: new option "Keep the microphone open for an instant start" (default off)
+- Helper knows the new option and why the start can take a moment
+
+
+v0.12.8.3 2026-12-04 13:53 CET
+
+- Scribe Helper figure: about a third smaller, flatter box, walks the same line
+- Changelog: bullets with indented wrapped lines, tighter spacing
+- Recording dot: second scheme colour (amber in Petrol/Amber, blue in Orange/Blue), no red; also on taskbar and tray
+- Scribe Helper: knows the current settings (shortcuts, screen image interval, part length, …) from tka-Scribe.json
+- Scribe Helper: "Go to setting" below an answer opens the matching settings page
+- Scribe Helper: note in the head when the summary model is small (under 6 B parameters)
+- Help notes: 15 new detailed notes on settings (65 in total)
+
+
+v0.12.8.2 2026-12-04 12:00 CET
+
+- Dictation window: visualizer without grey background
+- Scribe Helper: stands above the version, level with the status lines
+- Scribe Helper: five rare extra animations (hop, look around, antenna, doze, dance)
+- Summary options keep their width when the translation opens; the window grows instead
+- Translation column: light grey background instead of the dividing line
+- Project rules: AGENTS.md now only in Source (root copy and empty .claude folder removed)
+
+
+v0.12.8.1 2026-12-04 11:16 CET
+
+- Scribe Helper: new pixel robot in one colour (scheme accent), about 20 % smaller, T-arms, eyes higher, shorter antenna
+- Scribe Helper: blinks now and then; stands still for 30 s, then walks once slowly along a short line, shows a dark-grey speech bubble with ? and waves
+
+
+v0.12.8.0 2026-12-04 09:52 CET
+
+- Scribe Helper: bouncier gait (bobs up with every step, sways a little)
+- Scribe Helper: a third larger; walks above the right end of the version at the bottom right
+- Footer: clock removed
+- Summary: optional model Ternary Bonsai 2.5 27B (Q2_0, 7.7 GB download, slow on the CPU; not yet measured)
+- Translation: optional model TranslateGemma 12B (7.3 GB download, more accurate, slower); 4B or 12B chosen in the translation chip or Settings › Translation model
+- llama.cpp runtime b11556 (was b11429; needed for Bonsai 2.5)
+
+
+v0.12.7.3 2026-12-03 17:54 CET
+
+- Dictation: same level display as in the main window (seven frequency bars) instead of the scrolling bars
+- Dictation: small red dot on the left while recording instead of the word "Recording"; other states (Starting microphone, Loading model, …) stay as text
+- Scribe Helper: cuter figure (rounded, cheeks, smile); paces to and fro in its box
+- Manual window: title "Introduction & Manual"; start page with real buttons, cards side by side and a contents line with separators (was run-on text)
+
+
+v0.12.7.2 2026-12-03 12:35 CET
+
+- Recordings: one folder per meeting; long recordings split every N minutes stay together in it
+- Recordings: parts end in "_part1", "_part2", … (transcript, MP3, metadata, translation, screen video); summary, screen text and screen images once per meeting
+- Recordings: meeting folder gets the total length after Stop, e.g. "…_Atlas (75 min)"; topic suffix goes before it
+- Scribe Helper: larger figure, fills its box; walks to and fro, "?" speech bubble every few seconds
+- Help chat: panel right above the figure inside the main window, always on its monitor
+- Help chat: ✕, Esc or another click on the figure closes it; next opening starts a new conversation
+- Header: folder symbol for the transcript folder back beside Simple / Extended (both views)
+- Speakers: "Merge into …" in Settings › Speakers joins two profiles of the same person (other microphone, headset, distance)
+- Speakers: ▾ beside each speaker name lists known people; a new sound is learned as another variant
+- Windows: Settings, manual, changelog, speaker names, Transcribe files and Dictation History open beside their button on the main window's monitor
+- Fix: windows no longer open on the primary monitor when tka-Scribe is on another one
+- Earlier recordings keep their folders and names
+
+
+v0.12.6.0 2026-12-03 09:12 CET
+
+- Dictation: the small window appears at once; the start sound plays when the microphone really records, so nothing said after it is lost
+- Dictation: slow steps (model start, checks, sound output) no longer hold up the window; the transcription model is kept ready for the next dictation as long as Settings › Prompts & Style keeps models
+- Dictation History records how fast each dictation started (window, microphone, model)
+- New: Scribe Helper, a tiny animated pixel figure beside the Transcription chip that opens a help chat
+- Scribe Helper answers questions about using the app with the summary model from built-in help notes, in the language of the question; "Show the help note" shows the checked source
+- Manual: new section Scribe Helper; tray menu and Dictation History terms corrected
+
+
+v0.12.5.0 2026-12-02 18:29 CET
+
+- Memory check before loading a model: warning in the status line when memory is tight, with the tip to close programs or choose a smaller model
+- Model cards note when a model is large for the memory of this PC
+- Consistent terms: "Start recording" in button and tray, "Transcription" for the speech model, "Summary model", "Screens", "AC · Clear all", "Dictation History"
+- Manual: new section "Terms"; folder renamed from "Description und Manual" to "Manual" (the old generated folder is taken over)
+- Internal: namespace and project renamed from LiveTranscript to TkaScribe
+
+
+v0.12.4.0 2026-12-02 17:15 CET
+
+- Dictation: hesitation sounds (äh, ähm, uh, hm) removed from the text – on by default
+- Dictation: optional space after the pasted text
+- Dictation: optional Enter after pasting – for plain dictation and per prompt (⏎ box)
+- Dictation: optional muting of the loudspeakers while dictating (not during a meeting recording)
+- Dictation: notice when the microphone sends only silence
+- Dictation history: optional limits by age (7–365 days) and count (50–1000)
+- Summary model after a prompt: unload right away, after 5–60 minutes or never
+- Fix: opening Settings › Speakers could end the program while old voice profiles were measured (MP3 decoder crash) – Media Foundation now
+
+
+v0.12.3.0 2026-12-02 16:21 CET
+
+- Dictation: bar chart scrolls at about 60 % of the previous speed
+- Dictation: new ✎ button between ✕ and ⏎ – ends a plain dictation and opens the prompt menu
+- Dictation: progress bar with "about N s left" while a prompt or the spelling correction runs
+- Transcript tools: Clear all visible again as "AC" button (replaces the ⋯ menu)
+- Manual: redesigned, English only, light/dark, three flow diagrams, dictation screenshots
+- In-app manual: full-width diagrams and tinted notes
+- Settings: program language removed (the app and manual are English)
+
+
+v0.12.2.0 2026-12-02 13:56 CET
+
+- Dictation: end sound always plays (own audio output instead of SoundPlayer)
+- Dictation: level bars scroll smoothly and faster; the newest bar follows the voice live
+- Dictation: the window moves to the screen with the mouse pointer within 0.2 s
+- Status bar: translation chip only while the translation is on
+- Summary model chip only once, at the foot of the summary column next to the transcription chip
+- Speakers: one compact row per person with description, six scales (pitch, melody, timbre, pace, pauses, clarity) and quality chip
+- Speakers: Details with radar chart (optional comparison person), profile quality and values
+- Speakers: table of voice similarity from three people; pairs from 0.60 marked as confusable
+- Speakers: pauses and clarity measured once from the stored clips of older profiles
+- Manual: why the name "Scribe"
+
+
+v0.12.0.1 2026-12-02 13:07 CET
+
+- Simple view: translation button in the transcript tools like in the Extended view; the language appears beside it when on
+- Status bar: summary chip only while the summary column is open
+- Header: logo at the left again
+- Settings: longer explanations always shown; switch removed
+- Dictation prompts in English, answering in the language of the dictation (except the translation prompt); unchanged former German defaults are replaced
+
+
+v0.12.0.0 2026-12-02 12:01 CET
+
+- Models: one look everywhere; chips (status dot, role, name) open the same list with quality, speed, size and download
+- Main window: model chips in a status bar at the bottom; header with logo, view switch and actions only
+- Start button labelled; Pause and Stop only while recording; Clear all in the ⋯ menu of the transcript tools
+- Settings: one page Models with tabs Transcription, Summary & Interpretation, Translation; disk use; 10 pages
+- Transcribe files: model chips instead of drop-downs
+
+
+v0.11.3.0 2026-12-02 11:02 CET
+
+- Dictation window: ⏎ finishes (stop and use the text; in the menu: paste without prompt; in the countdown: paste now)
+- Dictation option: correct spelling and misheard words with the glossary (default: off)
+- Dictation during a recording: second recognition engine; the recording's microphone pauses meanwhile, with a recording note
+- Copying transcript, translation or summary: speaker note at the top
+
+
+v0.11.2.1 2026-12-01 21:36 CET
+
+- Summary & Interpretation Model: Qwen3.5 4B (2.7 GB) as an optional medium level
+- Dictation: countdown shows a large 3 · 2 · 1 with a clearly audible tick each second
+- Settings › Dictation: start sound, end sound and countdown ticks switch on and off one by one (default: on)
+
+
+v0.11.2.0 2026-12-01 21:03 CET
+
+- Settings: 13 pages in four groups (Program · Recording · Dictation · Models); every page always listed, no "Show all settings"
+- New pages: Recording, Meeting Summary, Prompts & Style; Models renamed to Downloads
+- Speaker recognition switches moved to Speakers; summary model and meeting summary options separated
+
+
+v0.11.1.1 2026-12-01 20:40 CET
+
+- Settings: Summary and Interpretation Model visible in the simple view again
+- Dictation window: no Windows border, corners or shadow around the pill; ✕ without box
+- Speakers: setting text "Suggest names of known voices in grey (default: on)"
+
+
+v0.11.1.0 2026-12-01 20:13 CET
+
+- Dictation: ✕ in the small window and Esc cancel in every phase; nothing pasted
+- Dictation with prompt: countdown (default 3 s, ticks) before pasting; pastes into the window in front at the end; Enter pastes at once
+- Nothing to paste into (desktop, taskbar): text stays in the clipboard
+- Dictation window: level bars glide; no rectangular frame around the pill
+- Program and tray icon orange while a dictation runs
+- Settings: pages renamed to Transcription and Dictation Model, Summary and Interpretation Model, Translation Model; navigation wraps
+- Settings: new page Dictation History (play, copy text and result, rewrite)
+- Settings › Dictation: shortcut check beside each box (free, Windows shortcut, duplicate, taken by another program); countdown choice
+- My writing style: a description instead of examples (former content kept)
+- Settings: "Show the longer explanations" wraps
+- Speakers: every learned stretch listed with play and delete; voice print recomputed; samples deletable
+
+
+v0.11.0.0 2026-11-29 22:08 CET
+
+- Dictation anywhere: Ctrl+Alt+Space records the microphone with a start sound and a small window at the bottom of the screen (level and live text), transcribes it with the chosen recognition model and pastes the text where the cursor is; the clipboard is restored. Ctrl+Alt+Shift+Space ends with a menu of up to six saved prompts (polite e-mail, Teams message, …): the summary model rewrites the dictation and the result is pasted. Shortcuts, mode (automatic, toggle, hold), sounds, prompts and examples of your own writing style in Settings › Dictation; every dictation with recording, text and result in the dictation history (tray menu).
+- Speakers: recognized anew in every recording; the names window lists only speakers that hold paragraphs. Names of known voices are suggested again, but only in light grey in the names window; the transcript keeps "Speaker n" until ✓ confirms the name, ✕ dismisses it.
+- Every saved transcript, translation and summary starts with a notice that speaker recognition is experimental and must not be taken as established in any later analysis; the summary model gets the same rule.
+- Logo: easier to recognize in small sizes (taskbar, tray, window and program icon): five wider bars all in the main colour and a larger focus dot, in both colour schemes.
+
+
+v0.10.8.9 2026-11-26 12:11 CET
+
+- Topic suffix after Stop: when a recording was stopped without a topic suffix, the app asks for one. Enter adds it to the folder and file names of every part (transcript, MP3, summary, translation, screen video, screen text) once the screen video is finished; Esc or an empty field keeps the names.
+- Launcher: when Windows or security software refuses to start the program ("Access denied"), the message now says so and what helps (company rules, antivirus, a folder where programs may not run, unblocking the ZIP) instead of asking to extract the folder again; a missing program file is reported separately. Details go to %LOCALAPPDATA%\tka-Scribe\launcher-errors.txt.
+
+
+v0.10.8.8 2026-11-24 10:37 CET
+
+- Transcribe files: the window now asks, in this order, for the transcription model, speaker labels, a summary and its model (greyed out without a summary), and where the transcripts are saved: the transcript folder (default), the folder of each original file, or a chosen folder. The folder choice is kept for the next job; if a folder cannot be written, the transcript folder is used and the window says so.
+
+
+v0.10.8.7 2026-11-23 14:55 CET
+
+- Speakers: by default speakers are now labelled Speaker 1, 2, ... and get a name only when you type one. Names of voices from earlier meetings are suggested only when "Suggest names of known voices" is switched on (Settings › Transcription, off by default); with a changing group of people these suggestions were often wrong.
+- Start with Windows: the app no longer shows a black window at sign-in. It used to show its window invisibly for a moment, which appears as a black rectangle while the graphics driver is still starting; it now starts minimized, waits in the tray and draws its window anew when you open it.
+- "Cancel & exit" while finishing no longer ends with an error message (the app ended itself with a call Windows does not allow for its own process).
+
+
+v0.10.8.6 2026-11-22 09:06 CET
+
+- Sleep mode during a recording no longer produces silent MP3 parts (measured before: three silent one-hour parts of 55 MB each). A silent phase of a minute or more is not written: a part without any audio is not kept, a part ends with its last audio before the phase, and the part after it begins just before its first audio (its metadata name the real start). Time stamps and transcript parts stay true; shorter pauses keep the exact part boundaries as before.
+
+
+v0.10.8.5 2026-11-22 08:44 CET
+
+- Lock and sleep mode: a recording keeps running when the PC is locked or goes to sleep and continues by itself afterwards (as before). New: the transcript shows a "Recording note" at that time, for example "PC was in sleep mode 10:21–12:35 (2 h 14 min); no microphone audio …; the recording continued afterwards". Locks of a minute or more, sleep phases and microphone gaps of 30 seconds or more are noted; silence of the computer audio is not. The notes are saved with the transcript and the translation file and are not translated.
+
+
+v0.10.8.4 2026-11-22 00:29 CET
+
+- Echo cancellation (new, on by default, Settings › Transcription): what the loudspeakers play reaches the microphone again and was transcribed a second time as microphone speech. The computer audio is now removed from the microphone before recognition, with automatic delay detection (up to 750 ms, also Bluetooth). It works while microphone and computer audio both record, needs a few seconds at the start to adjust, keeps speech that is not in the computer audio and changes nothing with headphones; saved audio is not changed. Measured with synthetic meetings (echo as loud as the speaker): word error rate 82 % → 28 %, 101 % → 14 %, 32 % → 27 % (speaker alone about 8 %). Not yet measured with a real loudspeaker echo.
+
+
+v0.10.8.3 2026-11-21 23:41 CET
+
+- Translation during live recording: requests to the local translation model (and the summary, Whisper and Qwen3-ASR servers) now use a fresh connection each time. Before, a request on a reused connection could fail after some minutes although the model was fine ("response ended prematurely"); the app then restarted the model and, after two of these in a row, translated on the slower CPU for the rest of the meeting. Measured on this PC: GPU translation is about twice as fast as CPU translation.
+- Recognition first: while audio is waiting for recognition (more than 6 seconds), the next translation request waits until the backlog is below 2 seconds, at most 45 seconds; the translation backlog bar says so. Long blocks are translated in parts of about two sentences, so recognition gets the graphics chip back sooner.
+- Benchmark (--benchmark) uses the recognition model chosen in the settings (default Parakeet Ultra) instead of the optional Nemotron model.
+
+
+v0.10.8.2 2026-11-19 23:55 CET
+
+- New name: tka-Live2 is now tka-Scribe. Window titles, tray, manual, the program file (tka-Scribe.exe) and the release ZIPs carry the new name. Settings, glossary, voice profiles, recordings and models stay as they are: tka-Live2.json is taken over as tka-Scribe.json (the former file is kept in Portable/Backups), an existing start-with-Windows entry moves to the new name, and the old tka-Live2.exe is replaced. Earlier release ZIPs keep their names.
+
+
+v0.10.8.1 2026-11-19 13:09 CET
+
+- Simple view: model list, device lists, Start/Pause/Stop and the footer are now the same as in the Extended view; the translation switch moved up beside Start. The two backlog bars under the transcript show only while something waits.
+
+
+v0.10.8.0 2026-11-19 03:53 CET
+
+- Recognition accuracy (Fast, Balanced, Accurate) for the Parakeet model: quick choice in the extended view, details in Settings. Accurate re-recognises each finished paragraph in one piece (second pass).
+- Level adjustment of the recognition signal (slow, speech only; saved audio unchanged), on by default.
+- The default of every list and every model is now marked "(default)" in menus, model pickers and the Models page.
+
+
+v0.10.7.0 2026-11-18 23:47 CET
+
+- Two views of the main window: Simple (default for a new installation) shows Start (Pause/Stop while recording), the two sources with level and device in use, the translation switch with its language, the transcript with a few tools and the quit button; Extended is the full window as before. The switch sits at the top right of the header. Switching never stops anything that runs; a running Summary or Screens recording is named in the footer of the Simple view. The view is remembered, an existing installation keeps the Extended view, and the translation (off at the first start) is restored as it was left. In the Simple view speakers are labelled Speaker 1, 2, 3 …; names and voice-profile suggestions belong to the Extended view. Settings from the Simple view list General, Transcription and Translation, with Show all settings for the rest.
+
+
+v0.10.6.1 2026-11-18 11:06 CET
+
+- Translation: the answer is read as a stream and a request is only cut off when the model stops producing text (no first word within 2 minutes or a pause of 45 seconds), not after a fixed total time. Long paragraphs are translated in parts of at most 450 characters. A stalled request is asked once more without restarting the model while the server still answers; the model is restarted only when it does not. One slow answer on the GPU no longer moves the translation to the CPU for the whole meeting (after two failures in a row it does). Fixes repeated restarts, unreadable or not translated paragraphs and the extra CPU load of reloading the model during long meetings.
+- Diagnostics: the session log now records, every 5 seconds, the load of the machine (processor, memory, disk, power source) and of each program process (recognition, translation, summary), marks for translation/summary server starts, restarts, sleep/resume and lock/unlock, and - while the recognizer does not answer - what its threads are waiting for. New command tka-Live2.exe --lag-report [session.jsonl] lists the phases in which recognition was more than 20 seconds behind real time with their context. Finding from your sessions: the long delays are single recognizer calls of 140 to 176 seconds, not a queue; the new records are meant to show why.
+
+
+v0.10.6.0 2026-11-18 08:19 CET
+
+- Speaker recognition: voices of speakers you name are remembered permanently in Portable/voice-profiles.json (open JSON, several variants per person for different microphones such as laptop or headset). In the next meeting a known voice is suggested with a question mark until you confirm it with the check mark in the speaker names window. Voice prints are only learned from names you typed or confirmed.
+- Speaker samples: up to three clear speech samples (up to 8 s each, MP3, about 50 KB) are kept per named person in Portable/voice-samples. Play buttons in the speaker names window and in Settings › Speakers let you listen before naming. Playback is blocked while recording so it is not transcribed.
+- Settings › Speakers: manage the remembered speakers (rename, merge by renaming, delete one or all, show the file) and see the voice characteristics (pitch and range, timbre, speaking pace, language) and the devices behind every voice print.
+- Settings restructured: a sidebar with eight pages (General, Transcription, Summary, Translation, Screens, Speakers, Glossary, Models) instead of one long page. Every option is one row (caption left, choice right); longer explanations are hidden by default and can be shown with "Show explanations".
+
+
+v0.10.5.1 2026-11-17 15:21 CET
+
+- Translation column: the header of each block now shows speaker (or audio source), source language and target language, for example "Anna  ·  German → English".
+- The headers of both columns (time, source, speaker, languages) use the same muted grey so they stay behind the text.
+
+
+v0.10.5.0 2026-11-17 14:33 CET
+
+- Fixed: the translation could stop for good in the middle of a meeting and Stop then waited for ever ("Finishing translation · 12 blocks left"), so the program could only be ended with the Task Manager. Cause: when every waiting block was already in the output language (for example English speech with English as output language), the translation worker ended without waiting and was never started again. This is fixed and covered by a test.
+- Fixed: Stop no longer waits for ever for the translation: when no block has been finished for two minutes the rest is marked "not translated" and the recording is saved. A translation request that gets no answer ends after a time limit, the translation model is restarted (on the CPU after a GPU problem, for the rest of the meeting) and the block is tried again; the reason is written to diagnostics/translation.log.
+- Fixed: with the translation column open, the text "Ready when you are …" now stands over the transcript side only instead of over the dividing line.
+- Removed: the optional model Parakeet Redux and everything that was only needed for it (conversion code, manifest, model card, catalog entry). Parakeet Ultra stays the default.
+
+
+v0.10.4.0 2026-11-17 09:19 CET
+
+- New: Processor choice in Settings for all three models (transcription, summary, translation): Auto (default), CPU or GPU. The summary, translation and Qwen3-ASR models run in a new Vulkan build of the same llama.cpp release when the GPU is chosen or Auto finds one (fallback to the CPU if it does not start); the transcription engine measures CPU and GPU for Auto as before and now honours CPU and GPU choices. Processing intensity (Low, Medium, High = CPU threads, Medium by default) for the summary and the translation model, and Thinking (off by default) for the summary model. On the development PC TranslateGemma translated about twice as fast on the integrated GPU as on the CPU.
+- Changed: the summary no longer thinks by default (it did with a budget of 384 tokens); switch Thinking on in Settings if you want it back. The old CPU-thread and internal-review settings of the summary are replaced by Processing intensity and Thinking.
+- New: translation backlog. Two thin bars under the transcript show how much audio still waits for recognition and how many blocks wait for translation. The translation reuses the instruction part of its prompt (faster blocks), and a vertical line now separates the two columns.
+- New: the translation is saved beside the transcript in its own text file (<name>.translation-<language>.txt), and Stop translates everything that is still waiting before it finishes (Clear all skips this).
+- New: small load display in the footer (CPU, GPU, SSD, RAM; last minute) when the window is wide enough.
+- Fixed (probable cause, not verified on a long recording): "Audio timeline interrupted" came from audio capture threads that could be starved under heavy CPU load with a 100 ms device buffer. The capture threads now run with high priority in the Windows multimedia scheduler and use a 500 ms buffer.
+- New: optional recognition model Parakeet Redux (Moondream, ternary encoder, 25 languages). It is downloaded as a CrispASR GGUF and converted once on this PC to the layout of the engine; the result is verified with a pinned checksum. Checked on short German samples; accuracy against Parakeet Ultra is not measured.
+
+
+v0.10.3.0 2026-11-17 00:46 CET
+
+- New: translation column. A new button with a translation symbol above the transcript widens the transcript by half to the left (like the summary column) and shows two columns: the transcript on the left and, block by block next to it, the translation on the right. The output language is chosen in a list beside the button (German, English and ten more languages) and remembered.
+- New: the translation model TranslateGemma 4B (Q4_K_M, 2.5 GB, Gemma Terms of Use) is now part of the delivery. It runs offline in the llama.cpp runtime of the summary, is loaded when the transcription starts with the column open (or when the column is opened during a recording) and is released after the last translation. The language of each block is detected offline; a block already in the output language is shown unchanged. Checked with the real weights on short samples (about 2 to 3 seconds per sentence on the CPU); long meetings and slower PCs are not measured. The translation is shown on screen only and is not saved in the transcript files.
+- Changed: the transcript is now a two-column table internally; the original text, copy, selection and saved files are unchanged.
+
+
+v0.10.2.2 2026-11-16 14:51 CET
+
+- Fixed: the Development History again contains the conversation. Since the work moved from Codex to Claude Code the export found no session source and kept only a few short sections; it now reads the Claude Code sessions of this project (all user instructions and the visible replies of Claude in time order, without tool results, reasoning or system reminders). A new test checks this on every release.
+- Fixed: the trash can of a model that cannot be deleted right now (recording, summary or another action running, model in use) is dimmed, shows the reason as a tooltip also while disabled, updates when the action starts or ends, and a click on it explains why nothing was deleted.
+
+
+v0.10.2.1 2026-11-16 11:23 CET
+
+- Changed: Qwen3-ASR 1.7B was checked with the real weights (short German and English samples: correct text, about 3 times faster than real time on the CPU); the notes in the application, model card and documents were updated. Long meetings and accuracy against other models are still not measured.
+
+
+v0.10.2.0 2026-11-16 10:11 CET
+
+- Build: the build-tools ZIP is now written for every release with the name of the release (tka-Live2-v<version>-<build>-Build-Tools.zip), like the Development-History ZIP; older tool archives stay in place.
+- Build: the release packs the build-tools archive in the background while the application is built and tested, skips the duplicate tests of the first build and prints the time of every step.
+- New: optional recognition model Qwen3-ASR 1.7B (Settings, model menu, Models tab): original-language transcription, runs in the llama.cpp runtime of the summary, chunk by chunk. Integrated and tested with a simulated server only - not yet verified with the real weights; ratings are estimates.
+
+
+v0.10.1.7 2026-11-14 07:36 CET
+
+- New: transcript blocks per speaker. A paragraph in which the speaker changes (Parakeet models report word times) is cut into one block per speaker, each with its own speaker label and time; the cut is placed in the pause between two words. Changes are found at about three seconds per voice or more; the app prefers leaving a block whole to cutting it wrongly.
+- Change: the speaker names are entered in a small window opened by a person button next to the transcript tools (with a dot when new speakers were detected) instead of a row of boxes above the transcript.
+- Change: speaker analysis runs at low priority, skips pauses and uses one voice print per 1.5 s of speech instead of an extra print of the whole paragraph.
+
+
+v0.10.1.6 2026-11-13 18:50 CET
+
+- New: speaker recognition now also labels the microphone (Microphone · Speaker 1, ...). The voices of both channels are compared together, so the same person is the same speaker on either channel.
+- New: names for the speakers. As soon as speakers are detected a row of boxes appears above the transcript; a name typed into a box replaces "Speaker n" everywhere (transcript view, copied text, saved files), also for earlier paragraphs. After Stop the final clustering may renumber the speakers; the names follow the voices.
+
+
+v0.10.1.5 2026-11-13 07:05 CET
+
+- Fix: a file transcription that fails or is cancelled before it wrote anything no longer leaves an empty folder in the transcript folder.
+- Documentation: new Source/DEVELOPMENT.md (structure, code map, build, tests, release steps, known limits) for further work with other tools; README, PORTABLE-README and DEPENDENCIES corrected to the current bundled models, package size and the separate build-tools ZIP.
+- Build: the release clean-up also removes the Python cache of the scripts folder.
+
+
+v0.10.1.4 2026-11-13 06:50 CET
+
+- Security: commands from the tray menu, the taskbar list and a second start of the app (show, start, pause, stop) now reach the running app through a named pipe that only the signed-in user can open, instead of a broadcast window message that any program could send.
+- Maintenance: the main window code is split into five files (window, summary, desktop integration, speakers, built-in checks) without changing behaviour.
+- Build: the build tools (.NET SDK, offline NuGet cache, release Python, compilers) are no longer inside every release ZIP. They are in a separate tka-Live2-BuildTools ZIP that is only written when the tools change; Source/BUILD-TOOLS.json names it. The application does not need it.
+- Build: each release looks up known vulnerabilities of the NuGet packages online (release/dependency-audit.json); this never blocks an offline build and does not cover the native runtimes.
+
+
+v0.10.1.3 2026-11-13 06:20 CET
+
+- New: the tray menu has "Toggle Screens" (check mark when screens are recorded) to switch the screen recording on and off.
+- New: a recording started from the tray menu or the taskbar list first asks for the topic suffix in a small window next to the taskbar (Enter continues, empty = no suffix, Esc cancels). The normal Start button does not ask.
+
+
+v0.10.1.2 2026-11-12 21:38 CET
+
+- New: the window opens where it was closed (position and size, maximized or not) when that monitor is still connected; otherwise in the default size and place on the main monitor.
+- Change: the tray menu and the taskbar list offer Start Transcription, Start Transcription plus Screens and Start Transcription plus Screens plus Summary (they set Screens and the automatic summary accordingly), Pause / resume and Stop recording.
+- New: the tray icon shows the recording dot in the accent colour while a recording runs (like the taskbar button).
+- New: Transcribe files has its own transcription model and summary model choice for the job; the models of the main window are not changed.
+- Fix: the local summary tries once more (other seed, repetition penalty) when the small model writes until the output limit, instead of failing the interval.
+
+
+v0.10.1.0 2026-11-12 15:09 CET
+
+- New: speaker recognition on the computer audio. Finished paragraphs get a label (Computer audio · Speaker 2) while the meeting runs; after Stop all voices are compared once more and the labels are corrected before the transcript is saved. Switch in Settings. Included model: WeSpeaker ResNet34 (CC BY 4.0), runs locally on the CPU. Checked on two synthetic voices only, not on real meetings.
+- New: Transcribe files (document symbol at the far left of the header): transcribes audio and video files with the chosen recognition model, optionally with speaker labels and a summary; one folder per file in the transcript folder.
+
+
+v0.10.0.14 2026-11-12 12:49 CET
+
+- Change: the tray icon menu (right click on the symbol in the notification area) now also offers Start recording, Pause / resume and Stop recording; entries that cannot be used at the moment are greyed out.
+
+
+v0.10.0.13 2026-11-12 12:12 CET
+
+- Change: the recording indicator on the taskbar button is now the programme icon with a dot in the accent colour (instead of a Windows overlay badge); hovering over the taskbar button also shows Start, Pause/resume and Stop buttons next to the right-click menu.
+- New: button next to the copy symbol of the transcript opens the folder of the current transcript. The Clear button is called Clear all.
+- Change: Parakeet Ultra shows the ordinary trash can in a lighter shade (disabled, with the tooltip that it is the default model) instead of a crossed-out one.
+
+
+v0.10.0.12 2026-11-12 10:37 CET
+
+- New: right click on the taskbar button offers Start recording, Pause / resume and Stop recording (jump list, also while the window is hidden in the tray); a small dot in the accent colour marks the taskbar button while a recording runs.
+- Change: the clock in the footer is right-aligned and ends flush with the version below it.
+- Change: every recording (and every file part) now has its own folder in Transcripts, named like the transcript, holding all its files: MP3, transcript, summary, metadata, screen video, screen text and screenshots. Screenshot names start with S_ so they sort last and can be deleted together. Earlier recordings stay where they are; interrupted recordings of both layouts are recovered.
+
+
+v0.10.0.11 2026-11-11 18:56 CET
+
+- Change: the summary language option "Recording language" is now called "Auto"; it is the first entry, set apart from the other languages by a line (settings saved with the earlier name are converted).
+- Change: the footer under the transcript is arranged in four fields: status top left, clock top right, background activity with its spinner bottom left, version bottom right. The status line of the summary column aligns with the top line.
+- Change: Parakeet Ultra shows a crossed-out trash can with the tooltip that it is the default model and cannot be deleted.
+- New: Program language in Settings (English by default, Deutsch selectable). The introduction and manual follow it; other program texts are still English. The offline manual exists in both languages (index.html, index-de.html).
+- Change: the manual no longer contains the AI-generated product illustration; the example is described generally with a short example beside it.
+
+
+v0.10.0.10 2026-11-11 17:48 CET
+
+- Change: the introduction and manual (Description und Manual and the window behind the logo) was rewritten from the user's point of view: a worked meeting example, a 5-minute start, an overview of the window, task-oriented sections for Summary, screen recording, models and settings, a help table and clearer limits; screenshots are smaller and a screenshot of the summary model menu was added.
+
+
+v0.10.0.9 2026-11-11 16:44 CET
+
+- Fix: the overall summary now also receives the running record of the meeting, so an agreed or corrected date and its condition are kept (the balanced model occasionally dropped them).
+- New: footer activity text while transcription, summary, video encoding or screen text reading is running (with elapsed time, video part and waiting images).
+- New: trash button in the recognition and summary model menus to delete a downloaded model (confirmation with size, model in use protected, files shared with another model stay).
+- Change: the app can be moved anywhere: the acceleration calibration no longer depends on the folder (earlier calibrations are measured once more), a start-with-Windows entry of a moved app is re-pointed, and Settings explains how the data folder behaves.
+- Change: the model checksum is verified once per run and again whenever the file changes. Model downloads end with a clear message when no data arrives for 60 seconds (the partial file is kept).
+- Change: the summary service receives its access key through an environment variable; the video encoder is bound to the application lifetime.
+- Build: deploy mirrors Portable/Program against the verified package (outdated native files and model notes are removed; settings, glossary, recordings, model weights and diagnostics stay); import tables of all native files are checked; a read-only program folder, unknown devices and an unreachable data folder are tested; faster ZIP compression.
+- Fix: with a maximized or full-screen window the Summary button now opens the summary column; the transcript column becomes narrower instead of the window growing.
+- Change: control row order is Summary, Screens, topic suffix, then Start/Pause/Stop with only the status to their right.
+- Change: the included summary model is now the smaller Qwen3.5 2B Q4_K_M (1.3 GB); Qwen3.5 9B Q4_K_M becomes an optional download. Settings that name another summary model are kept; a downloaded 9B file stays in place.
+- Change: the default recognition model has no trash button; the summary model, including the default, can be deleted. Without a model the summary column shows "No model selected · Summary is not possible" and Rebuild all is disabled.
+- Change: in both model menus the downloaded models are listed first, separated by a thin line from the models that still have to be downloaded.
+- New: summary language "Recording language" (default for new settings): the summary is written in the language in which most of the meeting was spoken (offline detection by script and frequent words; an explicitly chosen language is used as before).
+- New: a small turning circle at the start of the status line shows work in progress, in the summary column and in the transcript column.
+
+
+v0.10.0.8 2026-11-11 14:47 CET
+
+- Fix: a damaged settings file is no longer replaced silently. It is copied to <name>.corrupt-<time>.json (never overwritten) before defaults are used, and the status line says so once at start.
+- Fix: diagnostic logs no longer grow without limit: starting a session keeps the newest 20 logs (about 50 MB at most; calibration files are never removed) and entries are flushed about once per second instead of after every entry.
+- Fix: an unexpected error now writes a short crash note (Program/diagnostics/crash-*.txt: error type, message, stack, build; no transcript or audio) and flushes the recording headers before the app ends.
+- Change: the model checksum is verified once per run and again whenever the file changes (recognition and summary), which shortens repeated starts. Model downloads end with a clear message when no data arrives for 60 seconds (the partial file is kept).
+- Change: the summary service receives its access key through an environment variable instead of the command line; the video encoder is bound to the application lifetime like the other local runtimes.
+- Build: deploy now mirrors Portable/Program against the verified package (outdated native files and outdated model notes are removed; settings, glossary, recordings, model weights and diagnostics stay); import tables of all native files are checked; a read-only program folder, unknown devices and an unreachable data folder are tested; faster ZIP compression.
+
+
+v0.10.0.7 2026-11-11 13:15 CET
+
+- Change: the summary switch states On or Off itself (no separate Off/Paused text); the next-summary countdown is shown only while it is relevant.
+- Change: the default summary instruction explains that screen text (OCR) is supporting information: use only the relevant points and leave out unrelated screens and interface text.
+- Change: one type scale for buttons, fields and pickers (12 / 13 / 14); the transcription model picker and the summary model picker look alike; the accuracy/speed meters are only shown in the model menu and the header picker has a fixed, shorter width.
+- New: a clear symbol (x) inside the topic field.
+- New: the border between summary and transcript can be moved for the current session (mouse, arrow keys, double-click resets); the transcript keeps at least its opening width and the window minimum follows it.
+- Build: release archives use a faster compression (deflate level 3, already compressed files such as models are stored).
+
+
+v0.10.0.6 2026-11-10 21:56 CET
+
+- New: optional setting (off by default) to delete the screenshots of a transcript part after its H.265 video was created and its screen text was read. Only the listed images are removed, never other files, nothing is deleted if the video is missing or empty; video, screen text file, transcript and MP3 stay.
+- Fix: the overall summary instruction now says to keep the final agreed or corrected date, amount, name and deadline with its condition (the balanced 9B model occasionally dropped a corrected release day in 1 of 5 test runs; 0 of 6 after the change).
+- Note: the release check for display capture is repeated on the interactive desktop when the build shell captures a display black (observed on an indirect-display monitor); the app itself captures that display normally.
+
+
+v0.10.0.5 2026-11-10 21:36 CET
+
+- Change: summary models are now three text-only levels: fast Qwen3.5 2B, balanced Qwen3.5 9B (default, included) and high quality Qwen3.6 35B-A3B. Vision input, Qwen3-VL, Qwen3.5 4B and Ternary Bonsai (with its PrismML runtime) are removed; existing weight files stay on disk and settings naming a removed model move to the default.
+- New: text on the screenshots is read locally by OCR (PP-OCRv5 via ONNX Runtime, German and English among other Latin languages) and saved as <transcript name>.screen-ocr.txt beside the transcript (new lines per display with time). It is added to Meeting Summaries as supporting information; Settings: OCR on/off, use in summaries, amount per interval.
+- Measured on the development PC: OCR about 1 to 1.5 s per Full-HD/QHD screenshot; first summary interval 23 s (2B), 84 s (9B), 85 s (35B-A3B); peak RAM 1.7 / 5.8 / 15.5 GB.
+
+
+v0.10.0.4 2026-11-10 19:44 CET
+
+- Change: header actions are Open transcript folder, Settings and Exit (the changelog opens from the version stamp). Auto (summaries) is now a switch at the top of the Summary options; Screens is a switch.
+- Change: screenshots default to every 15 seconds; an existing 10-second setting is moved to 15 once.
+- New: the summary model is chosen in a menu with size, speed and quality like the recognition model; clicking a model that is not installed downloads it.
+- New: optional summary model Ternary Bonsai 2 27B (PTQ1_0, 5.9 GB, text only, slow on CPU) with the bundled PrismML llama.cpp runtime (Program/SummaryPrism). Speed and quality ratings are estimates; the model itself was not run in release verification.
+
+
+v0.10.0.3 2026-11-10 17:19 CET
+
+- Change: tka design system 1.3.0 applied. Two colour schemes in Settings: B Petrol/Amber (new default, neutral header) and A Orange/Blue (existing orange header, now with dark header text); light/dark/Windows setting is independent and follows live Windows changes.
+- Change: colours come from the embedded design tokens; required control borders use the stronger border role, text colours meet 4.5:1 (measured in an automated test), keyboard focus is a 2 px ring, status text uses the dedicated text roles.
+- Change: logo and window icon follow the colour scheme; the EXE and tray icon are scheme B.
+- Change: project profile, exceptions and the design pack are kept in Source/design; AGENTS.md references them.
+- New: when a recording ends, the screenshots of each transcript part are also encoded into one H.265 (HEVC) MP4 with the transcript's name in the shared folder; all displays share one picture at full resolution. The screenshot folder stays and is still read for summaries. Settings: on/off and quality. Encoder: bundled FFmpeg 9.0.2 (GPL-3.0) in Program/Video, run as a separate low-priority process. Measured on synthetic text slides: about 28 % of the JPEG size.
+- Known gaps (documented in Source/design/EXCEPTIONS.md): Windows High Contrast themes, screen reader and 200 % text scaling are not verified.
+
+
+v0.10.0.2 2026-11-10 14:57 CET
+
+- Change: the Meeting Summary column has a model selector at the top (Qwen3-VL Q4_K_M / Q8_0, Qwen3.5); the choice is saved and used for the next summary or Rebuild all.
+- Change: default layout is a 560 px transcript column and a 270 px summary column; opening the summary widens the window by 270 px.
+- Change: the summary options card and status line match the height of the transcript controls and footer, so both text frames start and end level; the hide button and the Rebuild all explanation text are removed (explanation is now a tooltip).
+
+
+v0.10.0.1 2026-11-10 14:16 CET
+
+- Fix: a second recording could not be started after the first one had been stopped (the screenshot recorder was disposed twice and aborted the start). Regression test added.
+- Change: the Topic field is locked from the moment Start is pressed until the recording is stopped (it stays locked while paused).
+
+
+v0.10.0.0 2026-11-10 12:37 CET
+
+- Parakeet Ultra (Moondream's post-trained Parakeet TDT 0.6B v3, Q8_0 for the existing NeMo-Speech.cpp runtime) is the new default recognition model. Qwen3-VL 4B Instruct Q4_K_M with its vision encoder (mmproj Q8_0) is the new default summary model. These two are the only models included in the package, plus the 0.9 MB Silero speech detector.
+- Handy-style model management: Parakeet v3, Nemotron 3.5, Whisper Medium, Whisper Base, Qwen3-VL 4B Q8_0 and the former Qwen3.5 4B are optional. Settings > Models downloads them from pinned sources with pause/resume, verifies SHA-256 before use and deletes them again; the model in use cannot be deleted and shared files are kept. Missing models in the header menu download with one click. Summary model selection is in Settings. Existing models in the models folder stay untouched on update; former default selections (Parakeet v3, Qwen3.5) switch once to the new defaults, any other choice is kept.
+- Screens: optional recording of every connected display as full-resolution JPEG (default every 10 seconds, quality 50; interval and quality in Settings), stored in a folder named like the transcript file. Unchanged displays are skipped; nothing is captured while paused. With a Qwen3-VL model, one screenshot per summary interval (configurable 0-6) is read locally and added to the summary evidence as source "Screen". Measured on the development PC with a synthetic Full-HD slide at JPEG quality 50: title, body and 9 pt text were read correctly, in about 100 seconds per image on the CPU.
+- Topic: a new field in the control row appends a cleaned topic (for example Project-Alpha) to transcript, MP3, summary and screenshot-folder names.
+- "Clear all" is now "Clear" and sits in the transcript header.
+- Fixed during development: displays with a different Windows scale factor were captured black; capture now uses per-monitor coordinates, with a regression check on real displays.
+- Not included: Parakeet Redux (1.58-bit) is not supported by the bundled runtimes and was left out as agreed. Verified during development: the in-app downloader resumed a 100 MB partial of the vision encoder from Hugging Face with a range request and accepted it only after the SHA-256 matched; the remaining download logic is covered offline against a simulated server. Not verified: live downloads of the other optional models, Qwen3-VL Q8_0 (not downloaded), recognition accuracy of Parakeet Ultra on real meetings, and screenshot reading quality beyond one synthetic slide. Requested release: v0.10.0.0.
+
+
+v0.9.9.4 2026-10-28 19:44 CET
+
+- Fix confirmed portable-path defect: native Windows model servers can corrupt non-ASCII absolute model paths when converting argv. Pass model locations relative to the runtime working directory for Whisper and local summaries. Release verification exercises all four CPU recognizers and complete summaries after extraction into a Unicode/space path. Earlier ZIPs, including unpublished candidates, remain unchanged.
+
+
+v0.9.9.3 2026-10-28 19:16 CET
+
+- Same focused reliability/security review as the unpublished 0.9.9.2 candidate. Portable CPU checks use the supported automatic thread setting for NeMo; complete synthetic summary checks allow a realistic CPU test timeout. Previous ZIP archives, including interrupted staging artifacts, remain untouched.
+
+
+v0.9.9.2 2026-10-28 18:53 CET
+
+- Reliability, security and portable release review:
+- Existing ZIP archives are immutable and stay in place. New packages are created exclusively, verified in staging, then published under a new version/time identity.
+- Repair invalid/null UI and model settings field by field while retaining valid preferences; regression tests verify the original settings file stays unchanged on load.
+- Protect Whisper HTTP routes with a random per-process prefix; disable HTTP redirects for local inference clients. Tie recognition processes to application lifetime using Windows jobs.
+- Make model checksum reads cancellable. Remove intermediate byte arrays in the disk recognition queue without changing its binary data format.
+- Verify relocation into a path containing spaces and Unicode, offline rebuild, startup/UI, recording recovery and synthetic inference. Unsupported hardware/platforms remain explicitly unverified.
+
+
+v0.9.9.1 2026-10-28 17:40 CET
+
+- Add configurable recording checkpoints (30 seconds; 1, 5, 10, 15, 30, 60 or 120 minutes; default 30 minutes). Export dated, numbered MP3/TXT parts without restarting capture or ASR. Preserve exact stereo sample positions, delayed audio channels and late transcript corrections across boundaries. Keep the continuous meeting summary with part 1.
+- Flush recoverable WAV work files during recording; export MP3 on a separate background queue, commit files atomically and retain source WAVs on failure. Recover unfinished versioned parts on next launch, respecting active-meeting locks. Add real process-kill recovery and blocked-encoder regressions.
+- Add optional current-user Windows startup (off by default), starting silently in the tray without recording. X now hides to tray; double-click or relaunch restores the existing instance. Power and Fully quit application finish saving and exit; the power tooltip explains X behavior. Windows shutdown bypasses tray hiding.
+- Add startup settings tests using injected registration, native tray lifecycle tests, exact recording-boundary/sample verification, and updated shared offline instructions/screenshots. Requested release: v0.9.9.1.
+
+
+v0.9.9.0 2026-10-21 15:42 CEST
+
+- Add the compact header model comparison menu beside the logo (design variant 3). Choose Parakeet, Nemotron, Whisper Medium or Whisper Base while retaining every model-specific saved parameter; edit parameters only in Settings. Model switching is locked during recording, pause and finalization.
+- Show exact model variants, quantization, languages, English translation mode, integrated glossary support and researched relative accuracy/processing-speed bars. Include offline sources, caveats, full weight hashes and native runtime versions. Only Nemotron currently integrates glossary hints.
+- Add parameter-preservation/reload and compact-window popup regressions, and update the shared offline manual with actual light/dark model-menu screenshots.
+
+
+v0.9.8.2 2026-10-21 14:27 CEST
+
+- Fix Whisper Base and Medium microphone decoder loops: validate complete-window repetition and output density, retry suspicious greedy results once with deterministic beam search, and withhold persistent loops or shortened copies of the failed refrain.
+- Apply combined no-speech and low-confidence checks while retaining genuine spoken outros and short repetitions. Preserve offline operation, independent audio sources, recorded audio and original timestamp offsets.
+- Add regression coverage for character loops, phrase loops across native segments, legitimate speech and private local reproductions of both reported failures.
+
+
+v0.9.8.1 2026-10-21 13:23 CEST
+
+- Fixed Whisper Base/Medium inventing text on microphone noise: local Silero VAD now verifies speech before translation.
+- Technical non-speech markers such as [BLANK_AUDIO] are removed from transcript output. No blacklist of ordinary sentences.
+- Speech-envelope sample offsets preserve original timestamps; recordings are unchanged.
+- Regression checks cover silence, noise, hum, clicks, real and quieter speech, actually spoken outros and original timestamps.
+
+
+v0.9.8.0 2026-10-21 12:10 CEST
+
+- Automatic measured CPU/Vulkan acceleration for Parakeet, Nemotron and both Whisper models, with isolated synthetic speech checks, per-PC/driver cache and CPU fallback.
+- Added multilingual Whisper Base Q5_1 with offline English translation, independent settings and a four-second default window.
+- Whisper Medium now offers shorter windows (default six seconds) and automatic CPU-thread comparison. Existing personal choices are retained.
+- The active performance backend is displayed during recording. Meeting Summary keeps its limited, lower-priority CPU budget.
+- Portable package includes both accelerated runtimes, Base weights, native source and local native build tools.
+
+
+v0.9.7.0 2026-10-21 10:20 CEST
+
+- Add offline Whisper Medium Q4_1 (byte-identical Handy model) with automatic source language detection and English translation, separate audio windows and model-specific controls.
+- Spool pending Whisper audio locally on temporary disk with bounded RAM and automatic cleanup; finish the complete backlog after Stop instead of dropping slow audio or applying the old 8-second timeout.
+- Avoid recognition resets for isolated driver discontinuity flags and small measured audio gaps; retain notices for real losses and device reopenings.
+- Display function icons at 20px with 2px outlines inside the existing 28px controls.
+- Use lowercase v for release displays; the bottom-right version/build link opens Changelog.
+- Fix explicit foreground/background colors in the native manual reader for both themes.
+
+
+v0.9.6.1 2026-10-18 12:50 CEST
+
+- Replace all palette SVG assets with the supplied 1:1 complete v3 set.
+- Preserve the exact 24px SVG coordinate system and optical alignment without per-icon recentering.
+- Keep 16px display sizes, 28px controls, tooltips, accessibility and existing functionality.
+
+
+v0.9.6.0 2026-10-18 12:16 CEST
+
+- Fixed orange caption (#C2410C) and header (#D9530F) in both themes; neutral frame.
+- Compact 28px icon buttons with 16px palette SVGs and accessible hover/focus/press states.
+- Clickable 48px logo opens a native offline introduction/manual with the shared manual content, packaging illustration and actual UI screenshots.
+- Embed the complete manual and images as a fallback for standalone Portable copies.
+- Global actions are Changelog, Settings and Exit; transcript-folder shortcut moved into the transcript toolbar.
+
+
+v0.9.5.0 2026-10-18 03:45 CEST
+
+- Orange app header and native title bar with a neutral window frame.
+- Native title shows only the app name; the header shows the logo without a duplicate name.
+- Move automatic-summary checkbox beside Summary; default off, with catch-up from transcript start when enabled after the first interval.
+- Manual Rebuild all no longer enables automatic summaries.
+
+
+v0.9.4.0 2026-10-18 03:03 CEST
+
+- Orange native title bar and full-width 60-pixel application header with a 48-pixel vector logo.
+- Right-aligned accessible global actions: recordings folder, existing changelog, offline manual and Settings.
+- Unified Berlin build identity in the application, release notes, manifests and both release ZIPs.
+- Named portable settings file with legacy migration, preserving preferences, prompts, recordings and models.
+- Offline HTML manual with current WPF screenshots and an AI-generated packaging concept.
+- Repeatable clean public/private release packaging, verified file manifests and filtered conversation exports.
+
+
+v0.9.3 2026-10-15
+
+- Precision Carbon Flat V2
+- Applied the shared design system throughout the application, Settings and finishing overlay.
+- Exact dark/light palettes, neutral surfaces, flat borders and compact four-pixel spacing.
+- Consistent vector line icons and a shared SVG/desktop app icon with the orange family signature.
+- Added this in-app changelog, available from Settings.
+- Recognition, summaries, recording formats and existing preferences remain unchanged.
+
+
+v0.9.2 2026-10-15
+
+- Bluetooth capture reliability
+- Tolerate inconsistent device position counters, frozen timestamps and repeated discontinuity flags.
+- Keep recording timestamps monotonic and prevent recognition restart loops.
+- Retry unavailable audio devices and follow Windows default endpoint changes.
+- Display technical audio gaps separately from spoken transcript text and exports.
+
+
+v0.9.1 2026-10-15
+
+- Portable packaging and Meeting Summary refinements
+- Include a versioned source archive in the portable distribution.
+- Show the summary notification only after content has been generated.
+- Separate summary options from reading/copy controls; center the empty state.
+- Keep the right window edge fixed while opening the left summary pane.
+- Store the shared transcript folder relatively and use 8,192 summary context tokens by default.

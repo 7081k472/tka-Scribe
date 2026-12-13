@@ -1,0 +1,35 @@
+using System.Windows.Controls;
+namespace TkaScribe;
+// 0.15.0.1: program language German. Texts, combined texts and interpolated texts translate; values and content stay.
+internal static class LocalizationTests
+{
+    static void Check(bool ok,string message){if(!ok)throw new Exception(message);}
+    internal static void Unit(){
+        try{
+            Localization.Set(Localization.German);
+            Check(Localization.LoadError==null,"German texts load: "+Localization.LoadError);Check(Localization.IsGerman&&Localization.T("Start recording")=="Aufnahme starten"&&Localization.T("Settings")=="Einstellungen","Plain texts are shown in German");
+            Check(Localization.T("Screen images off")=="Bildschirmbilder aus"&&Localization.T("Recording · Parakeet Ultra · Automatic language detection")=="Aufnahme · Parakeet Ultra · Automatische Spracherkennung",$"Combined texts are translated part by part, names stay ({Localization.T("Recording · Parakeet Ultra · Automatic language detection")})");
+            Check(Localization.T("Screen 2 · click to record images of this display (interval and quality in Settings)")=="Bildschirm 2 · klicken, um Bilder dieses Bildschirms aufzunehmen (Intervall und Qualität in den Einstellungen)",$"Interpolated texts keep their values ({Localization.T("Screen 2 · click to record images of this display (interval and quality in Settings)")})");
+            Check(Localization.T("We met Kaiyuan on Friday")=="We met Kaiyuan on Friday","Unknown text stays as it is");
+            Check(Localization.T("Click or press 1–6 · 0 pastes the text · ✕ or Esc cancels")=="Klicken oder 1–6 drücken · 0 fügt den Text ein · ✕ oder Esc bricht ab"&&Localization.T("Start with Windows · current user, this PC (default: off)").StartsWith("Mit Windows starten"),$"0.15.0.2: a pattern value may hold \" · \" and the dictation hint keeps its word order ({Localization.T("Start with Windows · current user, this PC (default: off)")})");
+            Check(Localization.Original("Aufnahme starten")=="Start recording","The English original of a shown text can be found");
+            var text=new TextBlock{Text="Start recording"};var keep=Localization.Keep(new TextBlock{Text="Settings"});
+            var panel=new StackPanel();panel.Children.Add(text);panel.Children.Add(keep);
+            Localization.ApplyTree(panel);Check(text.Text=="Aufnahme starten"&&keep.Text=="Settings","Shown texts change; content marked Keep does not");
+            Localization.Set(Localization.English);Localization.ApplyTree(panel);Check(!Localization.IsGerman&&text.Text=="Start recording","Back to English at once");
+            Check(Localization.Normalize("German")==Localization.German&&Localization.Normalize(null)==Localization.English&&Localization.Normalize("x")==Localization.English,"Stored language values are normalized; English is the default");
+            Check(new AppSettings().UiLanguage=="English","A new installation starts in English");
+            // help notes and manual exist in both languages with the same notes and sections
+            static System.Text.Json.JsonDocument Resource(string name){using var s=typeof(LocalizationTests).Assembly.GetManifestResourceStream(name)??throw new Exception("Missing resource "+name);return System.Text.Json.JsonDocument.Parse(s);}
+            static string[] Ids(System.Text.Json.JsonDocument d)=>d.RootElement.GetProperty("notes").EnumerateArray().Select(n=>n.GetProperty("id").GetString()+"|"+n.GetProperty("see").GetString()+"|"+(n.TryGetProperty("set",out var s)?s.GetString():"")).Order().ToArray();
+            var helpEn=Ids(Resource("TkaScribe.Help.json"));var helpDe=Ids(Resource("TkaScribe.Help.de.json"));
+            Check(helpEn.SequenceEqual(helpDe),"German help notes have the same ids, sections and settings pages as the English ones: "+string.Join(", ",helpEn.Except(helpDe).Concat(helpDe.Except(helpEn))));
+            var manualDe=Resource("TkaScribe.Manual.manual-de.json").RootElement;var manualEn=Resource("TkaScribe.Manual.manual.json").RootElement;
+            Check(manualDe.GetProperty("language").GetString()=="de"&&manualDe.GetProperty("build").GetString()==manualEn.GetProperty("build").GetString(),"The German manual belongs to this build");
+            static string[] Sections(string body)=>System.Text.RegularExpressions.Regex.Matches(body,"\"id\":\\s*\"([a-z-]+)\"").Select(m=>m.Groups[1].Value).ToArray();
+            var se=Sections(manualEn.GetProperty("body").GetRawText());var sd=Sections(manualDe.GetProperty("body").GetRawText());
+            Check(se.Length>15&&se.SequenceEqual(sd),"The German manual has the same sections as the English one: "+string.Join(", ",se.Except(sd).Concat(sd.Except(se))));
+        }finally{Localization.Set(Localization.English);}
+        Console.WriteLine("PASS: program language German (plain, combined and interpolated texts, Keep, switching back, default English, help notes and manual in both languages)");
+    }
+}

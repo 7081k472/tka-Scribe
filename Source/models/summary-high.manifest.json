@@ -1,0 +1,13 @@
+{
+    "file":  "Qwen3.6-35B-A3B-UD-IQ4_XS.gguf",
+    "repository":  "unsloth/Qwen3.6-35B-A3B-GGUF",
+    "revision":  "a483e9e6cbd595906af30beda3187c2663a1118c",
+    "quantization":  "UD-IQ4_XS",
+    "bytes":  17730509792,
+    "sha256":  "649d7508507b84638732c4f52c24c8b15843c6dca2f3ff793ae07c14a67ebbb3",
+    "url":  "https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF/resolve/a483e9e6cbd595906af30beda3187c2663a1118c/Qwen3.6-35B-A3B-UD-IQ4_XS.gguf",
+    "license":  "Apache-2.0",
+    "licenseUrl":  "https://www.apache.org/licenses/LICENSE-2.0",
+    "purpose":  "High-quality summary level (mixture of experts); optional download, not bundled",
+    "bundled":  false
+}

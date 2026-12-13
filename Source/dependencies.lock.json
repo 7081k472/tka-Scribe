@@ -1,0 +1,68 @@
+{
+  "runtime": {
+    "version": "0.3.1",
+    "commit": "abb0523d8c9cd47737ebf0f6cbe389e5537ff0f8",
+    "url": "https://github.com/NVIDIA/NeMo-Speech.cpp/releases/download/v0.3.1/nemo-speech-0.3.1-windows-x86_64-cpu.zip",
+    "sha256": "18b422adc6866fcc0778c6505a5ea0bd5d4e10e4916cde6b8687b63ac25ae3c8",
+    "backend": "cpu",
+    "abiHeader": "include/nemo_speech/asr.h"
+  },
+  "summaryRuntime": {
+    "version": "b12977",
+    "release": "v1.1.1",
+    "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12977/llama-b12977-bin-win-cpu-x64.zip",
+    "sha256": "1c61e1b217253870cd32b1f8b066c8d9873776b30a3f26720f33468361dd78f8",
+    "license": "MIT"
+  },
+  "summaryVulkanRuntime": {
+    "version": "b12977",
+    "release": "v1.1.1",
+    "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12977/llama-b12977-bin-win-vulkan-x64.zip",
+    "sha256": "7eb25d19b6279242eadcd6bca45a1ffb2660b7de7fe074014ae6e2dc739c511f",
+    "license": "MIT"
+  },
+  "whisperRuntime": {
+    "version": "b5907",
+    "release": "v1.9.6",
+    "commit": "5eaee0cc9024eb9e9a99469199920c8b7f5cb9ec",
+    "url": "https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-x64.zip",
+    "sha256": "ecca07b277d943e9b9f4712856a144b857271a6b333104e511e1988e80db582b",
+    "license": "MIT"
+  },
+  "transcribeRuntime": {
+    "version": "0.6.0",
+    "url": "https://github.com/handy-computer/transcribe.cpp/releases/download/v0.6.0/transcribe-native-0.6.0-windows-x86_64-cpu-vulkan.tar.gz",
+    "sha256": "d30604227513b5b6545544940806379b5d4e2349efd47265d4db6611cdab453f",
+    "license": "MIT",
+    "use": "Cohere Transcribe 2 (CPU and Vulkan)"
+  },
+  "ocrModels": {
+    "license": "Apache-2.0",
+    "use": "PP-OCRv5 mobile detection and Latin recognition (ONNX), run with Microsoft.ML.OnnxRuntime for the screen text",
+    "files": [
+      { "name": "ppocrv5-mobile-det.onnx", "url": "https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det_onnx/resolve/e6f4fa85f00e168c862bc462aebca69eef9b3d3d/inference.onnx", "sha256": "a431985659dc921974177a95adcfbb90fd9e51989a5e04d70d0b75f597b6e61d" },
+      { "name": "ppocrv5-mobile-det.yml", "url": "https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det_onnx/resolve/e6f4fa85f00e168c862bc462aebca69eef9b3d3d/inference.yml", "sha256": "98069072e1b6b37d727fd9d9f11725faa46d6ea0de012f2ed26caea011c37699" },
+      { "name": "latin-ppocrv5-mobile-rec.onnx", "url": "https://huggingface.co/PaddlePaddle/latin_PP-OCRv5_mobile_rec_onnx/resolve/89d3a50e2c27e2e7cceeab0e944c25c807d5db4f/inference.onnx", "sha256": "7888113072263cb471b93f66dd5e2ad70548dc526fa1ace760d0d973dd121498" },
+      { "name": "latin-ppocrv5-mobile-rec.yml", "url": "https://huggingface.co/PaddlePaddle/latin_PP-OCRv5_mobile_rec_onnx/resolve/89d3a50e2c27e2e7cceeab0e944c25c807d5db4f/inference.yml", "sha256": "0bbe984570f597af3638e50bdf2e8276f3ab26a61966096538b3b0d1849f5c84" }
+    ]
+  },
+  "videoRuntime": {
+    "version": "9.1",
+    "url": "https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip",
+    "sha256": "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd",
+    "license": "GPL-3.0 (FFmpeg with libx265; build by Gyan Doshi)",
+    "use": "ffmpeg.exe only, H.265 encoding of screenshot videos; started as a separate process"
+  },
+  "sdk": {
+    "version": "10.0.405",
+    "url": "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.405/dotnet-sdk-10.0.405-win-x64.zip",
+    "sha512": "0f6f74b00a3a610520f722ae54ef00fdd5039df797eae23f42ed705a0d7d156759ca4aedbf888f5039d60d75e9a547e330e03e3f73a567a06c519fb09237c282"
+  },
+  "asrVulkanRuntime": {
+    "version": "0.3.1",
+    "url": "https://github.com/NVIDIA/NeMo-Speech.cpp/releases/download/v0.3.1/nemo-speech-0.3.1-windows-x86_64-vulkan.zip",
+    "sha256": "3427c6c73003fbb68faa6ff1c0a71adabf22a1814688da6bde05ed8a144a91ea",
+    "backend": "vulkan",
+    "abiHeader": "include/nemo_speech/asr.h"
+  }
+}

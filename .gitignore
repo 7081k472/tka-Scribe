@@ -1,0 +1,14 @@
+.tools/
+vendor/
+runtime/
+models/*.gguf*
+**/bin/
+**/obj/
+dist/
+*-api.json
+reports/*.jsonl
+test-data/
+benchmarks/reference/**/*.wav
+benchmarks/reference/**/*.txt
+!benchmarks/reference/**/README.txt
+benchmarks/results/

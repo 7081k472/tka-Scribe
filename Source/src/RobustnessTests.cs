@@ -1,0 +1,91 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Text.Json;
+namespace TkaScribe;
+// 0.12.8.9 (user choice 2026-12-06): restart of a stopped or hung recognizer (S1/S2), longer recognition queue, no sampling while the dictation
+// model only waits (P2), separate log retention for dictations (S3) and the call detection (O3).
+internal static class RobustnessTests
+{
+    static void Check(bool ok,string message){if(!ok)throw new Exception(message);Console.WriteLine("PASS: "+message);}
+    internal static void Unit(){
+        // S2: the queue before the recognizer holds three minutes of audio (it held 10 s; the recognizer was seen to hang for 140–190 s).
+        var queue=Engine.NewQueue();long time=0;FrameQueue.Loss? loss=null;for(int i=0;i<170*16000/5120;i++){loss??=queue.Enqueue(new(0,i,time,new float[5120]));time+=320_000_000;}
+        Check(loss==null&&queue.BufferedSamples>=160*16000&&Engine.QueueSeconds>=180&&Engine.HangLimit<=TimeSpan.FromSeconds(60)&&Engine.MaximumRestarts>=2,"The recognition queue holds about three minutes; a hang is ended after at most a minute");
+        // S3: recordings and dictations are kept apart.
+        string dir=Path.Combine(Path.GetTempPath(),"tka-retention-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(dir);
+        try{
+            var now=DateTime.UtcNow;
+            for(int i=0;i<4;i++){string p=Path.Combine(dir,$"meeting{i}.jsonl");File.WriteAllText(p,"m");File.SetLastWriteTimeUtc(p,now.AddDays(-3).AddMinutes(i));}
+            string old=Path.Combine(dir,"meeting-old.jsonl");File.WriteAllText(old,"m");File.SetLastWriteTimeUtc(old,now.AddDays(-(Diagnostics.KeepDays+2)));
+            for(int i=0;i<25;i++){string p=Path.Combine(dir,$"{Diagnostics.DictationPrefix}{i:D2}.jsonl");File.WriteAllText(p,"d");File.SetLastWriteTimeUtc(p,now.AddMinutes(-60+i));}
+            Diagnostics.PruneAll(dir,forDictation:true);
+            var left=Directory.GetFiles(dir,"*.jsonl").Select(Path.GetFileName).ToArray();
+            Check(left.Count(n=>n!.StartsWith("meeting")&&n!="meeting-old.jsonl")==4&&!left.Contains("meeting-old.jsonl")&&left.Count(n=>n!.StartsWith(Diagnostics.DictationPrefix))==Diagnostics.KeepDictations-1&&left.Contains(Diagnostics.DictationPrefix+"24.jsonl"),"Dictation logs no longer push out the logs of recordings; recording logs are kept for 30 days");
+            string? previous=Environment.GetEnvironmentVariable("LIVE_TRANSCRIPT_DIAGNOSTICS_ROOT");Environment.SetEnvironmentVariable("LIVE_TRANSCRIPT_DIAGNOSTICS_ROOT",dir);
+            try{var id=Guid.NewGuid();using(new Diagnostics(id,_=>{},dictation:true)){}Check(File.Exists(Path.Combine(dir,Diagnostics.DictationPrefix+id+".jsonl")),"A dictation writes its log under its own name");}
+            finally{Environment.SetEnvironmentVariable("LIVE_TRANSCRIPT_DIAGNOSTICS_ROOT",previous);}
+        }finally{try{Directory.Delete(dir,true);}catch{}}
+        // O3: call apps and the offers.
+        Check(MeetingDetector.MeetingApp(["explorer","ms-teams"])=="Microsoft Teams"&&MeetingDetector.MeetingApp(["Zoom"])=="Zoom"&&MeetingDetector.MeetingApp(["handy","msedge","chrome","tka-Scribe"])==null,"Call apps are recognised by their process; dictation tools and browsers are not");
+        var watch=new MeetingWatch();var t=new DateTime(2026,12,6,9,0,0,DateTimeKind.Utc);
+        var cues=new List<MeetingCue>{watch.Feed("Zoom",false,t),watch.Feed("Zoom",false,t.AddSeconds(3)),watch.Feed("Zoom",false,t.AddSeconds(6)),watch.Feed("Zoom",true,t.AddSeconds(9)),watch.Feed(null,true,t.AddSeconds(15)),watch.Feed("Zoom",true,t.AddSeconds(18)),watch.Feed(null,true,t.AddSeconds(30)),watch.Feed(null,true,t.AddSeconds(39))};
+        Check(cues.SequenceEqual([MeetingCue.None,MeetingCue.OfferStart,MeetingCue.None,MeetingCue.None,MeetingCue.None,MeetingCue.None,MeetingCue.None,MeetingCue.OfferStop])&&watch.App=="Zoom","A call is offered once after 3 s; a short gap does not end it; its end during a recording offers to stop");
+        var quiet=new MeetingWatch();Check(quiet.Feed("Microsoft Teams",false,t)==MeetingCue.None&&quiet.Feed("Microsoft Teams",false,t.AddSeconds(4))==MeetingCue.OfferStart&&quiet.Feed(null,false,t.AddSeconds(30))==MeetingCue.Ended&&quiet.Feed("Microsoft Teams",false,t.AddSeconds(60))==MeetingCue.None&&quiet.Feed("Microsoft Teams",false,t.AddSeconds(64))==MeetingCue.OfferStart,"A call that ends without a recording only closes the offer; the next call is offered again");
+        var running=new MeetingWatch();Check(running.Feed("Webex",true,t)==MeetingCue.None&&running.Feed(null,false,t.AddSeconds(5))==MeetingCue.None&&running.Feed(null,false,t.AddSeconds(40))==MeetingCue.Ended,"After a recording was stopped by hand, the end of the call asks nothing");
+        var processes=MeetingDetector.CaptureProcesses();var probe=Stopwatch.StartNew();for(int i=0;i<10;i++)MeetingDetector.CaptureProcesses();probe.Stop();
+        Check(probe.ElapsedMilliseconds<3000,$"Reading which programs use a microphone is quick ({probe.Elapsed.TotalMilliseconds/10:F1} ms per check, {processes.Count} other programs right now)");
+        Check(new AppSettings().MeetingDetection,"Call detection is on by default");
+    }
+    // --ui-test: the notice of a detected call and its end.
+    internal static async Task CheckUi(MainWindow window){
+        var t=DateTime.UtcNow;window.MeetingSeen("Microsoft Teams",t);window.MeetingSeen("Microsoft Teams",t.AddSeconds(4));await Task.Delay(300);
+        var prompt=MeetingPrompt.Current;
+        Check(prompt!=null&&prompt.IsVisible&&!prompt.IsActive&&prompt.Topmost&&MeetingPrompt.Kind==MeetingCue.OfferStart&&Find(prompt,"Start recording")&&Find(prompt,"Microsoft Teams is using the microphone"),"A detected call shows the notice to start a recording, on top and without taking the focus");
+        var area=SystemParameters();Check(prompt!.Left+prompt.ActualWidth<=area.Right+1&&prompt.Top+prompt.ActualHeight<=area.Bottom+1&&prompt.Left>area.Right-prompt.ActualWidth-40,"The notice sits at the bottom right of the screen");
+        window.MeetingSeen(null,t.AddSeconds(30));await Task.Delay(100);
+        Check(MeetingPrompt.Current==null,"The notice closes when the call ends before anything was recorded");
+        static System.Windows.Rect SystemParameters()=>System.Windows.SystemParameters.WorkArea;
+        static bool Find(System.Windows.DependencyObject root,string text){
+            if(root is System.Windows.Controls.TextBlock b&&b.Text.Contains(text))return true;if(root is System.Windows.Controls.ContentControl c&&c.Content is string s&&s.Contains(text))return true;
+            int n=System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);for(int i=0;i<n;i++)if(Find(System.Windows.Media.VisualTreeHelper.GetChild(root,i),text))return true;return false;
+        }
+    }
+    [DllImport("ntdll.dll")]static extern int NtSuspendProcess(IntPtr handle);
+    // --restart-test <model.gguf> <speech.wav>: the real recognizer is ended (as by a crash or a driver reset) and then frozen (a hang); both times a
+    // new worker continues the transcript, the audio it had not confirmed is sent again, and the dictation model that only waits writes no samples.
+    internal static async Task<int> Restart(string model,string wav){
+        float[] audio;using(var input=new NAudio.Wave.WaveFileReader(wav)){byte[] bytes=new byte[input.Length];int count=0,n;while((n=input.Read(bytes,count,bytes.Length-count))>0)count+=n;var r=new Resampler(input.WaveFormat.SampleRate);audio=r.Push(Capture.Decode(bytes,count,input.WaveFormat)).Concat(r.Finish()).ToArray();}
+        string logs=Path.Combine(Path.GetTempPath(),"tka-restart-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(logs);Environment.SetEnvironmentVariable("LIVE_TRANSCRIPT_DIAGNOSTICS_ROOT",logs);
+        var events=new System.Collections.Concurrent.ConcurrentQueue<TranscriptEvent>();var messages=new System.Collections.Concurrent.ConcurrentQueue<string>();
+        var limit=Engine.HangLimit;Engine.HangLimit=TimeSpan.FromSeconds(4);
+        try{
+            await using var engine=new Engine(events.Enqueue,messages.Enqueue,composeParagraphs:false){ProbeRole="dictation",OwnsDiagnostics=false,FinalizationTimeout=TimeSpan.FromSeconds(60)};
+            await engine.Start(model,false,false,true);
+            long sequence=0,offset=0;
+            void Feed(){for(int i=0;i<audio.Length;i+=5120){engine.Enqueue(new(0,sequence++,engine.OriginNs+offset,audio[i..Math.Min(i+5120,audio.Length)]));offset+=(long)(Math.Min(5120,audio.Length-i)/16000.0*1e9);}for(int k=0;k<5;k++){engine.Enqueue(new(0,sequence++,engine.OriginNs+offset,new float[5120]));offset+=320_000_000;}
+                // the window is finished as at a pause in the audio, so its text becomes final
+                engine.Enqueue(new(0,sequence++,engine.OriginNs+offset,[],Reset:true,GapStartNs:engine.OriginNs+offset));}
+            async Task Wait(Func<bool> done,int seconds,string what){var w=Stopwatch.StartNew();while(!done()){if(w.Elapsed.TotalSeconds>seconds)throw new TimeoutException(what+": "+string.Join(" | ",messages.TakeLast(4)));await Task.Delay(100);}}
+            Feed();await Wait(()=>engine.PendingSamples==0&&events.Any(e=>e.kind=="final"),60,"first speech");await Task.Delay(1500);
+            string log=Directory.GetFiles(logs,Diagnostics.DictationPrefix+"*.jsonl").Single();int Resources()=>Shared(log).Count(l=>l.Contains("\"kind\":\"resources\""));
+            await Task.Delay(6000);int before=Resources();await Task.Delay(4000);int idle=Resources()-before;
+            Check(idle<=1,$"A recognizer that only waits writes no load samples ({idle} in 4 s)");
+            engine.KillWorkerForTest();await Wait(()=>engine.Restarts==1&&messages.Any(m=>m.StartsWith("Recognition restarted",StringComparison.Ordinal)),90,"restart after the worker ended");
+            Feed();await Wait(()=>events.Any(e=>e.kind=="final"&&e.segmentId>=1_000_000_000),90,"speech after the restart");
+            var worker=engine.WorkerForTest!;NtSuspendProcess(worker.Handle);Feed();
+            await Wait(()=>engine.Restarts==2&&messages.Count(m=>m.StartsWith("Recognition restarted",StringComparison.Ordinal))>=2,120,"restart after a hang");
+            await Wait(()=>events.Any(e=>e.kind=="final"&&e.segmentId>=2_000_000_000),90,"speech after the hang");
+            await engine.DisposeAsync();
+            var finals=events.Where(e=>e.kind=="final"&&e.text.Trim().Length>0).ToList();var notes=events.Where(e=>e.errorCode=="RECOGNITION_RESTART").ToList();
+            Check(!engine.Failed&&engine.Restarts==2&&notes.Count==2,"Recognition is started again after the worker ended and after it hung; a note marks each place");
+            Check(finals.Any(e=>e.segmentId<1_000_000_000)&&finals.Any(e=>e.segmentId>=1_000_000_000&&e.segmentId<2_000_000_000)&&finals.Any(e=>e.segmentId>=2_000_000_000),"Every worker contributes text; segments of a restarted worker do not collide with earlier ones: "+string.Join(" | ",events.Where(e=>e.kind is "final" or "gap").Select(e=>$"{e.kind} {e.segmentId} {e.startMs:F0} {e.text}")));
+            Check(finals.GroupBy(e=>(e.streamId,e.segmentId)).All(g=>g.Count()==1)&&!events.Any(e=>e.errorCode=="QUEUE_OVERFLOW"),"No text replaces another and no queued audio is dropped");
+            string Words(IEnumerable<TranscriptEvent> part)=>string.Join(" ",part.OrderBy(e=>e.startMs).Select(e=>e.text));
+            var third=finals.Where(e=>e.segmentId>=2_000_000_000).ToList();
+            Check(Words(third).Split(' ',StringSplitOptions.RemoveEmptyEntries).Length>=Words(finals.Where(e=>e.segmentId<1_000_000_000)).Split(' ',StringSplitOptions.RemoveEmptyEntries).Length*0.6,"The audio sent while the worker hung is recognised after the restart");
+            Console.WriteLine(JsonSerializer.Serialize(new{test="recognizer_restart",restarts=engine.Restarts,first=Words(finals.Where(e=>e.segmentId<1_000_000_000)),afterCrash=Words(finals.Where(e=>e.segmentId>=1_000_000_000&&e.segmentId<2_000_000_000)),afterHang=Words(third),idleSamples=idle}));
+            return 0;
+        }finally{Engine.HangLimit=limit;Environment.SetEnvironmentVariable("LIVE_TRANSCRIPT_DIAGNOSTICS_ROOT",null);try{Directory.Delete(logs,true);}catch{}}
+    }
+    static string[] Shared(string path){using var stream=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete);using var reader=new StreamReader(stream);return reader.ReadToEnd().Split('\n',StringSplitOptions.RemoveEmptyEntries);}
+}

@@ -1,0 +1,13 @@
+{
+  "file": "translategemma-12b-it-Q4_K_M.gguf",
+  "repository": "bullerwins/translategemma-12b-it-GGUF",
+  "revision": "d7d1d8cc4ff53d4bc883ef33eae3894f07833b63",
+  "quantization": "Q4_K_M",
+  "bytes": 7300793664,
+  "sha256": "9196d728812afbf5efc10b539298585725edc3a4ecc092c22fdde5bbaf41879e",
+  "url": "https://huggingface.co/bullerwins/translategemma-12b-it-GGUF/resolve/d7d1d8cc4ff53d4bc883ef33eae3894f07833b63/translategemma-12b-it-Q4_K_M.gguf",
+  "license": "Gemma Terms of Use",
+  "licenseUrl": "https://ai.google.dev/gemma/terms",
+  "purpose": "Larger translation model for the translation column; optional download, not bundled",
+  "bundled": false
+}

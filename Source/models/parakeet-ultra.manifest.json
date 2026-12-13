@@ -1,0 +1,15 @@
+﻿{
+    "file":  "parakeet-ultra.q8_0.gguf",
+    "repository":  "dawsonvosburg/parakeet-ultra-gguf",
+    "baseRepository":  "moondream/parakeet-ultra",
+    "baseRevision":  "73175eb7",
+    "revision":  "bb2ab0a6c9ba509e28abb1d258bb74e65ec93512",
+    "quantization":  "Q8_0",
+    "bytes":  714456704,
+    "sha256":  "e59fc6d24bfc07c904311c53f46accd51dbbbab25ec9f1faebbf89e9e3825322",
+    "url":  "https://huggingface.co/dawsonvosburg/parakeet-ultra-gguf/resolve/bb2ab0a6c9ba509e28abb1d258bb74e65ec93512/parakeet-ultra.q8_0.gguf",
+    "license":  "CC-BY-4.0",
+    "licenseUrl":  "https://creativecommons.org/licenses/by/4.0/",
+    "purpose":  "Default offline transcription; community NeMo-Speech.cpp conversion of the Moondream weights, voice-activity head removed",
+    "bundled":  true
+}

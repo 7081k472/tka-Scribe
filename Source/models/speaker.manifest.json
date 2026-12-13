@@ -1,0 +1,11 @@
+﻿{
+  "file": "wespeaker_en_voxceleb_resnet34_LM.onnx",
+  "sha256": "e9848563da86f263117134dfd7ad63c92355b37de492b55e325400c9d9c39012",
+  "bytes": 26530550,
+  "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/wespeaker_en_voxceleb_resnet34_LM.onnx",
+  "repository": "k2-fsa/sherpa-onnx release speaker-recongition-models (ONNX export of Wespeaker/wespeaker-voxceleb-resnet34-LM)",
+  "license": "CC-BY-4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "task": "speaker voice prints for speaker recognition (Speaker 1, 2, ...), bundled with the app",
+  "bundled": true
+}

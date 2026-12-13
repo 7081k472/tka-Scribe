@@ -1,0 +1,14 @@
+# TranslateGemma 4B (translation of the live transcript, included)
+
+- Weights: `translategemma-4b-it-Q4_K_M.gguf` (2,489,909,312 bytes), GGUF Q4_K_M by bullerwins, revision `7c938465a870d8624bcfa98a8e4a3510053c19a8`, SHA-256 `7f7357c14abd9da4eb200b38b05da502cd6e10d7e1d403fbc9f78c19f3209b72`.
+- Original model: Google `translategemma-4b-it`, a translation model built on Gemma 3 (55 languages). Licence: Gemma Terms of Use (https://ai.google.dev/gemma/terms); the use restrictions of the Gemma Prohibited Use Policy apply to every use of the model.
+- Use in the application: the translation column of the transcript window (button with the translation symbol, language list above the transcript). Every finished transcript block is translated into the chosen output language (German or English by default list entry, plus ten more).
+- Runtime: the llama.cpp server shipped for the summary models (`Program/Summary/llama-server.exe`, CPU), started on 127.0.0.1 only with a random access key, endpoint `/completion` with the TranslateGemma prompt format. The model is loaded when a recording starts while the translation column is open (or when the column is opened during a recording) and released after the last translation once the recording has ended.
+- Source language: detected per block (the same offline detector as the summary language; it knows 12 languages); a block already in the output language is shown unchanged.
+- Status: checked with the real weights on 2026-11-17 (`--translation-test`, CPU, 4 threads, the summary runtime `llama-server.exe`; model ready after about 4 s): German to English, English to German, German to French, English to Japanese and a 300-character English paragraph to German were translated correctly in meaning and grammar. Time per request: 1.7 to 2.6 s for one sentence, 6.5 s for the paragraph. Not measured: long meetings, slower PCs, other language pairs, translation quality against other systems, memory use during a recording together with recognition and summary. The automatic tests use a simulated server and translator.
+
+## Optional: TranslateGemma 12B (since 0.12.8)
+
+- Weights: `translategemma-12b-it-Q4_K_M.gguf` (7,300,793,664 bytes), GGUF Q4_K_M by bullerwins, revision `d7d1d8cc4ff53d4bc883ef33eae3894f07833b63`, SHA-256 `9196d728812afbf5efc10b539298585725edc3a4ecc092c22fdde5bbaf41879e` (`translategemma-12b.manifest.json`). Original model: Google `translategemma-12b-it`, same licence and prompt format as the 4B model.
+- Use: optional download; chosen in the translation chip or in Settings › Translation model instead of the bundled 4B model, which stays the default. Needs about 9 GB RAM (estimate: file size plus runtime and context).
+- Status: not run with the real weights on the development PC; quality and speed are expectations (larger model: more accurate, slower), not measurements.

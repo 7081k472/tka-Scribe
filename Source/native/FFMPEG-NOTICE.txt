@@ -1,0 +1,18 @@
+﻿tka-Scribe · screen video encoder
+
+Program/Video/ffmpeg.exe is an unmodified FFmpeg 9.0.2 "essentials" build for Windows x64 by Gyan Doshi
+(https://github.com/GyanD/codexffmpeg/releases/tag/9.0.2). It is licensed under the GNU General Public
+License, version 3 (LICENSE-GPL-3.0.txt) because it includes libx265 (H.265/HEVC encoder, GPL-2.0-or-later by
+MulticoreWare). The exact configuration and the licenses of the included libraries are listed in
+FFMPEG-BUILD-README.txt.
+
+tka-Scribe starts ffmpeg.exe only as a separate local process, never loads it into the application, and does
+not modify it. Archive SHA-256 60f467265b1e312373dbcd92200c2618a74850f98d3d078e94296bb3fa2047ba is pinned in
+dependencies.lock.json.
+
+Corresponding source code: FFmpeg https://ffmpeg.org/releases/ (version 9.0.2) and x265
+https://bitbucket.org/multicoreware/x265_git ; the build recipe is published by the build provider at
+https://www.gyan.dev/ffmpeg/builds/ . On request the project owner supplies the sources for this exact build.
+
+H.265/HEVC is covered by patents managed by patent pools; the project owner is responsible for any licensing
+required for use beyond personal use.

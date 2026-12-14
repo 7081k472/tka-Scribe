@@ -128,6 +128,16 @@ cd Source
 | `Source/models` | model descriptions with pinned download addresses and checksums (no weights) |
 | `Source/design` | the colour and geometry tokens of the user interface |
 
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+Code signing for tka-Scribe has been applied for with SignPath Foundation; until it is approved, the downloads are not code-signed. Once it is, only the installer and the program files built from this repository by GitHub Actions are signed, and every release signing is approved manually.
+
+- **Committers and reviewers:** [7081k472](https://github.com/7081k472)
+- **Approvers:** [7081k472](https://github.com/7081k472) (owner)
+- **Privacy:** tka-Scribe transfers no information to other networked systems except as described under [Privacy](#privacy).
+
 ## Licence
 
 The source code is under the [MIT licence](LICENSE). Models and bundled third-party runtimes keep their own licences (Apache-2.0, MIT, CC-BY-4.0, Gemma Terms of Use, GPL-3.0 for FFmpeg and others); see [Source/DEPENDENCIES.md](Source/DEPENDENCIES.md).

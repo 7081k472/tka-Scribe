@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SignPath artifact configuration "installer" (tka Build & Release Spec 5.8). Copy it into the SignPath project
+     (Artifact configurations > installer). The artifact is the GitHub artifact "installer-unsigned": exactly one
+     tka-Scribe-v<version>-Setup-x64.exe, compiled by Inno Setup from the already signed program files. -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file-set>
+      <include path="tka-Scribe-v*-Setup-x64.exe" min-matches="1" max-matches="1"/>
+      <for-each>
+        <authenticode-sign/>
+      </for-each>
+    </pe-file-set>
+  </zip-file>
+</artifact-configuration>

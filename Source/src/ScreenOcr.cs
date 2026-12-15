@@ -105,7 +105,7 @@ internal sealed class OcrEngine : IDisposable
     }
 }
 
-internal sealed record ScreenText(DateTimeOffset Time,int Display,string Text);
+internal sealed record ScreenText(DateTimeOffset Time,int Display,string Text,string? Image=null);
 
 // Background worker: reads every saved screenshot, keeps only lines that were not already on that display, appends them
 // to "<transcript part name>.screen-ocr.txt" in the shared folder and offers them to the summary.
@@ -116,6 +116,7 @@ internal sealed class ScreenOcr : IDisposable
     readonly Dictionary<int,HashSet<string>> previous=new();string lastFolder="";OcrEngine? engine;bool reported;int pending;
     internal ScreenOcr(Action<string> status){this.status=status;thread=new Thread(Loop){IsBackground=true,Name="Screen OCR",Priority=ThreadPriority.BelowNormal};thread.Start();}
     internal ScreenText[] Texts {get{lock(gate)return texts.ToArray();}}
+    internal Action<ScreenText>? Read;   // each new text, on the OCR thread (0.15.1.4: it goes into the transcript)
     internal int Pending=>Volatile.Read(ref pending);
     internal void Enqueue(ScreenShot shot){Interlocked.Increment(ref pending);try{queue.Add(shot);}catch(InvalidOperationException){Interlocked.Decrement(ref pending);}}
     // Stops accepting images and waits until everything queued is read (or the time limit passes).
@@ -136,7 +137,8 @@ internal sealed class ScreenOcr : IDisposable
         List<string> lines;using(var bitmap=new Bitmap(shot.Path))lines=OcrEngine.Lines(engine.Recognize(bitmap)).Where(l=>l.Trim().Length>=3).ToList();
         var known=previous.GetValueOrDefault(shot.Display)??[];var fresh=lines.Where(l=>!known.Contains(Key(l))).ToList();previous[shot.Display]=lines.Select(Key).ToHashSet();
         if(fresh.Count==0)return;
-        string text=string.Join("\n",fresh);lock(gate)texts.Add(new(shot.Time,shot.Display,text));
+        string text=string.Join("\n",fresh);var read=new ScreenText(shot.Time,shot.Display,text,shot.Path);lock(gate)texts.Add(read);
+        try{Read?.Invoke(read);}catch(Exception ex){Faults.Note("screen text in the transcript",ex);}
         var header=$"[{shot.Time.ToLocalTime():yyyy-MM-dd HH:mm:ss}] Display {shot.Display}";
         File.AppendAllText(TextFile(folder),header+"\n"+text+"\n\n",new UTF8Encoding(false));
     }

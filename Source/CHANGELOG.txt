@@ -1,3 +1,36 @@
+v0.15.2.0 2026-12-15 09:53 CET
+
+- GitHub release of the internal versions v0.15.1.2 to v0.15.1.4
+- Dictation shortcuts: Ctrl+Space dictates, Ctrl+Alt+Space dictates with a prompt; the former default pair changes once, own shortcuts stay
+- Model lists: models used for several things say so
+- German: remaining English texts translated (status, errors, update, shortcuts, model descriptions, summary headings)
+- Monitor symbols: smaller, side by side, numbered; pointing shows the display number centred on that display
+- Screen text in the transcript at its time (box, transcript file, copies)
+- Added text, screenshots and screen text marked as not spoken, with their source
+- Installer and program are not code-signed
+
+
+v0.15.1.4 2026-12-14 16:55 CET
+
+- Monitor symbols: pointing shows the display number centred on that display (no frame)
+- Screen text in the transcript at its time (box, transcript file, copies)
+- Added text, screenshots and screen text marked as not spoken, with their source
+- Publishing: GitHub files built locally, unsigned (signing not available)
+
+
+v0.15.1.3 2026-12-14 10:25 CET
+
+- German: remaining English texts translated (status, errors, update, shortcuts, model descriptions, summary headings)
+- Monitor symbols: smaller, side by side, numbered
+- Pointing at a monitor symbol outlines that display
+
+
+v0.15.1.2 2026-12-13 17:34 CET
+
+- Dictation shortcuts: Ctrl+Space dictates, Ctrl+Alt+Space dictates with a prompt; the former default pair changes once, own shortcuts stay
+- Model lists: models used for several things say so (transcription · dictation · files; summary · dictation prompts · Scribe Helper)
+
+
 v0.15.1.1 2026-12-13 17:12 CET
 
 - Installer: installs to C:\Program Files\tka-Scribe by default; Setup language English or German

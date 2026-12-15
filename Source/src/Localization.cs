@@ -23,6 +23,8 @@ internal static class Localization
     static bool loaded,installed;
     // Texts shown in German without a translation (design review: --ui-preview … --german --missing <file>).
     internal static readonly SortedSet<string> Missing=new(StringComparer.Ordinal);internal static string? LoadError;
+    // 0.15.1.3: parts of combined texts that stayed English (names and values are listed too; the review sorts them out).
+    internal static readonly SortedSet<string> MissingParts=new(StringComparer.Ordinal);
     internal static readonly DependencyProperty KeepProperty=DependencyProperty.RegisterAttached("Keep",typeof(bool),typeof(Localization),new FrameworkPropertyMetadata(false,FrameworkPropertyMetadataOptions.Inherits));
     internal static T Keep<T>(T element) where T:DependencyObject{element.SetValue(KeepProperty,true);return element;}
     internal static string Normalize(string? value)=>value is German or "German" or "de"?German:English;
@@ -60,10 +62,13 @@ internal static class Localization
     }
     // The English original of a shown text (code that compares what a TextBlock shows).
     internal static string Original(string? text)=>string.IsNullOrEmpty(text)||!loaded?text??"":Translate(text,false)??text;
-    static readonly string[] Joints=["\n"," · "," · ",": ","; "," – "," — ",". "];
+    static readonly string[] Joints=["\n"," · "," › "," · ",": ","; "," – "," — ",". "];
     static string? Translate(string text,bool german){
         var map=german?toGerman:toEnglish;
         if(map.TryGetValue(text,out var direct))return direct;
+        // 0.15.1.3: "Show the help note: X" is split at ": " and its first part is stored with the colon; "· loading" is a state after a name
+        if(map.TryGetValue(text+":",out var withColon)&&withColon.EndsWith(':'))return withColon[..^1];
+        if(text.StartsWith("· ")&&text.Length>2&&Translate(text[2..],german) is {} afterDot)return "· "+afterDot;
         if(text.Trim() is var trimmed&&trimmed.Length<text.Length&&trimmed.Length>0){var inner=Translate(trimmed,german);if(inner!=null)return text.Replace(trimmed,inner);}
         foreach(var (en,de,back,forward) in patterns){
             var m=(german?en:back).Match(text);if(!m.Success)continue;
@@ -71,13 +76,15 @@ internal static class Localization
             foreach(Group g in m.Groups)if(!int.TryParse(g.Name,out _))result=result.Replace("${"+g.Name+"}",Translate(g.Value,german)??g.Value);
             return result;
         }
+        // 0.15.1.3: two known texts joined by code ("<model description> <extra sentence>"): the longest known sentence at the start, then the rest
+        if(text.Length>40)foreach(var key in SentenceKeys(german))if(text.Length>key.Length+1&&text[key.Length]==' '&&text.StartsWith(key,StringComparison.Ordinal)){string rest=text[(key.Length+1)..];return map[key]+" "+(Translate(rest,german)??rest);}
         foreach(string joint in Joints){
             if(!text.Contains(joint))continue;
             var parts=text.Split(joint);var done=new string[parts.Length];bool any=false;
             for(int i=0;i<parts.Length;i++){
                 string part=parts[i];
                 if(part.Length==0||Neutral(part)){done[i]=part;continue;}
-                var t=Translate(part,german);if(t==null){if(joint==". "&&i==parts.Length-1&&part.EndsWith('.')&&Translate(part[..^1],german) is {} cut){done[i]=cut+".";any=true;continue;}done[i]=part;continue;} // unknown parts (names, models, values) stay
+                var t=Translate(part,german);if(t==null){if(joint==". "&&i==parts.Length-1&&part.EndsWith('.')&&Translate(part[..^1],german) is {} cut){done[i]=cut+".";any=true;continue;}done[i]=part;if(german&&Regex.IsMatch(part,"[A-Za-z]{3}")&&!toEnglish.ContainsKey(part))MissingParts.Add(part);continue;} // unknown parts (names, models, values) stay
                 done[i]=t;any=true;
             }
             if(any)return string.Join(joint,done);
@@ -87,6 +94,9 @@ internal static class Localization
         if(text.EndsWith(':')&&text.Length>1&&map.TryGetValue(text[..^1],out var noColon))return noColon+":";
         return null;
     }
+    static string[]? sentenceKeysDe,sentenceKeysEn;
+    static string[] SentenceKeys(bool german)=>german?sentenceKeysDe??=Sentences(toGerman):sentenceKeysEn??=Sentences(toEnglish);
+    static string[] Sentences(Dictionary<string,string> map)=>map.Keys.Where(k=>k.Length>20&&k.EndsWith('.')&&!k.Contains('\n')).OrderByDescending(k=>k.Length).ToArray();
     // Numbers, sizes, times, shortcuts, model names: the same in both languages.
     static bool Neutral(string part)=>Regex.IsMatch(part,@"^[\d\s.,:%×x/+\-–()≈~<>=°]*(ms|s|GB|MB|KB|px|dB|Hz|kHz|%|×)?[\d\s.,:%×x/+\-–()≈~]*$")||KeepAsIs.Contains(part.Trim());
     internal static readonly HashSet<string> KeepAsIs=new(StringComparer.Ordinal){"tka-Scribe","Parakeet","Whisper","Cohere","Vulkan","CUDA","CPU","GPU","SSD","RAM","NPU","MP3","MP4","JPEG","PNG","OCR","AC","OK","Ctrl","Alt","Shift","Win"};

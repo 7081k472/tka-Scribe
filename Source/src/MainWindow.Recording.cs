@@ -29,7 +29,7 @@ internal sealed partial class MainWindow
         summaryLanguage=null;await summaryTask;if(meeting!=null){await meeting.DisposeAsync();meeting=null;}AddInfoForNewRecording();
         files=new(settings,SetStatus,topic:topic.Text);StartSpeakerTracker();topic.Text=SessionFiles.CleanTopic(topic.Text);
         var archive=files;screens?.Dispose();screens=null;screens=new(settings.Screenshots,utc=>archive.ScreenshotFolder(utc),SetStatus){Active=()=>capturing};
-        ocr?.Dispose();ocr=settings.Screenshots.Ocr?new ScreenOcr(SetStatus):null;if(ocr!=null)screens.Saved=ocr.Enqueue;usedScreenText.Clear();
+        ocr?.Dispose();ocr=settings.Screenshots.Ocr?new ScreenOcr(SetStatus):null;if(ocr!=null){screens.Saved=ocr.Enqueue;ocr.Read=AddScreenText;}usedScreenText.Clear();
         savedSessions.Clear();currentStart=DateTimeOffset.UtcNow;flow.NewRecording();skipAutomaticFinal=false;UpdateSummaryIndicator();meetingTime.Reset();summaryPane.Reset();nextSummary=settings.Summary.IntervalMinutes*60;
     }
     // The recognition of one segment (Start or Resume): its audio goes to the files and the speaker recognition, its text to the window.
@@ -62,7 +62,7 @@ internal sealed partial class MainWindow
     // Stop: the files are completed, the rest of the screen text and additional information is read, the last summary is written.
     async Task SaveRecording(Engine? active,SessionFiles archive,DateTimeOffset endUtc){
         Stage("Saving transcript and finishing MP3 …","Finishing files …");await archive.End();flow.FilesSaved();StartScreenVideo(screens?.Shots,archive,endUtc);
-        if(ocr is {} reading){Stage("Reading the remaining screen text …","Reading the remaining screen text …");await Task.Run(()=>reading.Complete(TimeSpan.FromSeconds(90)));}
+        if(ocr is {} reading){Stage("Reading the remaining screen text …","Reading the remaining screen text …");await Task.Run(()=>reading.Complete(TimeSpan.FromSeconds(90)));await Dispatcher.InvokeAsync(()=>{},DispatcherPriority.ContextIdle);if(screenNotes.Count>0)archive.TranscriptLater(ArchiveText());}
         if(addInfo.HasContent)Stage("Reading the additional information …","Reading the additional information …");await FinishAddInfo(archive);
         await FinalSummary();
         SetStatus(archive.LastError??(settings.Summary.Enabled&&!skipAutomaticFinal&&meeting?.Finished!=true&&SummarySnapshot().Count>0?"Recording saved · Meeting Summary incomplete; open Summary to retry":null)??(active?.Failed==true?"Session ended · Some unfinished text could not be finalized.":archive.Folder.Length==0?"Session ended · Nothing saved":"Session ended · Files in the transcript folder"));

@@ -1,0 +1,22 @@
+{
+  "tag": "b5907",
+  "commit": "5eaee0cc9024eb9e9a99469199920c8b7f5cb9ec",
+  "sourceArchiveSha256": "f4817f720525bf5c78028a25b45a49f42d324333a8638370bbbc6dcaf4683127",
+  "compiler": "llvm-mingw-20261020-ucrt-x86_64 (Clang 23.1.4)",
+  "compilerArchiveSha256": "fd5462b7f5d93b2ff981fcd3f9c7e427e47f3203c64ea91c27bcc444eebd74cd",
+  "vulkanSdk": "1.4.363.0",
+  "vulkanSdkArchiveSha256": "94a82d378f7a5e3e54c9db7d2fb7016af136e14ac0a18dbf0f2f67a36352d141",
+  "localSourceChange": "none",
+  "buildScript": "Source/scripts/build-whisper-vulkan.ps1",
+  "outputs": {
+    "ggml-base.dll": "681097806f4c3e80fd483eb63400c339b626ae7bb693182596c6e45965ef8794",
+    "ggml-cpu.dll": "a2f490fb1b98f7453466a03a5b5022a4364e4e3e2842dbd43dd33e374d7822c2",
+    "ggml-vulkan.dll": "f7851966734608f52c84f3cc17e73b7a115f24123b18df4e97774fdb1c4eb667",
+    "ggml.dll": "17d4d964335ee309d67bf9af3559bc269bec40b84df3268ad69517c2c7cd6891",
+    "libc++.dll": "c3f26685c18e1b6da5e6be86bd934e51472404e7dea850788d73fec4e922fded",
+    "libunwind.dll": "f170c420d203cfb6640b3f90ca46373fd886670adad08ce5f2fdde054db27976",
+    "libwhisper.dll": "267020003c708c60a4c9341eb7cc97536100cdb0ba0079ce58813b2aadb028a3",
+    "whisper-cli.exe": "2ba049728c98e2f2a89a5533e4dffd7ce979d9aa33d63be3a1286a7e778b323e",
+    "whisper-server.exe": "f8a6d1695f61ec5ebf9175a277665da8784ebdad74de32e9e2e87cb179f37794"
+  }
+}

@@ -13,6 +13,9 @@ namespace TkaScribe;
 internal static class ModelCards
 {
     internal sealed record Info(string Id,string Kind,string Name,string Purpose,int Quality,int Speed,string Size,bool Recommended,bool Bundled,string Details);
+    // 0.15.1.2 (user request 2026-12-13): models that serve several purposes say so in every model list. The chosen transcription model
+    // also dictates and transcribes files; the chosen summary model also writes dictation prompts and corrections and answers in Scribe Helper.
+    internal static string? UsedFor(string kind)=>kind==ModelStore.Recognition?"Transcription · dictation · files":kind==ModelStore.Summary?"Summary · dictation prompts · Scribe Helper":null;
     internal static string RoleName(string kind)=>kind==ModelStore.Recognition?"Transcription":kind==ModelStore.Summary?"Summary":"Translation";
     internal static Info Of(string id){
         var package=ModelStore.Get(id);
@@ -127,12 +130,15 @@ internal static class ModelCards
     {
         internal readonly Grid Root=new(){Margin=new Thickness(0,0,34,0)};
         internal readonly WrapPanel Badges=new(){VerticalAlignment=VerticalAlignment.Center};
+        internal readonly TextBlock Uses=new(){Name="ModelUsedFor",FontSize=12,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(2,0,0,0)};
         internal readonly TextBlock State=new(){FontSize=12,FontWeight=FontWeights.SemiBold,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,3,0,0),Visibility=Visibility.Collapsed};
         internal readonly Info Model;
         internal Card(Info info,bool trashSpace=true){
             Model=info;if(!trashSpace)Root.Margin=new Thickness(0);
             var text=new StackPanel();Root.Children.Add(text);
-            var title=new WrapPanel();var name=new TextBlock{Text=info.Name,FontSize=14,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,6,0),VerticalAlignment=VerticalAlignment.Center};title.Children.Add(name);title.Children.Add(Badges);text.Children.Add(title);
+            var title=new WrapPanel();var name=new TextBlock{Text=info.Name,FontSize=14,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,6,0),VerticalAlignment=VerticalAlignment.Center};title.Children.Add(name);title.Children.Add(Badges);
+            if(UsedFor(info.Kind) is {} uses){Uses.Text=uses;AppTheme.Bind(Uses,TextBlock.ForegroundProperty,"Secondary");title.Children.Add(Uses);}
+            text.Children.Add(title);
             var purpose=new TextBlock{Text=info.Purpose,FontSize=12,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,2,0,3)};AppTheme.Bind(purpose,TextBlock.ForegroundProperty,"Muted");text.Children.Add(purpose);
             var meters=new WrapPanel();meters.Children.Add(Meter("Quality",info.Quality));meters.Children.Add(Meter("Speed",info.Speed));var size=new TextBlock{Text=info.Size,FontSize=12,VerticalAlignment=VerticalAlignment.Center};AppTheme.Bind(size,TextBlock.ForegroundProperty,"Muted");meters.Children.Add(size);text.Children.Add(meters);
             // 0.12.5: a note when the model is large for the memory of this PC (an estimate, see MemoryCheck).

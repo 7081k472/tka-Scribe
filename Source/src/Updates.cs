@@ -78,6 +78,51 @@ internal static class Updates
 
     internal static string StagingRoot=>Path.Combine(Path.GetTempPath(),"tka-Scribe-update");
 
+    // Code signature (tka Build & Release Spec 1.3, 5.8): a signed program (GitHub build, signed by SignPath) installs only updates whose
+    // Setup, or whose launcher and own program files, carry a valid Authenticode signature of the same publisher. An unsigned program
+    // (a local build, or a version from before signing) keeps the checksum check alone, so the move to signed releases needs no extra step.
+    internal static Func<string?> RequiredPublisher=()=>Signer(Environment.ProcessPath??"");
+    internal static readonly string[] SignedFiles=["tka-Scribe.exe","Program/tka-Scribe.exe","Program/tka-Scribe.dll"];
+
+    // The publisher (common name) of a file's valid Authenticode signature, or null when the file is unsigned or the signature is not valid.
+    internal static string? Signer(string file){
+        if(!File.Exists(file)||!WinTrust.Valid(file))return null;
+        try{
+#pragma warning disable SYSLIB0057
+            using var certificate=new System.Security.Cryptography.X509Certificates.X509Certificate2(System.Security.Cryptography.X509Certificates.X509Certificate.CreateFromSignedFile(file));
+#pragma warning restore SYSLIB0057
+            return certificate.GetNameInfo(System.Security.Cryptography.X509Certificates.X509NameType.SimpleName,false);
+        }catch(System.Security.Cryptography.CryptographicException){return null;}
+    }
+
+    static void CheckSignatures(string folderOrFile,bool setup){
+        if(RequiredPublisher() is not {Length:>0} publisher)return;
+        foreach(string file in setup?[folderOrFile]:SignedFiles.Select(f=>Path.Combine(folderOrFile,f)))
+            if(Signer(file)!=publisher)throw new InvalidDataException($"{Path.GetFileName(file)} in the update is not signed by {publisher}; the update was not installed.");
+    }
+
+    static class WinTrust{
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        struct FileInfo{public uint Size;public IntPtr Path;public IntPtr Handle;public IntPtr Subject;}
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        struct Data{public uint Size;public IntPtr PolicyCallback;public IntPtr SipClient;public uint UiChoice;public uint Revocation;public uint UnionChoice;public IntPtr File;public uint StateAction;public IntPtr State;public IntPtr UrlReference;public uint ProviderFlags;public uint UiContext;public IntPtr SignatureSettings;}
+        [System.Runtime.InteropServices.DllImport("wintrust.dll",ExactSpelling=true)]
+        static extern int WinVerifyTrust(IntPtr window,ref Guid action,ref Data data);
+        static Guid GenericVerifyV2=new("00AAC56B-CD44-11d0-8CC2-00C04FC295EE");
+        // Offline check (no revocation lookup): embedded signature, trusted chain, unchanged file; an expired certificate counts when timestamped.
+        internal static bool Valid(string file){
+            IntPtr path=System.Runtime.InteropServices.Marshal.StringToHGlobalUni(file);
+            IntPtr info=System.Runtime.InteropServices.Marshal.AllocHGlobal(System.Runtime.InteropServices.Marshal.SizeOf<FileInfo>());
+            try{
+                System.Runtime.InteropServices.Marshal.StructureToPtr(new FileInfo{Size=(uint)System.Runtime.InteropServices.Marshal.SizeOf<FileInfo>(),Path=path},info,false);
+                var data=new Data{Size=(uint)System.Runtime.InteropServices.Marshal.SizeOf<Data>(),UiChoice=2,Revocation=0,UnionChoice=1,File=info,StateAction=1,ProviderFlags=0x10};
+                int result=WinVerifyTrust(new IntPtr(-1),ref GenericVerifyV2,ref data);
+                data.StateAction=2;WinVerifyTrust(new IntPtr(-1),ref GenericVerifyV2,ref data);
+                return result==0;
+            }finally{System.Runtime.InteropServices.Marshal.FreeHGlobal(info);System.Runtime.InteropServices.Marshal.FreeHGlobal(path);}
+        }
+    }
+
     // Downloads and checks the update; returns the extracted Portable folder (Program folder and launcher), or for an installed copy the
     // checked Setup file.
     internal static async Task<string> Prepare(UpdateInfo info,Action<long,long>? progress,CancellationToken token){
@@ -86,7 +131,7 @@ internal static class Updates
             if(info.SetupUrl==null||info.SetupName==null||info.SetupSha256 is not {Length:64})throw new InvalidDataException("The release has no installer with a published SHA-256 checksum, so it is not installed.");
             string setupFolder=Path.Combine(StagingRoot,info.Version);if(Directory.Exists(setupFolder))Directory.Delete(setupFolder,true);Directory.CreateDirectory(setupFolder);
             string setup=Path.Combine(setupFolder,info.SetupName);
-            try{await Download(http,info.SetupUrl,setup,info.SetupSha256,0,progress,token);return setup;}
+            try{await Download(http,info.SetupUrl,setup,info.SetupSha256,0,progress,token);CheckSignatures(setup,true);return setup;}
             catch{try{Directory.Delete(setupFolder,true);}catch(IOException){}catch(UnauthorizedAccessException){}throw;}
         }
         string? expected=info.Sha256;
@@ -99,6 +144,7 @@ internal static class Updates
             ZipFile.ExtractToDirectory(zip,folder); // refuses entries that would land outside the folder
             string portable=Path.Combine(folder,"Portable");
             Check(portable,info.Version);
+            CheckSignatures(portable,false);
             return portable;
         }catch{try{Directory.Delete(folder,true);}catch(IOException){}catch(UnauthorizedAccessException){}throw;}
         finally{try{File.Delete(zip);}catch(IOException){}catch(UnauthorizedAccessException){}}

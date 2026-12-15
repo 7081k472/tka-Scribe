@@ -60,7 +60,7 @@ internal static class ManualDiagrams
         [new("mic","asr"),new("pc","asr"),new("asr","tx"),new("tx","sum"),new("tx","tr"),new("tx","files")],
         920,236,"Everything runs on this computer. The internet is only used to download models; audio, text and images never leave it.");
     static (Node[],Edge[],double,double,string) Dictation()=>(
-        [new("key",0,70,150,"Shortcut","Ctrl+Alt+Space (hold or press)"),
+        [new("key",0,70,150,"Shortcut","Ctrl+Space (hold or press)"),
          new("speak",200,70,160,"Speak","the pill shows level and text"),
          new("asr",410,70,160,"Recognition","the same local model",true),
          new("paste",630,0,150,"⏎ Paste","as spoken, optionally corrected"),new("menu",630,140,150,"✎ Choose a prompt","or the prompt shortcut"),

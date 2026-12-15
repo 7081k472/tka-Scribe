@@ -21,8 +21,13 @@ internal sealed class DictationOptions
     // Toggle = every press starts or stops; Hold = records only while held.
     public static readonly string[] Modes=["Automatic","Toggle","Hold"];
     public bool Enabled {get;set;}=true;
-    public string PasteShortcut {get;set;}="Ctrl+Alt+Space";
-    public string PromptShortcut {get;set;}="Ctrl+Alt+Shift+Space";
+    // 0.15.1.2 (user request 2026-12-13): Ctrl+Space dictates, Ctrl+Alt+Space dictates with a prompt (until 0.15.1.1 Ctrl+Alt+Space and
+    // Ctrl+Alt+Shift+Space). Settings that still hold the former pair unchanged move to the new one once (ShortcutDefaults).
+    internal const string DefaultPaste="Ctrl+Space",DefaultPrompt="Ctrl+Alt+Space",FormerPaste="Ctrl+Alt+Space",FormerPrompt="Ctrl+Alt+Shift+Space";
+    public string PasteShortcut {get;set;}=DefaultPaste;
+    public string PromptShortcut {get;set;}=DefaultPrompt;
+    // 2 = the shortcuts of 0.15.1.2 apply; null in settings written before (read only to move the former default pair once)
+    public int? ShortcutDefaults {get;set;}
     public string Mode {get;set;}="Automatic";
     // The three sounds, each on its own (default: all on): start of the recording, its end, and the ticks of the countdown before a prompt result is pasted.
     public bool StartSound {get;set;}=true;
@@ -80,8 +85,11 @@ internal sealed class DictationOptions
     static DictationPrompt Modernize(DictationPrompt p){int i=Array.FindIndex(FormerDefaults,d=>d.Name==p.Name.Trim()&&d.Text==p.Text.Trim());return i<0?p:DefaultPrompts()[i];}
     public void Normalize(){
         if(!Modes.Contains(Mode))Mode="Automatic";
-        if(Shortcut.Parse(PasteShortcut)==null)PasteShortcut="Ctrl+Alt+Space";
-        if(Shortcut.Parse(PromptShortcut)==null)PromptShortcut="Ctrl+Alt+Shift+Space";
+        if(ShortcutDefaults==null&&Shortcut.Parse(PasteShortcut)?.ToString()==FormerPaste&&Shortcut.Parse(PromptShortcut)?.ToString()==FormerPrompt){PasteShortcut=DefaultPaste;PromptShortcut=DefaultPrompt;}
+        ShortcutDefaults=2;
+        if(Shortcut.Parse(PasteShortcut)==null)PasteShortcut=DefaultPaste;
+        if(Shortcut.Parse(PromptShortcut)==null)PromptShortcut=DefaultPrompt;
+        if(Shortcut.Parse(PasteShortcut)?.ToString()==Shortcut.Parse(PromptShortcut)?.ToString()){PasteShortcut=DefaultPaste;PromptShortcut=DefaultPrompt;}
         WritingStyle??="";if(WritingStyle.Length==0&&!string.IsNullOrWhiteSpace(StyleExamples))WritingStyle=StyleExamples.Trim();StyleExamples=null;if(WritingStyle.Length>4000)WritingStyle=WritingStyle[..4000];
         if(!Countdowns.Contains(CountdownSeconds))CountdownSeconds=3;
         if(Sounds==false){StartSound=false;StopSound=false;CountdownTicks=false;}Sounds=null;

@@ -1,0 +1,140 @@
+# GitHub build of a published tka-Scribe version (tka Build & Release Spec 5.8).
+# Source of this file: Source/ci/release.yml; scripts/publish-github.ps1 copies it to .github/workflows/release.yml.
+#
+# A pushed tag v<major>.<minor>.<patch>.<revision> builds the two downloads from exactly that tag, has SignPath sign the program files
+# and then the installer, and leaves a DRAFT release with the two files. The publish script on the build PC downloads, checks and
+# publishes the draft. Without SignPath settings (repository variable SIGNPATH_PROJECT_SLUG empty) or when started by hand, it is a
+# trial: nothing is signed and the files are kept only as workflow artifacts for 7 days.
+#
+# Settings: environment "release" (deployment rule: tags v*) with the secret SIGNPATH_API_TOKEN;
+#           repository variables SIGNPATH_ORGANIZATION_ID and SIGNPATH_PROJECT_SLUG.
+# Actions are referenced by commit; the comment names the version.
+name: Release build
+
+on:
+  push:
+    tags: ['v*.*.*.*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to build as a trial (unsigned, no release)'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 240
+    # signing only from a tag; a trial started by hand runs in the environment "trial" (no secrets, no rules)
+    environment: ${{ github.event_name == 'push' && 'release' || 'trial' }}
+    permissions:
+      contents: write   # the draft release
+      actions: read     # SignPath fetches the artifacts
+    env:
+      TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+      SIGNING: ${{ github.event_name == 'push' && vars.SIGNPATH_PROJECT_SLUG != '' }}
+      WHISPER_COMMIT: 5eaee0cc9024eb9e9a99469199920c8b7f5cb9ec
+    steps:
+      - name: Check out the tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+
+      - name: Check out whisper.cpp (pinned commit, Source/ci/ci-lock.json)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ggml-org/whisper.cpp
+          ref: ${{ env.WHISPER_COMMIT }}
+          path: Source/vendor/whisper/ggml-org-whisper.cpp-5eaee0c
+          persist-credentials: false
+
+      - name: Build and test
+        shell: pwsh
+        run: ./Source/ci/build-ci.ps1 -Tag $env:TAG
+
+      - name: Upload program files for signing
+        id: program
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: program-unsigned
+          path: Source/.ci/to-sign/program
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Sign program files (SignPath)
+        if: env.SIGNING == 'true'
+        uses: signpath/github-action-submit-signing-request@c92b958760219087e01f8d67a1669ed57afe2627 # v2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: program
+          github-artifact-id: ${{ steps.program.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 14400
+          output-artifact-directory: Source/.ci/signed/program
+
+      - name: Build the installer from the signed program files
+        shell: pwsh
+        run: |
+          if ($env:SIGNING -eq 'true') { ./Source/ci/package-ci.ps1 -Step installer -Signed Source/.ci/signed/program }
+          else { ./Source/ci/package-ci.ps1 -Step installer -Unsigned }
+
+      - name: Upload the installer for signing
+        id: installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installer-unsigned
+          path: Source/.ci/to-sign/installer
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Sign the installer (SignPath)
+        if: env.SIGNING == 'true'
+        uses: signpath/github-action-submit-signing-request@c92b958760219087e01f8d67a1669ed57afe2627 # v2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: installer
+          github-artifact-id: ${{ steps.installer.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 14400
+          output-artifact-directory: Source/.ci/signed/installer
+
+      - name: Pack the Portable ZIP and check both files
+        shell: pwsh
+        run: |
+          if ($env:SIGNING -eq 'true') { ./Source/ci/package-ci.ps1 -Step finish -Signed Source/.ci/signed/installer }
+          else { ./Source/ci/package-ci.ps1 -Step finish -Unsigned }
+
+      - name: Draft release with the two signed files
+        if: env.SIGNING == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          $files = Get-ChildItem Source/.ci/release -File | ForEach-Object FullName
+          $existing = gh release view $env:TAG --json isDraft 2>$null | ConvertFrom-Json
+          if ($existing -and -not $existing.isDraft) { throw "Release $env:TAG is already published; it is not changed." }
+          if ($existing) { gh release upload $env:TAG @files --clobber }
+          else { gh release create $env:TAG @files --draft --verify-tag --title "tka-Scribe $env:TAG" --notes "Draft of the GitHub build; scripts/publish-github.ps1 checks and publishes it." }
+          if ($LASTEXITCODE) { throw 'gh release failed' }
+
+      - name: Keep the trial files
+        if: env.SIGNING != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trial-release-unsigned
+          path: Source/.ci/release
+          retention-days: 7

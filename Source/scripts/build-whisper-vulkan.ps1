@@ -1,11 +1,13 @@
-param([int]$Jobs=4)
+# -Cmake and -VulkanSdk: the GitHub build (ci/build-ci.ps1) uses the runner's CMake and the pinned Vulkan SDK installed there.
+param([int]$Jobs=4,[string]$Cmake='',[string]$VulkanSdk='')
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path "$PSScriptRoot/..").Path
 $compiler=Join-Path $root '.tools/llvm-mingw-20261020-ucrt-x86_64'
-$cmake=Join-Path $root '.tools/cmake-4.4.4-windows-x86_64/bin/cmake.exe'
+$cmake=if($Cmake){$Cmake}else{Join-Path $root '.tools/cmake-4.4.4-windows-x86_64/bin/cmake.exe'}
+if(!$VulkanSdk){$VulkanSdk="$root/.tools/vulkan"}
 $previousPath=$env:PATH;$previousSdk=$env:VULKAN_SDK
 try{
- $env:PATH="$compiler/bin;"+$env:PATH;$env:VULKAN_SDK="$root/.tools/vulkan"
+ $env:PATH="$compiler/bin;"+$env:PATH;$env:VULKAN_SDK=$VulkanSdk
  & $cmake -S "$root/vendor/whisper/ggml-org-whisper.cpp-5eaee0c" -B "$root/native/whisper-vulkan-build" -G 'MinGW Makefiles' '-DCMAKE_C_COMPILER=x86_64-w64-mingw32-clang.exe' '-DCMAKE_CXX_COMPILER=x86_64-w64-mingw32-clang++.exe' -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_VULKAN=ON -DWHISPER_BUILD_TESTS=OFF -DWHISPER_SDL2=OFF -DGGML_OPENMP=OFF -DBUILD_SHARED_LIBS=ON -DWHISPER_BUILD_SERVER=ON '-DCMAKE_POLICY_VERSION_MINIMUM=3.5'
  if($LASTEXITCODE -ne 0){throw 'Whisper Vulkan configuration failed'}
  & $cmake --build "$root/native/whisper-vulkan-build" --target whisper-server whisper-cli -j $Jobs

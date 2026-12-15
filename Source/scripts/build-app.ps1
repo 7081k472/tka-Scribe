@@ -1,4 +1,6 @@
-param([string]$Destination,[string]$Dotnet="$PSScriptRoot/../.tools/dotnet/dotnet.exe",[switch]$SkipTests)
+# -WithoutLargeWeights (GitHub build, tka Build & Release Spec 5.8): the *.gguf weights are not bundled; the two GitHub downloads never
+# contain them (the app offers them on the first start). The small bundled models (Silero VAD, speaker voice prints) stay.
+param([string]$Destination,[string]$Dotnet="$PSScriptRoot/../.tools/dotnet/dotnet.exe",[switch]$SkipTests,[switch]$WithoutLargeWeights)
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path "$PSScriptRoot/..").Path
 $workspace=if((Split-Path $root -Leaf) -eq 'Source'){Split-Path $root -Parent}else{$root}
@@ -68,6 +70,7 @@ foreach($doc in 'MODEL-COMPARISON.md','manifest.json','parakeet.manifest.json','
 Copy-Item "$root/models/MODEL-CARD-verified.md" "$destination/models/MODEL-CARD.md" -Force
 foreach($manifest in 'parakeet-ultra','summary-fast','translategemma-4b','whisper-vad','speaker'){
  $model=Get-Content "$root/models/$manifest.manifest.json" -Raw|ConvertFrom-Json;$target=Join-Path "$destination/models" $model.file
+ if($WithoutLargeWeights -and $model.file -like '*.gguf'){continue}
  if(!(Test-Path -LiteralPath $target)){
   $existing=@("$workspace/Portable/models/$($model.file)","$root/models/$($model.file)")|Where-Object {Test-Path -LiteralPath $_}|Select-Object -First 1
   if(!$existing){throw "Bundled model weights are missing: $($model.file). Run scripts/download-model.ps1 -Download -Model $manifest."}

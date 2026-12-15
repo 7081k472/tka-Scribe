@@ -17,7 +17,7 @@ internal sealed partial class MainWindow
     internal int AddInfoMarkCount=>addInfoMarks.Count;
     // Called on every change of the additional information.
     void UpdateAddInfoMarks(bool meeting){
-        var items=addInfo.Items;
+        var items=addInfo.Items.Concat(screenNotes).ToList();
         foreach(var gone in addInfoMarks.Keys.Where(k=>!items.Contains(k)).ToList()){RemoveMark(addInfoMarks[gone]);addInfoMarks.Remove(gone);}
         if(meeting)foreach(var item in items.Where(i=>!addInfoMarks.ContainsKey(i)&&i.State is not ("waiting" or "reading")))ShowAddInfoMark(item);
     }
@@ -41,11 +41,11 @@ internal sealed partial class MainWindow
     // A new recording forgets which entries had a box (the boxes stay with the earlier transcript); Clear all removes them.
     void ForgetAddInfoMarks(bool remove){if(remove)foreach(var row in addInfoMarks.Values)RemoveMark(row);addInfoMarks.Clear();}
     TableRow AddInfoMark(AddInfoItem item,bool open=false){
-        string label=item.IsImage?"Screenshot "+item.Number:"Text "+item.Number,text=AdditionalInfo.TextOf(item);
+        string label=item.IsScreen?"Screen "+item.Screen:item.IsImage?"Screenshot "+item.Number:"Text "+item.Number,text=AdditionalInfo.TextOf(item),kind=item.IsScreen?"Screen text":"Additional information";
         var box=new Border{Name="AddInfoMark",CornerRadius=new CornerRadius(6),Padding=new Thickness(10,6,10,6),Margin=new Thickness(0,2,0,10),HorizontalAlignment=HorizontalAlignment.Left,MaxWidth=760};AppTheme.Bind(box,Border.BackgroundProperty,"Control");
-        System.Windows.Automation.AutomationProperties.SetName(box,"Additional information · "+label);
+        System.Windows.Automation.AutomationProperties.SetName(box,kind+" · "+label);
         var head=new TextBlock{FontFamily=AppTheme.UiFont,FontSize=12,Margin=new Thickness(0,0,0,3)};AppTheme.Bind(head,TextBlock.ForegroundProperty,"Muted");Typography.SetNumeralAlignment(head,FontNumeralAlignment.Tabular);
-        head.Inlines.Add(new Run($"≈ {item.Added.ToLocalTime():HH:mm:ss}  ·  Additional information  ·  "));head.Inlines.Add(new Run(label){FontWeight=FontWeights.SemiBold});
+        head.Inlines.Add(new Run($"≈ {item.Added.ToLocalTime():HH:mm:ss}  ·  "));head.Inlines.Add(new Run(kind));head.Inlines.Add(new Run("  ·  "));head.Inlines.Add(new Run(label){FontWeight=FontWeights.SemiBold});
         // Smaller than the spoken text (about 80 %), following A−/A+.
         double size=Math.Max(10,Math.Round(settings.FontSize*.8)),line=Math.Round(size*1.36);
         var body=new TextBlock{Name="AddInfoMarkText",Text=text,FontSize=size,LineHeight=line,TextWrapping=TextWrapping.Wrap};AppTheme.Bind(body,TextBlock.ForegroundProperty,"Ink");
@@ -60,10 +60,12 @@ internal sealed partial class MainWindow
         }
         more.Click+=(_,_)=>Show(body.MaxHeight<double.PositiveInfinity);
         var stack=new StackPanel();stack.Children.Add(head);var column=new StackPanel();column.Children.Add(body);column.Children.Add(more);
-        if(item.IsImage&&item.Png!=null){
+        // screen text: the screen image it was read from (it may have been removed after the video; then no picture)
+        byte[]? picture=item.Png;if(picture==null&&item.ScreenImage is {Length:>0} file)try{if(File.Exists(file))picture=File.ReadAllBytes(file);}catch(Exception fault){Faults.Note("screen image preview",fault);}
+        if(picture!=null){
             var grid=new Grid();grid.ColumnDefinitions.Add(new(){Width=GridLength.Auto});grid.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
             thumb=new Border{Name="AddInfoMarkImage",CornerRadius=new CornerRadius(3),BorderThickness=new Thickness(1),Margin=new Thickness(0,1,10,0),ClipToBounds=true,VerticalAlignment=VerticalAlignment.Top};AppTheme.Bind(thumb,Border.BorderBrushProperty,"Line");
-            try{var image=new BitmapImage();image.BeginInit();image.CacheOption=BitmapCacheOption.OnLoad;image.DecodePixelWidth=480;image.StreamSource=new MemoryStream(item.Png);image.EndInit();image.Freeze();thumb.Background=new ImageBrush(image){Stretch=Stretch.UniformToFill,AlignmentY=AlignmentY.Top};}catch(Exception fault){Faults.Note("image preview",fault);}
+            try{var image=new BitmapImage();image.BeginInit();image.CacheOption=BitmapCacheOption.OnLoad;image.DecodePixelWidth=480;image.StreamSource=new MemoryStream(picture);image.EndInit();image.Freeze();thumb.Background=new ImageBrush(image){Stretch=Stretch.UniformToFill,AlignmentY=AlignmentY.Top};}catch(Exception fault){Faults.Note("image preview",fault);}
             grid.Children.Add(thumb);Grid.SetColumn(column,1);grid.Children.Add(column);stack.Children.Add(grid);
         }else stack.Children.Add(column);
         box.Child=stack;Show(open);
@@ -94,8 +96,13 @@ internal sealed partial class MainWindow
             string copied=Text();int noteAt=copied.IndexOf("TEXT "+note.Number),shotAt=copied.IndexOf($"SCREENSHOT {shot.Number} (OCR)");
             check(copied.IndexOf("Before the note.")<noteAt&&copied.IndexOf("Late words.")<noteAt&&noteAt<shotAt&&shotAt<copied.IndexOf("After the note.")&&copied.Contains(AdditionalInfo.Separator),"A copied transcript has the entries at their time, between lines");
             savedSessions.Add(sid);try{var saved=ArchiveText();check(new[]{note,shot}.All(i=>saved.Any(e=>e.Added&&e.Start==i.Added)),"The saved transcript has the entries too");}finally{savedSessions.Remove(sid);}
+            // 0.15.1.4: screen text gets a box and a block at its time, each block says it was not spoken and where it comes from
+            AddScreenText(new ScreenText(currentStart.AddSeconds(50),2,"Quarterly plan\nRelease in March"));AddScreenText(new ScreenText(currentStart.AddSeconds(51),2,"10:41"));await Settle();
+            var screen=screenNotes.Single();copied=Text();int screenAt=copied.IndexOf($"{AdditionalInfo.ScreenTitle} · SCREEN 2 (OCR)");
+            check(addInfoMarks.ContainsKey(screen)&&shotAt<screenAt&&screenAt<copied.IndexOf("After the note.")&&copied.Contains("Not spoken: text read automatically from screen 2")&&copied.Contains("Not spoken: text that was added as additional material")&&copied.Contains("Not spoken: text recognized in a screenshot")&&!copied.Contains("10:41\n"),"Screen text is in the transcript at its time; every added block says it was not spoken and where it comes from; very short screen text is left out");
+            check(!addInfo.Items.Contains(screen)&&addInfoPane!=null,"Screen text does not appear in the Additional information card");
             addInfo.Remove(note);await Settle();UpdateAddInfoMarks(true);check(!addInfoMarks.ContainsKey(note)&&row.Parent==null,"✕ on the entry removes its box");
-        }finally{addInfoMeetingForTest=false;ForgetAddInfoMarks(true);addInfo.Clear();await Settle();}
+        }finally{addInfoMeetingForTest=false;ForgetAddInfoMarks(true);screenNotes.Clear();addInfo.Clear();await Settle();}
     }
     static byte[] AdditionalInfoTestPng(){var bitmap=BitmapSource.Create(4,4,96,96,PixelFormats.Bgr32,null,new byte[64],16);var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bitmap));using var memory=new MemoryStream();encoder.Save(memory);return memory.ToArray();}
     // Design preview (--addinfo m…): a box with sample text between the second and the last paragraph.

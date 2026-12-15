@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType><TargetFramework>net10.0-windows</TargetFramework>
-    <Version>0.15.1.1</Version><AssemblyVersion>0.15.1.1</AssemblyVersion><FileVersion>0.15.1.1</FileVersion>
+    <Version>0.15.2.0</Version><AssemblyVersion>0.15.2.0</AssemblyVersion><FileVersion>0.15.2.0</FileVersion>
     <UseWPF>true</UseWPF><UseWindowsForms>true</UseWindowsForms><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks><PlatformTarget>x64</PlatformTarget>
     <!-- 0.15.1.0: the published program names no folder of the build PC (debug-file path and source paths become /_/) -->

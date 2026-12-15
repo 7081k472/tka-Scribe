@@ -12,9 +12,16 @@ internal sealed partial class MainWindow
     internal readonly AdditionalInfo addInfo=new();
     internal AdditionalInfoPane addInfoPane=null!;internal bool AddInfoOpen=>settings.AddInfoOpen;
     SessionFiles? addInfoArchive;readonly List<AddInfoItem> addInfoEarlier=new();
+    // 0.15.1.4: the screen text of the current recording, as transcript entries (not in the card, not as additional summary evidence).
+    readonly List<AddInfoItem> screenNotes=new();
     bool addInfoMeetingForTest;bool InfoBelongsToMeeting=>files!=null||addInfoMeetingForTest;
     // Entries that are part of the transcript in the window: those of earlier recordings still shown, and the current ones.
-    IEnumerable<AddInfoItem> TranscriptInfo(bool onlyCurrent)=>(onlyCurrent?[]:addInfoEarlier).Concat(InfoBelongsToMeeting?addInfo.Items:[]);
+    IEnumerable<AddInfoItem> TranscriptInfo(bool onlyCurrent)=>(onlyCurrent?[]:addInfoEarlier).Concat(InfoBelongsToMeeting?addInfo.Items.Concat(screenNotes):[]);
+    // New screen text (from the OCR thread): an entry in the transcript at the time of its screen image; the saved transcript follows.
+    internal void AddScreenText(ScreenText text){
+        if(text.Text.Trim().Length<AdditionalInfo.ScreenMinimum)return;
+        Dispatcher.BeginInvoke(new Action(()=>{screenNotes.Add(AdditionalInfo.FromScreen(text));UpdateAddInfoMarks(InfoBelongsToMeeting);if(files is {} archive)archive.TranscriptLater(ArchiveText());}));
+    }
     void SetUpAdditionalInfo(){
         // 0.14.0.1 (user request 2026-12-09, design variant B): an own card in a second row of the transcript frame, full width, below
         // the transcript card; it takes a fixed height from the transcript (it does not grow with the window) instead of covering it. The summary column still ends with the frame.
@@ -53,10 +60,11 @@ internal sealed partial class MainWindow
     }
     // At Start of a new recording: entries that belong to a saved recording are cleared; entries added before Start go to the new one.
     void AddInfoForNewRecording(){
-        if(addInfoArchive!=null){addInfoArchive=null;addInfoEarlier.AddRange(addInfo.Items);ForgetAddInfoMarks(false);addInfo.Clear();}
+        if(addInfoArchive!=null){addInfoArchive=null;addInfoEarlier.AddRange(addInfo.Items);addInfoEarlier.AddRange(screenNotes);screenNotes.Clear();ForgetAddInfoMarks(false);addInfo.Clear();}
+        else if(screenNotes.Count>0){addInfoEarlier.AddRange(screenNotes);foreach(var note in screenNotes)addInfoMarks.Remove(note);screenNotes.Clear();}
         Dispatcher.BeginInvoke(new Action(AddInfoChanged));
     }
-    void ClearAddInfo(){addInfoArchive=null;addInfoEarlier.Clear();ForgetAddInfoMarks(true);addInfo.Clear();}
+    void ClearAddInfo(){addInfoArchive=null;addInfoEarlier.Clear();screenNotes.Clear();ForgetAddInfoMarks(true);addInfo.Clear();}
     // The additional information as evidence for the summary (pasted text and recognized screenshot text).
     List<SummaryEvidence>? AddInfoEvidence(){
         var items=addInfo.Items.Where(i=>!i.IsImage||i.State=="done").ToList();if(items.Count==0)return null;

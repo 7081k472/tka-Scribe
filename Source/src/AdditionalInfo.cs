@@ -20,7 +20,11 @@ internal sealed class AddInfoItem
     internal string? Recognized;           // text read from the image
     internal string State="text";          // text · waiting · reading · done · empty · failed
     internal string? SavedPath;            // where the image was saved (Add. Info)
+    // 0.15.1.4 (user request 2026-12-14): text read from a recorded display (Screens with screen text) is part of the transcript too.
+    internal int Screen;                   // display number for screen text, 0 for additional information
+    internal string? ScreenImage;          // the screen image the text was read from
     internal bool IsImage=>Png!=null;
+    internal bool IsScreen=>Screen>0;
     internal string ImageName=>$"info-{Number:00}_{Added.ToLocalTime():HH-mm-ss}.png";
 }
 
@@ -28,6 +32,10 @@ internal sealed class AdditionalInfo
 {
     internal const string Folder="Add. Info";
     internal const string Title="ADDITIONAL INFORMATION";
+    internal const string ScreenTitle="SCREEN TEXT";
+    // Screen text shorter than this (a clock, a single word that changed) is not put into the transcript; it stays in the screen text file.
+    internal const int ScreenMinimum=12;
+    internal static AddInfoItem FromScreen(ScreenText text)=>new(){Screen=text.Display,Added=text.Time,Text=text.Text,ScreenImage=text.Image};
     internal const string Separator="--------------------------------------------------------------------------------";
     readonly List<AddInfoItem> items=new();readonly object gate=new();int next=1;
     internal event Action? Changed;
@@ -82,10 +90,15 @@ internal sealed class AdditionalInfo
     }
     // The text of an entry as shown and saved: pasted text, recognized text, or what became of the recognition.
     internal static string TextOf(AddInfoItem item)=>!item.IsImage?item.Text!:item.State switch{"done"=>item.Recognized!,"empty"=>"(no text recognized in this image)","failed"=>item.Recognized??"(text recognition failed)",_=>"(text is being recognized)"};
+    // 0.15.1.4 (user request 2026-12-14): every block says that it was not spoken and where it comes from, so a later reading of the
+    // transcript (by a person or a language model) does not take it for speech.
+    internal static string Note(AddInfoItem item)=>item.IsScreen?$"(Not spoken: text read automatically from screen {item.Screen} of the screen recording at this time; only the lines that were new on that screen.)"
+        :item.IsImage?"(Not spoken: text recognized in a screenshot that was added as additional material at this time.)"
+        :"(Not spoken: text that was added as additional material at this time.)";
     // The block of an entry in the saved transcript and in copies, between two lines.
     internal static string Entry(AddInfoItem item){
-        string nl=Environment.NewLine,kind=item.IsImage?$"SCREENSHOT {item.Number} (OCR) · {Folder}\\{item.ImageName}":$"TEXT {item.Number}";
-        return Separator+nl+$"[{item.Added.ToLocalTime():HH:mm:ss}] {Title} · {kind}"+nl+TextOf(item).Replace("\r\n","\n").Replace("\n",nl)+nl+Separator;
+        string nl=Environment.NewLine,kind=item.IsScreen?$"SCREEN {item.Screen} (OCR)"+(item.ScreenImage is {Length:>0} image?" · "+Path.GetFileName(image):""):item.IsImage?$"SCREENSHOT {item.Number} (OCR) · {Folder}\\{item.ImageName}":$"TEXT {item.Number}";
+        return Separator+nl+$"[{item.Added.ToLocalTime():HH:mm:ss}] {(item.IsScreen?ScreenTitle:Title)} · {kind}"+nl+Note(item)+nl+TextOf(item).Replace("\r\n","\n").Replace("\n",nl)+nl+Separator;
     }
 }
 

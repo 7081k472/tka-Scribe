@@ -31,7 +31,7 @@ A scribe is a person who writes for others: in earlier times scribes copied text
 | **Meeting Summary** | A local language model writes a running summary at the interval you choose, taking the earlier course of the meeting into account, in the meeting's language or a fixed one, following your own instructions (“bullet points only”, “open questions only”). |
 | **Translation** | A second column shows every finished block translated into a language you choose (English, German and ten more), offline with TranslateGemma. |
 | **Speakers** | Paragraphs are labelled Speaker 1, 2, 3 … on both channels; after Stop all voices are compared again. Name a speaker once and the voice is recognised in later meetings, only after you confirm it. |
-| **Dictation** | Press <kbd>Ctrl+Alt+Space</kbd> in any program, speak, and the text appears at the cursor, as spoken or rewritten by a prompt (“polite e-mail”, “short Teams message”, “in my style”). |
+| **Dictation** | Press <kbd>Ctrl+Space</kbd> in any program, speak, and the text appears at the cursor, as spoken or rewritten by a prompt (“polite e-mail”, “short Teams message”, “in my style”). |
 | **Files** | Transcribe recordings and videos you already have (MP3, WAV, M4A, MP4, MKV, MOV …), with speakers and an optional summary. |
 | **Screens** | Optionally records images of a shared display while you talk; text on slides is recognised and can feed the summary. Notes, numbers and screenshots can be added to the transcript at the moment they matter. |
 | **Models** | Parakeet, Nemotron, Whisper, Qwen3-ASR, Cohere Transcribe 2 and 2 Nano for speech; Qwen3.5/3.6 and Ternary Bonsai for summaries and prompts. All run locally; the app chooses between CPU and graphics card (Vulkan) by itself. |
@@ -97,7 +97,7 @@ Start, let it run, read afterwards: you do not have to take notes. For example, 
 
 <p align="center"><img src="Source/src/assets/manual/images/diagram-dictation.png" width="720" alt="A dictation"></p>
 
-Press <kbd>Ctrl+Alt+Space</kbd>, speak, press it again (or hold the keys while speaking). A small window at the bottom of the screen shows the level and the text as you speak; the result is pasted where the cursor is and the clipboard gets its former content back. With <kbd>Ctrl+Alt+Shift+Space</kbd> or ✎ you pick a prompt first, and the local summary model rewrites the text, for example as a polite e-mail or in your own writing style (greeting, tone, sentence length, emojis). Hesitation sounds such as “uh” and “hm” are removed, glossary terms are kept, and every dictation is saved in the Dictation History where you can play it, copy it again or rewrite it with another prompt.
+Press <kbd>Ctrl+Space</kbd>, speak, press it again (or hold the keys while speaking). A small window at the bottom of the screen shows the level and the text as you speak; the result is pasted where the cursor is and the clipboard gets its former content back. With <kbd>Ctrl+Alt+Space</kbd> or ✎ you pick a prompt first, and the local summary model rewrites the text, for example as a polite e-mail or in your own writing style (greeting, tone, sentence length, emojis). Hesitation sounds such as “uh” and “hm” are removed, glossary terms are kept, and every dictation is saved in the Dictation History where you can play it, copy it again or rewrite it with another prompt.
 
 ## Privacy
 
@@ -105,7 +105,7 @@ Transcription, summaries, translation, speaker recognition and text recognition 
 
 ## Updates
 
-**Check for updates** beside the version number asks GitHub for the latest release. A newer version is shown with its changes and installed with one click: the app downloads the Portable ZIP of that release, checks it against the SHA-256 checksum GitHub publishes, and replaces only the program folder. Settings, glossary, voice profiles, recordings and models stay untouched. This works the same for the installed and the portable version.
+**Check for updates** beside the version number asks GitHub for the latest release. A newer version is shown with its changes and installed with one click: the app downloads the Portable ZIP of that release, checks it against the SHA-256 checksum GitHub publishes (a code-signed version also checks that the new files are signed by the same publisher), and replaces only the program folder. Settings, glossary, voice profiles, recordings and models stay untouched. This works the same for the installed and the portable version.
 
 ## Build from source
 
@@ -125,6 +125,7 @@ cd Source
 | `Source/native` | build files and licence notices of the native speech runtimes |
 | `Source/installer` | the Inno Setup script of the installer |
 | `Source/scripts` | build, model download, icon and manual scripts |
+| `Source/ci` | the GitHub build of a release (`.github/workflows/release.yml`): pinned extra tools, build and packaging scripts, SignPath artifact configurations |
 | `Source/models` | model descriptions with pinned download addresses and checksums (no weights) |
 | `Source/design` | the colour and geometry tokens of the user interface |
 

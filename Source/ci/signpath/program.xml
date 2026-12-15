@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SignPath artifact configuration "program" (tka Build & Release Spec 5.8). Copy it into the SignPath project
+     (Artifact configurations > program); the repository copy is the reference. The artifact is the GitHub artifact
+     "program-unsigned" from .github/workflows/release.yml: the launcher and the app's own program files, nothing else. -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file path="tka-Scribe.exe">
+      <authenticode-sign/>
+    </pe-file>
+    <directory path="Program">
+      <pe-file path="tka-Scribe.exe">
+        <authenticode-sign/>
+      </pe-file>
+      <pe-file path="tka-Scribe.dll">
+        <authenticode-sign/>
+      </pe-file>
+    </directory>
+  </zip-file>
+</artifact-configuration>

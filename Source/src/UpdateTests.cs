@@ -40,7 +40,9 @@ internal static class UpdateTests
     static HttpResponseMessage Ok(byte[] data)=>new(HttpStatusCode.OK){Content=new ByteArrayContent(data)};
 
     internal static async Task Unit(){
-        var factory=Updates.ClientFactory;
+        var factory=Updates.ClientFactory;var publisher=Updates.RequiredPublisher;
+        // the fake packages below are unsigned; the signature rule has its own checks further down
+        Updates.RequiredPublisher=()=>null;
         try{
             // Cohere Transcribe 2 Nano: a model of its own on the Cohere runtime, with pinned weights and its own parameters
             Check(Models.Known("cohere-nano")&&Models.IsCohere("cohere-nano")&&Models.IsChunked("cohere-nano")&&!Models.Translates("cohere-nano")&&ModelCatalog.Get("cohere-nano").Output=="Original language","Cohere Transcribe 2 Nano is a chunked model in the original language");
@@ -116,7 +118,22 @@ internal static class UpdateTests
                 try{await Updates.Prepare(info,null,default);throw new Exception("A tampered Setup was accepted");}catch(InvalidDataException){}
                 Check(!Directory.Exists(Path.Combine(Updates.StagingRoot,"99.0.0.1")),"A Setup that does not match its checksum is refused and removed");
                 try{await Updates.Prepare(info with{SetupUrl=null},null,default);throw new Exception("A release without installer was accepted");}catch(InvalidDataException){}
-            }finally{Updates.InstalledMode=false;}
+                // spec 1.3: a signed program refuses an unsigned Setup, even with a matching checksum
+                Updates.RequiredPublisher=()=>"SignPath Foundation";
+                Updates.ClientFactory=()=>new HttpClient(new FakeGitHub(r=>r.RequestUri!.AbsolutePath.EndsWith("setup.exe")?Ok(SetupBytes):Ok(zip)),false);
+                try{await Updates.Prepare(info,null,default);throw new Exception("An unsigned Setup was accepted by a signed program");}catch(InvalidDataException){}
+                Check(!Directory.Exists(Path.Combine(Updates.StagingRoot,"99.0.0.1")),"An unsigned Setup is removed");
+            }finally{Updates.InstalledMode=false;Updates.RequiredPublisher=()=>null;}
+            // spec 1.3: code signature of the update. Signed program: only files signed by the same publisher; unsigned program: checksum only.
+            Updates.RequiredPublisher=()=>"SignPath Foundation";
+            Updates.ClientFactory=()=>new HttpClient(github,false);
+            try{await Updates.Prepare(info,null,default);throw new Exception("An unsigned update was accepted by a signed program");}catch(InvalidDataException){}
+            Check(!Directory.Exists(Path.Combine(Updates.StagingRoot,"99.0.0.1")),"An unsigned update is refused by a signed program and nothing is kept");
+            Updates.RequiredPublisher=()=>null;
+            Check(Directory.Exists(await Updates.Prepare(info,null,default)),"An unsigned program accepts the update on its checksum alone");
+            string unsigned=Path.Combine(Path.GetTempPath(),"tka-unsigned-"+Guid.NewGuid()+".dll");File.WriteAllText(unsigned,"MZ not signed");
+            try{Check(Updates.Signer(unsigned)==null,"An unsigned file has no publisher");}finally{File.Delete(unsigned);}
+            Check(Updates.Signer(typeof(object).Assembly.Location)==".NET","A validly signed file names its publisher (the .NET runtime, signed by Microsoft as \".NET\")");
             // installed data folder: factory files are added, the user's own files are kept, model descriptions follow the program
             string program=Path.Combine(Path.GetTempPath(),"tka-seed-program-"+Guid.NewGuid()),data=Path.Combine(Path.GetTempPath(),"tka-seed-data-"+Guid.NewGuid());
             try{
@@ -128,8 +145,8 @@ internal static class UpdateTests
                 Check(File.ReadAllText(Path.Combine(data,"tka-Scribe.json"))=="{mine}"&&File.Exists(Path.Combine(data,"glossary.txt"))&&File.ReadAllText(Path.Combine(data,"models","a.manifest.json"))=="{new}"&&File.ReadAllText(Path.Combine(data,"models","vad.bin"))=="vad"&&File.ReadAllText(Path.Combine(data,"models","w.gguf"))=="weights"&&Directory.Exists(Path.Combine(data,"Transcripts")),"Installed: settings and models of the user stay, factory files and model descriptions are added");
             }finally{foreach(string d in new[]{program,data})try{Directory.Delete(d,true);}catch(IOException){}}
             foreach(string v in new[]{"99.0.0.1","99.0.0.5"})try{Directory.Delete(Path.Combine(Updates.StagingRoot,v),true);}catch(IOException){}
-        }finally{Updates.ClientFactory=factory;Updates.InstalledMode=PortablePaths.Installed;}
-        Console.WriteLine("PASS: Cohere Transcribe 2 Nano option; updates: version check, GitHub release and checksum, refused downloads, Program swap keeps settings, models and diagnostics");
+        }finally{Updates.ClientFactory=factory;Updates.InstalledMode=PortablePaths.Installed;Updates.RequiredPublisher=publisher;}
+        Console.WriteLine("PASS: Cohere Transcribe 2 Nano option; updates: version check, GitHub release and checksum, code signature (signed program: same publisher only), refused downloads, Program swap keeps settings, models and diagnostics");
     }
 
     // UI: the update button beside the version, its states and the update window.

@@ -22,7 +22,8 @@ internal static class TranscriptTests
         var shot=info.AddPng([1,2,3]);shot.State="done";shot.Recognized="Kaiyuan Zhang\nProcurement";shot.Added=Start.AddSeconds(8);
         info.AddText("Offer #4711").Added=Start.AddHours(2);
     }
-    static string Entry(string time,string kind,params string[] text)=>Line([AdditionalInfo.Separator,$"[{time}] {AdditionalInfo.Title} · {kind}",..text,AdditionalInfo.Separator]);
+    // 0.15.1.4 (user decision 2026-12-14): every added block carries a note that it was not spoken and where it comes from.
+    static string Entry(string time,string kind,params string[] text)=>Line([AdditionalInfo.Separator,$"[{time}] {AdditionalInfo.Title} · {kind}",kind.StartsWith("SCREENSHOT")?"(Not spoken: text recognized in a screenshot that was added as additional material at this time.)":"(Not spoken: text that was added as additional material at this time.)",..text,AdditionalInfo.Separator]);
     internal static string Copied(AdditionalInfo info)=>string.Join(Gap,[
         Entry("09:59:00",$"TEXT {info.Items[0].Number}","Agenda"),
         "[10:00:02] Microphone\nWe meet Kaiyuan.",

@@ -71,6 +71,11 @@ internal sealed class ScreenRecorder : IDisposable
         return list.OrderBy(x=>x.Item1).ThenBy(x=>x.Item2).ToList();
     }
     // The same numbering on the UI thread (the monitor symbols and the number shown on each display).
+    // Runs with the physical pixels of every display, whatever its scale.
+    internal static void InPhysicalPixels(Action work){
+        IntPtr before=IntPtr.Zero;try{before=SetThreadDpiAwarenessContext(new IntPtr(-4));}catch(EntryPointNotFoundException){}
+        try{work();}finally{if(before!=IntPtr.Zero)SetThreadDpiAwarenessContext(before);}
+    }
     internal static List<(int Left,int Top,int Width,int Height)> PhysicalDisplays(){
         IntPtr before=IntPtr.Zero;try{before=SetThreadDpiAwarenessContext(new IntPtr(-4));}catch(EntryPointNotFoundException){}
         try{return Displays();}finally{if(before!=IntPtr.Zero)SetThreadDpiAwarenessContext(before);}

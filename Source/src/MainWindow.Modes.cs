@@ -98,7 +98,7 @@ internal sealed partial class MainWindow
     }    internal void UpdateExtrasNote(){
         var parts=new List<string>();if(settings.Summary.Enabled)parts.Add("Summary on");if(ScreensOn)parts.Add("Screens on");
         string text=simple?string.Join(" · ",parts):"";
-        if(extrasNote.Text!=text){extrasNote.Text=text;extrasNote.ToolTip=text.Length==0?null:"Running in the background: "+text+". Switch to the extended view to change it.";}
+        if(extrasNote.Text!=text&&extrasNote.Text!=Localization.T(text)){extrasNote.Text=text;extrasNote.ToolTip=text.Length==0?null:"Running in the background: "+text+". Switch to the extended view to change it.";}
         extrasNote.Visibility=text.Length==0?Visibility.Collapsed:Visibility.Visible;
     }
 }

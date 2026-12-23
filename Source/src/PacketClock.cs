@@ -4,7 +4,7 @@
 internal sealed class PacketClock(int rate)
 {
     internal record Stamp(long StartNs,long MissingFrames,bool Reset);
-    bool initialized,positionReliable=true,armed=true;long expected,lastPosition,lastQpc,endNs,healthyFrames;
+    bool initialized,positionReliable=true,armed=true;long expected,lastPosition,lastQpc,endNs,healthyFrames;int leading;
     public Stamp Observe(long position,int frames,long qpc100ns,bool timestampError,bool discontinuity,long arrivalNs){
         long duration=(long)(frames*1e9/rate);
         long anchor=!timestampError&&qpc100ns>0&&qpc100ns<=arrivalNs/100+1_000_000?qpc100ns*100:arrivalNs-duration;
@@ -17,6 +17,11 @@ internal sealed class PacketClock(int rate)
         // gaps; reset only for >1s device loss or a flagged >100ms QPC jump when
         // the position counter is already unreliable. Arrival jitter is ignored.
         bool reset=missing>rate||(discontinuity&&armed&&!positionReliable&&!timestampError&&qpc100ns>0&&anchor-endNs>100_000_000);
+        // 0.15.2.1 (session log 2026-12-23: computer audio 55 s too early for ten minutes after the PC was unlocked): the device time jumped, but the
+        // driver neither set the flag nor moved the position. When the device time and the arrival both stay more than a second ahead of the
+        // timeline for three packets, the timeline moves. A late delivery (only the arrival is ahead) or a single wrong time stamp does not count.
+        long due=endNs+(long)(missing*1e9/rate);bool ahead=!timestampError&&qpc100ns>0&&qpc100ns<=arrivalNs/100+1_000_000&&anchor-due>1_000_000_000&&arrivalNs-duration-due>1_000_000_000;
+        leading=ahead?leading+1:0;if(leading>=3)reset=true;if(reset)leading=0;
         if(discontinuity){healthyFrames=0;if(reset)armed=false;}
         else if((healthyFrames+=frames)>=rate/2)armed=true;
         long start=reset?Math.Max(endNs,anchor):endNs+(long)(missing*1e9/rate);

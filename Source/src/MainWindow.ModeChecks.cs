@@ -42,8 +42,8 @@ internal sealed partial class MainWindow
                 screenButtons[0].RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));await Settled();
                 Require(ScreensOn&&settings.Screenshots.Screens!.SequenceEqual([1])&&screenButtons[0].Tag is true&&shown.SequenceEqual([1])&&Math.Abs(((SolidColorBrush)screenButtons[0].Foreground).Color.A-255)<1&&screenButtons[0].Foreground==FindResource("AccentLabel"),"A click records that display, colours its symbol and shows its number on it");
                 screenButtons[0].RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));await Settled();Require(!ScreensOn&&screenButtons[0].Tag is false&&shown.Count==1,"A second click turns it off again without showing the number");
-                {var number=ScreenNumberWindow.Show(this,1)!;await Settled();var d=ScreenRecorder.PhysicalDisplays()[0];var r=number.PhysicalBounds;
-                 Require(number.IsVisible&&Math.Abs((r.Left+r.Right)/2.0-(d.Left+d.Width/2.0))<4&&Math.Abs((r.Top+r.Bottom)/2.0-(d.Top+d.Height/2.0))<4,$"The number appears in the middle of its display ({r.Left},{r.Top} to {r.Right},{r.Bottom})");
+                for(int n=1;n<=ScreenRecorder.PhysicalDisplays().Count;n++){var number=ScreenNumberWindow.Show(this,n)!;await Settled();await Task.Delay(150);var d=ScreenRecorder.PhysicalDisplays()[n-1];var r=number.PhysicalBounds;Console.WriteLine($"Display {n}: {d} · number {r}");
+                 Require(number.IsVisible&&Math.Abs((r.Left+r.Right)/2.0-(d.Left+d.Width/2.0))<4&&Math.Abs((r.Top+r.Bottom)/2.0-(d.Top+d.Height/2.0))<4,$"0.15.2.2: the number appears in the middle of display {n}, whatever its scale ({r.Left},{r.Top} to {r.Right},{r.Bottom})");
                  await Until(()=>!number.IsVisible,"The number disappears after a moment");}
                 var options=new ScreenshotOptions{Enabled=true};options.Normalize();Require(options.Screens!.SequenceEqual([1,2,3,4]),"Screens on in earlier settings means all displays");
                 options=new ScreenshotOptions{Screens=[3,9,3,1]};options.Normalize();Require(options.Enabled&&options.Screens!.SequenceEqual([1,3]),"Stored display numbers are cleaned up");
@@ -98,6 +98,18 @@ internal sealed partial class MainWindow
                 UpdateLayout();double chipY=StatusSummaryPicker.OpenButton.TranslatePoint(new Point(),this).Y,recognitionY=RecognitionMenu.OpenButton.TranslatePoint(new Point(),this).Y;
                 Require(StatusSummaryPicker.IsVisible&&Math.Abs(chipY-recognitionY)<=3,$"0.12.2: the summary chip sits at the foot of the summary column, level with the transcription chip ({chipY:0} / {recognitionY:0} px)");
                 SetUiMode(SimpleView);await Until(()=>!drawerAnimating&&!drawerOpen,"The summary column closes in the simple view");}
+            // 0.15.2.2 (user report 2026-12-23: "Start recording" in the German program): after a change of language, of the view and of the place of
+            // a label nothing stays English that has a German text; the settings pages as well.
+            SetUiMode(ExtendedView);await Settled();Localization.Set(Localization.German);SettingsWindow? german=null;
+            try{
+                string English(DependencyObject root)=>string.Join(" | ",Tree(root).OfType<TextBlock>().Where(t=>t.IsVisible&&!(bool)t.GetValue(Localization.KeepProperty)&&t.Inlines.Count<2&&Localization.T(t.Text)!=t.Text).Select(t=>t.Text).Distinct());
+                var body=(Panel)startLabel.Parent;body.Children.Remove(startLabel);body.Children.Add(startLabel);SetUiMode(SimpleView);await Settled();await Task.Delay(300);Require(startLabel.Text=="Aufnahme starten"&&English(this)=="","The simple view is German: "+startLabel.Text+" · "+English(this));
+                SetUiMode(ExtendedView);await Settled();startShown="";await Task.Delay(300);Require(startLabel.Text=="Aufnahme starten"&&English(this)=="","The extended view is German: "+startLabel.Text+" · "+English(this));
+                german=new SettingsWindow(new AppSettings{Theme=themeMode,UiLanguage=Localization.German},false,simpleView:false){Owner=this,Opacity=0,ShowInTaskbar=false,ShowActivated=false};german.Show();
+                foreach(var tab in Tree(german).OfType<Button>().Where(b=>b.Name.EndsWith("Tab")).ToArray()){tab.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));german.UpdateLayout();await Settled();Require(English(german)=="","The settings page "+tab.Name+" is German: "+English(german));}
+                Console.WriteLine("No German text yet: "+string.Join(" | ",Localization.Missing)+" || parts: "+string.Join(" | ",Localization.MissingParts));
+            }finally{german?.Close();Localization.Set(Localization.English);await Settled();}
+            Require(startLabel.Text=="Start recording","Back to English");SetUiMode(SimpleView);await Settled();await Until(()=>!drawerAnimating,"The summary column closes");
             // settings (2026-12-02): every page is listed, in four groups; no "Show all settings" any more
             var settingsWindow=new SettingsWindow(new AppSettings{Theme=themeMode},false,simpleView:true){Owner=this,Opacity=0,ShowInTaskbar=false,ShowActivated=false};settingsWindow.Show();settingsWindow.UpdateLayout();
             var tabs=Tree(settingsWindow).OfType<Button>().Where(b=>b.Name.EndsWith("Tab")).ToArray();

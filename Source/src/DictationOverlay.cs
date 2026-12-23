@@ -1,3 +1,4 @@
+using System.Windows.Media.Animation;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -32,12 +33,19 @@ internal sealed class DictationOverlay : Window
     // 0.12.7.3 (user request 2026-12-03): the same audio visualizer as in the main window (LevelMeter: seven frequency bands) instead of the
     // scrolling bars of 0.12.2–0.12.7; while the microphone really records, a small red dot on the left replaces the word "Recording".
     // 0.12.8.2 (user request 2026-12-04): only the bars, no grey background behind them.
-    readonly LevelMeter meter=new(plain:true){Name="DictationMeter",Margin=new Thickness(0,0,10,0)};
-    readonly Ellipse dot=new(){Name="DictationRecordingDot",Width=10,Height=10,Margin=new Thickness(0,0,8,0),VerticalAlignment=VerticalAlignment.Center,Visibility=Visibility.Collapsed};
-    readonly System.Windows.Threading.DispatcherTimer meterTimer;
-    internal LevelMeter Meter=>meter;internal bool RecordingDotShown=>dot.Visibility==Visibility.Visible;internal Brush RecordingDotFill=>dot.Fill;
-    readonly TextBlock text=new(){Name="DictationText",FontSize=14,TextTrimming=TextTrimming.CharacterEllipsis,VerticalAlignment=VerticalAlignment.Center,HorizontalAlignment=HorizontalAlignment.Left,MaxWidth=320};
-    readonly TextBlock state=new(){Name="DictationState",FontSize=12,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(10,0,6,0)};
+    readonly LevelMeter meter=new(){Name="DictationMeter",Margin=new Thickness(0,0,7,0)};
+    readonly Ellipse dot=new(){Name="DictationRecordingDot",Width=10,Height=10,Margin=new Thickness(0,0,5,0),VerticalAlignment=VerticalAlignment.Center,Visibility=Visibility.Collapsed};
+    // 0.15.2.2 (user decision 2026-12-23): the running text and the working states appear word by word (WordLine); a very pale light in the
+    // accent colour lies behind the whole width, travelling slowly and independent of the voice (GlowStrength is its most).
+    internal const double GlowStrength=.10;const double GlowPeriod=400,GlowSpeed=32,DimDot=.3;
+    readonly WordLine words=new(){Name="DictationWords"};readonly Border glow=new(){Name="DictationGlow",CornerRadius=new CornerRadius(22),IsHitTestVisible=false,Opacity=0};readonly TranslateTransform glowAt=new();
+    internal WordLine Words=>words;internal double GlowOpacity=>glow.Opacity;internal double GlowPlace=>glowAt.X;
+    internal LevelMeter Meter=>meter;internal FrameworkElement RecordingDot=>dot;internal bool RecordingDotShown=>dot.Visibility==Visibility.Visible&&dot.Opacity==1;internal Brush RecordingDotFill=>dot.Fill;
+    readonly TextBlock text=new(){Name="DictationText",FontSize=14,TextTrimming=TextTrimming.CharacterEllipsis,VerticalAlignment=VerticalAlignment.Center,HorizontalAlignment=HorizontalAlignment.Left};
+    readonly TextBlock state=new(){Name="DictationState",FontSize=12,TextWrapping=TextWrapping.Wrap,TextTrimming=TextTrimming.CharacterEllipsis,MaxHeight=32,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(10,0,6,0)};
+    // 0.15.2.1 (user request 2026-12-23): the pill has one fixed size in every state and no border; only the menu, a prompt result and the
+    // countdown add rows below. Short notices keep 14 px, longer ones use two lines of 12 px in the same height.
+    internal const double PillWidth=400,PillHeight=48,PillLeft=16,PillRight=10;const int LongMessage=40;
     readonly StackPanel menu=new(){Name="DictationMenu",Margin=new Thickness(0,8,0,0),Visibility=Visibility.Collapsed};
     readonly TextBlock result=new(){Name="DictationResult",FontSize=14,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,0),MaxHeight=180,Visibility=Visibility.Collapsed};
     readonly DockPanel countdown=new(){Name="DictationCountdown",Margin=new Thickness(0,8,0,0),Visibility=Visibility.Collapsed};
@@ -70,21 +78,38 @@ internal sealed class DictationOverlay : Window
         Title="tka-Scribe dictation";WindowStyle=WindowStyle.None;AllowsTransparency=true;Background=Brushes.Transparent;Topmost=true;ShowInTaskbar=false;ShowActivated=false;Focusable=false;
         SizeToContent=SizeToContent.WidthAndHeight;ResizeMode=ResizeMode.NoResize;FontFamily=AppTheme.UiFont;UseLayoutRounding=true;
         Resources.MergedDictionaries.Add((ResourceDictionary)System.Windows.Markup.XamlReader.Parse(MainWindow.Styles));AppTheme.Apply(this,theme);Background=Brushes.Transparent;
-        var pill=new Border{Name="DictationPill",CornerRadius=new CornerRadius(22),BorderThickness=new Thickness(1),Padding=new Thickness(16,8,10,8),MinWidth=260,MaxWidth=460};
-        AppTheme.Bind(pill,Border.BackgroundProperty,"Card");AppTheme.Bind(pill,Border.BorderBrushProperty,"Line");
+        var pill=new Border{Name="DictationPill",CornerRadius=new CornerRadius(22),BorderThickness=new Thickness(0),Width=PillWidth,MinHeight=PillHeight};
+        AppTheme.Bind(pill,Border.BackgroundProperty,"Card");
         AppTheme.Bind(dot,Shape.FillProperty,"Signal");System.Windows.Automation.AutomationProperties.SetName(dot,"Recording");dot.ToolTip="Recording";
-        meterTimer=new System.Windows.Threading.DispatcherTimer(TimeSpan.FromMilliseconds(100),System.Windows.Threading.DispatcherPriority.Render,(_,_)=>meter.Tick(),Dispatcher);
+        meter.IsVisibleChanged+=(_,_)=>Light();
         AppTheme.Bind(text,TextBlock.ForegroundProperty,"Ink");AppTheme.Bind(state,TextBlock.ForegroundProperty,"Muted");AppTheme.Bind(result,TextBlock.ForegroundProperty,"Ink");
         AppTheme.Bind(countdownText,TextBlock.ForegroundProperty,"AttentionText");AppTheme.Bind(countdownHint,TextBlock.ForegroundProperty,"Muted");AppTheme.Bind(countdownNumber,TextBlock.ForegroundProperty,"AttentionText");DockPanel.SetDock(countdownNumber,Dock.Left);countdown.Children.Add(countdownNumber);var countdownLines=new StackPanel{VerticalAlignment=VerticalAlignment.Center};countdownLines.Children.Add(countdownText);countdownLines.Children.Add(countdownHint);countdown.Children.Add(countdownLines);
         close.SetResourceReference(StyleProperty,"IconButton");close.BorderThickness=new Thickness(0);close.Background=Brushes.Transparent;AppTheme.Bind(close,Control.ForegroundProperty,"Muted");AppTheme.Bind(prompts,Control.ForegroundProperty,"Muted");AppTheme.Bind(finish,Control.ForegroundProperty,"AccentText");System.Windows.Automation.AutomationProperties.SetName(close,"Cancel dictation");close.Click+=(_,_)=>Cancelled?.Invoke();
         close.Width=ButtonSize;close.Height=ButtonSize;close.Template=Round(false);finish.Template=Round(true);prompts.Template=Round(false);System.Windows.Automation.AutomationProperties.SetName(prompts,"Stop and choose a prompt");prompts.Click+=(_,_)=>PromptsChosen?.Invoke();
         progress.BorderThickness=new Thickness(0);AppTheme.Bind(progress,Control.ForegroundProperty,"Accent");AppTheme.Bind(progress,Control.BackgroundProperty,"Line");System.Windows.Automation.AutomationProperties.SetName(progress,"Progress of the prompt");System.Windows.Automation.AutomationProperties.SetName(finish,"Finish dictation");finish.Click+=(_,_)=>Finished?.Invoke();
-        var line=new DockPanel();DockPanel.SetDock(dot,Dock.Left);line.Children.Add(dot);DockPanel.SetDock(meter,Dock.Left);line.Children.Add(meter);DockPanel.SetDock(finish,Dock.Right);line.Children.Add(finish);DockPanel.SetDock(prompts,Dock.Right);line.Children.Add(prompts);DockPanel.SetDock(close,Dock.Right);line.Children.Add(close);DockPanel.SetDock(state,Dock.Right);line.Children.Add(state);line.Children.Add(text);
-        var stack=new StackPanel();stack.Children.Add(line);stack.Children.Add(progress);stack.Children.Add(result);stack.Children.Add(menu);stack.Children.Add(countdown);pill.Child=stack;Content=pill;
+        var line=new DockPanel();var sound=new StackPanel{Orientation=Orientation.Horizontal,Height=LevelMeter.LineHeight,VerticalAlignment=VerticalAlignment.Center,UseLayoutRounding=false};sound.Children.Add(dot);sound.Children.Add(meter);DockPanel.SetDock(sound,Dock.Left);line.Children.Add(sound); /* one box: rounding cannot move line and dot apart */ DockPanel.SetDock(finish,Dock.Right);line.Children.Add(finish);DockPanel.SetDock(prompts,Dock.Right);line.Children.Add(prompts);DockPanel.SetDock(close,Dock.Right);line.Children.Add(close);DockPanel.SetDock(state,Dock.Right);line.Children.Add(state);var room=new Grid();room.Children.Add(text);room.Children.Add(words);line.Children.Add(room);
+        var stack=new StackPanel{VerticalAlignment=VerticalAlignment.Center};stack.Children.Add(line);stack.Children.Add(progress);stack.Children.Add(result);stack.Children.Add(menu);stack.Children.Add(countdown);stack.Margin=new Thickness(PillLeft,8,PillRight,8);var layers=new Grid();layers.Children.Add(glow);layers.Children.Add(stack);pill.Child=layers;Content=pill;ShowWords(false);
         SourceInitialized+=(_,_)=>{var handle=new WindowInteropHelper(this).Handle;SetWindowLong(handle,ExStyle,GetWindowLong(handle,ExStyle)|NoActivate|ToolWindow|TopmostStyle);NoWindowFrame(handle);
             // A modal dialog (Settings) disables every other window of the program; this one stays usable, so its buttons work meanwhile.
             HwndSource.FromHwnd(handle)?.AddHook((IntPtr w,int message,IntPtr on,IntPtr l,ref bool handled)=>{if(message==WmEnable&&on==IntPtr.Zero)EnableWindow(handle,true);return IntPtr.Zero;});};
-        SizeChanged+=(_,_)=>Place();IsVisibleChanged+=(_,_)=>{if(IsVisible)meterTimer.Start();else meterTimer.Stop();Follow(IsVisible);};
+        SizeChanged+=(_,_)=>Place();IsVisibleChanged+=(_,_)=>Follow(IsVisible);
+    }
+    void ShowWords(bool on){words.Visibility=on?Visibility.Visible:Visibility.Collapsed;text.Visibility=on?Visibility.Collapsed:Visibility.Visible;if(on)state.Visibility=Visibility.Collapsed;else state.Visibility=Visibility.Visible;}
+    void Say(string value,bool label){words.Set(label?Localization.T(value):value);System.Windows.Automation.AutomationProperties.SetName(words,value);}
+    // The light: no edge, no frame; soft crests travel slowly over the whole width and swell a little, the whole time and independent of the
+    // voice (user decision 2026-12-23; until 0.15.2.3 it followed the voice). It stands still when animations are switched off in Windows.
+    void Light(){
+        if(!meter.IsVisible){glow.BeginAnimation(OpacityProperty,null);glowAt.BeginAnimation(TranslateTransform.XProperty,null);glow.Opacity=0;return;}
+        if(TryFindResource("Accent") is SolidColorBrush accent){
+            var crest=new LinearGradientBrush{MappingMode=BrushMappingMode.Absolute,StartPoint=new Point(0,0),EndPoint=new Point(GlowPeriod,0),SpreadMethod=GradientSpreadMethod.Repeat,Transform=glowAt};
+            for(int i=0;i<=8;i++)crest.GradientStops.Add(new GradientStop(Color.FromArgb((byte)Math.Round(255*(.22+.78*Math.Pow(.5-.5*Math.Cos(2*Math.PI*i/8),1.4))),accent.Color.R,accent.Color.G,accent.Color.B),i/8.0));
+            glow.Background=crest;
+        }
+        glow.Opacity=GlowStrength*.9;if(!LevelMeter.Animated)return;
+        var travel=new DoubleAnimation(0,GlowPeriod,TimeSpan.FromSeconds(GlowPeriod/GlowSpeed)){RepeatBehavior=RepeatBehavior.Forever};
+        var swell=new DoubleAnimation(GlowStrength*.8,GlowStrength,TimeSpan.FromSeconds(3.9)){RepeatBehavior=RepeatBehavior.Forever,AutoReverse=true,EasingFunction=new SineEase{EasingMode=EasingMode.EaseInOut}};
+        Timeline.SetDesiredFrameRate(travel,30);Timeline.SetDesiredFrameRate(swell,30);
+        glowAt.BeginAnimation(TranslateTransform.XProperty,travel);glow.BeginAnimation(OpacityProperty,swell);
     }
     // Round buttons for ✕, ✎ and ⏎: ⏎ filled in the action colour (the main step), the others on the field grey; no ring (0.12.9.17).
     static ControlTemplate Round(bool primary){
@@ -149,22 +174,28 @@ internal sealed class DictationOverlay : Window
     // 0.12.9.20 (user report 2026-12-08: "Listening …" stood next to "Starting microphone …", although nothing was recorded yet): until the
     // microphone delivers audio the window says only that it starts; "Listening …" and the recording dot follow together (Live).
     internal const string ListeningText="Listening …";string? starting;
-    internal void Recording(string label){HideProgress();menu.Visibility=Visibility.Collapsed;result.Visibility=Visibility.Collapsed;countdown.Visibility=Visibility.Collapsed;meter.Visibility=Visibility.Visible;dot.Visibility=Visibility.Collapsed;close.Visibility=Visibility.Visible;finish.Visibility=Visibility.Visible;state.Text="";starting=label.Length>0?label:null;if(text.Text.Length==0)text.Text=starting??ListeningText;ShowAt();}
+    internal void Recording(string label){HideProgress();menu.Visibility=Visibility.Collapsed;result.Visibility=Visibility.Collapsed;countdown.Visibility=Visibility.Collapsed;meter.Calm=false;meter.Visibility=Visibility.Visible;Dot(false);close.Visibility=Visibility.Visible;finish.Visibility=Visibility.Visible;state.Text="";starting=label.Length>0?label:null;if(text.Text.Length==0)text.Text=starting??ListeningText;ShowWords(true);Say(text.Text,spoken.Length==0);ShowAt();}
+    void Dot(bool recording){dot.Visibility=Visibility.Visible;dot.Opacity=recording?1:DimDot;}
     // The microphone records: the recording dot on the left and "Listening …" (until text is recognized); other states ("Loading model …", notices) stay words.
-    internal void Live(){dot.Visibility=Visibility.Visible;meter.Visibility=Visibility.Visible;state.Text="";if(starting!=null&&text.Text==starting)text.Text=ListeningText;starting=null;}
+    internal void Live(){meter.Calm=false;Dot(true);meter.Visibility=Visibility.Visible;state.Text="";starting=null;ShowWords(true);Text(spoken);}
+    // The dictation is over and the text is computed or pasted: the state takes the place of the text, the line runs small and even (calm) or
+    // lies flat, the dot is pale. Nothing changes its place.
+    internal void Working(string value,bool calm=true){text.Text=spoken;state.Text=value;LongText(false);ShowWords(true);Say(value,true);Dot(false);meter.Visibility=Visibility.Visible;meter.Settle(calm);}
     internal bool Starting=>starting!=null;
     // New frequency bands of the microphone (Spectrum.Measure, as in the main window).
     internal void Level(IReadOnlyList<float> bands)=>meter.Set(bands);
-    internal void Text(string value){value=value.Trim();text.Text=value.Length==0?starting??ListeningText:value.Length>70?"… "+value[^68..]:value;}
-    internal void State(string value,bool showBars=false){state.Text=value;dot.Visibility=Visibility.Collapsed;meter.Visibility=showBars?Visibility.Visible:Visibility.Collapsed;if(!showBars)meter.Clear();}
+    internal void Text(string value){value=value.Trim();spoken=value;LongText(false);text.Text=value.Length==0?starting??ListeningText:value;Say(text.Text,value.Length==0);}
+    string spoken="";
+    void LongText(bool on){text.FontSize=on?12:14;text.TextWrapping=on?TextWrapping.Wrap:TextWrapping.NoWrap;text.MaxHeight=on?32:double.PositiveInfinity;}
+    internal void State(string value,bool showBars=false){state.Text=value;dot.Visibility=Visibility.Collapsed;ShowWords(false);meter.Visibility=showBars?Visibility.Visible:Visibility.Collapsed;if(!showBars)meter.Clear();}
     // Message in place of the text, e.g. why a dictation cannot start; no ✕ (nothing to cancel).
-    internal void Message(string value){HideProgress();prompts.Visibility=Visibility.Collapsed;menu.Visibility=Visibility.Collapsed;result.Visibility=Visibility.Collapsed;countdown.Visibility=Visibility.Collapsed;close.Visibility=Visibility.Collapsed;finish.Visibility=Visibility.Collapsed;State("");starting=null;text.Text=value;ShowAt();}
+    internal void Message(string value){HideProgress();prompts.Visibility=Visibility.Collapsed;menu.Visibility=Visibility.Collapsed;result.Visibility=Visibility.Collapsed;countdown.Visibility=Visibility.Collapsed;close.Visibility=Visibility.Collapsed;finish.Visibility=Visibility.Collapsed;State("");starting=null;LongText(value.Length>LongMessage);text.Text=value;ShowAt();}
     // The prompt menu: "1 …" to "6 …" and "0 Paste text without a prompt"; ✕ or Esc cancels. The choice is reported once.
     internal void Menu(string dictation,IReadOnlyList<DictationPrompt> prompts,Action<int> choose){
-        chosen=choose;HideProgress();this.prompts.Visibility=Visibility.Collapsed;menu.Children.Clear();State("Choose a prompt");text.Text=dictation.Length>70?dictation[..67]+" …":dictation;close.Visibility=Visibility.Visible;finish.Visibility=Visibility.Visible;
+        chosen=choose;HideProgress();this.prompts.Visibility=Visibility.Collapsed;menu.Children.Clear();State("Choose a prompt");LongText(false);text.Text=dictation.Length>70?dictation[..67]+" …":dictation;close.Visibility=Visibility.Visible;finish.Visibility=Visibility.Visible;
         Button Entry(string key,string label,int index){
             var button=new Button{Name="DictationPrompt"+key,HorizontalContentAlignment=HorizontalAlignment.Left,Height=30,Margin=new Thickness(0,0,0,4),Padding=new Thickness(10,0,10,0),Focusable=false,ToolTip=index>=0?prompts[index].Text:"Paste the recognized text as it is"};
-            var row=new DockPanel{Width=360,LastChildFill=true};var k=new TextBlock{Text=key,FontFamily=AppTheme.UiFont,FontSize=12,Width=18,VerticalAlignment=VerticalAlignment.Center};AppTheme.Bind(k,TextBlock.ForegroundProperty,"Accent");row.Children.Add(k);row.Children.Add(new TextBlock{Text=label,FontSize=14,VerticalAlignment=VerticalAlignment.Center,TextTrimming=TextTrimming.CharacterEllipsis});button.Content=row;button.FontWeight=FontWeights.Normal;
+            var row=new DockPanel{Width=346,LastChildFill=true};var k=new TextBlock{Text=key,FontFamily=AppTheme.UiFont,FontSize=12,Width=18,VerticalAlignment=VerticalAlignment.Center};AppTheme.Bind(k,TextBlock.ForegroundProperty,"Accent");row.Children.Add(k);row.Children.Add(new TextBlock{Text=label,FontSize=14,VerticalAlignment=VerticalAlignment.Center,TextTrimming=TextTrimming.CharacterEllipsis});button.Content=row;button.FontWeight=FontWeights.Normal;
             System.Windows.Automation.AutomationProperties.SetName(button,label);button.Click+=(_,_)=>Choose(index);menu.Children.Add(button);return button;
         }
         for(int i=0;i<prompts.Count;i++)Entry((i+1).ToString(),prompts[i].Name,i);
@@ -180,6 +211,6 @@ internal sealed class DictationOverlay : Window
         countdown.Visibility=Visibility.Visible;close.Visibility=Visibility.Visible;finish.Visibility=Visibility.Visible;HideProgress();State("");
         countdownNumber.Text=seconds.ToString();countdownText.Text=$"Pastes in {seconds} s → {destination}";countdownHint.Text="Click into the place where the text belongs · Enter pastes now · ✕ or Esc keeps it in the clipboard";ShowAt();
     }
-    internal void Reset(bool hide){chosen=null;HideProgress();prompts.Visibility=Visibility.Collapsed;menu.Children.Clear();menu.Visibility=Visibility.Collapsed;result.Text="";result.Visibility=Visibility.Collapsed;countdown.Visibility=Visibility.Collapsed;text.Text="";starting=null;dot.Visibility=Visibility.Collapsed;meter.Clear();if(hide)Hide();}
+    internal void Reset(bool hide){chosen=null;HideProgress();prompts.Visibility=Visibility.Collapsed;menu.Children.Clear();menu.Visibility=Visibility.Collapsed;result.Text="";result.Visibility=Visibility.Collapsed;countdown.Visibility=Visibility.Collapsed;LongText(false);text.Text=spoken="";words.Set("");starting=null;dot.Visibility=Visibility.Collapsed;meter.Clear();if(hide)Hide();}
     protected override void OnPreviewKeyDown(KeyEventArgs e){if(e.Key==Key.Escape){Cancelled?.Invoke();e.Handled=true;}base.OnPreviewKeyDown(e);}
 }

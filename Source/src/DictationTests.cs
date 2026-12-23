@@ -108,8 +108,10 @@ internal static class DictationTests
                 for(int i=0;i<all.Count;i+=1600){controller.FeedForTest(all.Skip(i).Take(1600).ToArray());await Task.Delay(100);}
                 double spoken=watch.Elapsed.TotalSeconds;var stop=System.Diagnostics.Stopwatch.StartNew();var ending=controller.End();if(prompt>=0){while(!(controller.Overlay?.MenuVisible??false)&&!ending.IsCompleted)await Task.Delay(20);Console.WriteLine($"menu after {stop.Elapsed.TotalSeconds:0.0} s: {controller.Overlay!.ShownText}");stop.Restart();controller.Overlay!.Choose(prompt);}await ending;
                 Console.WriteLine($"audio {all.Count/16000.0:0.0} s · speaking {spoken:0.0} s · Stop to text {stop.Elapsed.TotalSeconds:0.0} s · pasted: {(pasted.Count>0?pasted[0]:"(nothing)")}");
-                Console.WriteLine($"round {round} · start: {controller.StartSummary()}");
-                if(pasted.Count!=1||pasted[0].Trim().Length<5)code=1;}
+                Console.WriteLine($"round {round} · start: {controller.StartSummary()} · loaded model reused {controller.Reused} times");
+                if(pasted.Count!=1||pasted[0].Trim().Length<5)code=1;
+                // 0.15.2.1: Parakeet and the models that work in chunks stay loaded, so every further dictation has to take the same engine.
+                string model=settings.Recognition.SelectedModel;if((Models.IsParakeet(model)||Models.IsChunked(model))&&controller.Reused!=round-1){Console.WriteLine("FAIL: the loaded model was not reused");code=1;}}
             }catch(Exception ex){Console.Error.WriteLine(ex);code=1;}
             finally{await controller.DisposeAsync();try{Directory.Delete(settings.DataFolder,true);}catch{}window.Close();}
         };
@@ -120,7 +122,7 @@ internal static class DictationTests
         var overlay=new DictationOverlay(theme){PreviewOnly=true};
         if(countdown){overlay.Recording("");overlay.Text("hallo team ich komme morgen etwas später zum meeting");overlay.State("");overlay.Result("Hallo Team, ich komme morgen etwas später zum Meeting. Bis gleich!");overlay.Countdown(2,"OUTLOOK · Neue E-Mail");}
         else if(menu)overlay.Menu("hallo team ich komme morgen etwas später zum meeting",settings.Dictation.Prompts,_=>{});
-        else{overlay.Recording("Starting microphone …");overlay.Text("hallo team ich komme morgen etwas später zum meeting");overlay.Live();overlay.Level([.35f,.7f,.85f,.6f,.75f,.45f,.25f]);overlay.PromptsButton.Visibility=Visibility.Visible;}
+        else{overlay.Recording("Starting microphone …");overlay.PromptsButton.Visibility=Visibility.Visible;overlay.Text("hallo team ich komme morgen etwas später zum meeting");overlay.Live();overlay.Meter.Hold=true;overlay.Level([.35f,.7f,.85f,.6f,.75f,.45f,.25f]);}
         overlay.PreviewOnly=false;return overlay;
     }
     // --overlay-frame [keep]: shows the dictation window in front of a white window of this program and photographs that spot of the screen
@@ -209,6 +211,10 @@ internal static class DictationTests
             // 0.12.9.17, taken over from Handy: a rejected 500 ms buffer opens the device with its default buffer (#2613); a result of only punctuation is not pasted (#2434).
             Check(Capture.RetryWithDefaultBuffer(unchecked((int)0x88890016))&&Capture.RetryWithDefaultBuffer(unchecked((int)0x80070057))&&!Capture.RetryWithDefaultBuffer(unchecked((int)0x88890004)),"0.12.9.17: only buffer-size errors retry with the default buffer, a missing device does not");
             Check(!DictationSilence.HasWords(".")&&!DictationSilence.HasWords(" … ")&&!DictationSilence.HasWords("")&&DictationSilence.HasWords("Ja.")&&DictationSilence.HasWords("42"),"0.12.9.17: a dictation of only punctuation counts as nothing recognized");
+            // 0.15.2.1: the glossary corrects the recognized text of a dictation (Parakeet takes no hints while it recognizes)
+            {var former=settings.GlossaryTerms;settings.GlossaryTerms=["PLORIS"];var said=controller.TranscribeForTest;controller.TranscribeForTest=_=>Task.FromResult("Das Pluris läuft");controller.Begin(false);controller.FeedForTest(new float[16000]);await controller.End();
+             Check(pasted.Count==1&&pasted[0]=="Das PLORIS läuft","0.15.2.1: a misheard glossary term is written correctly: "+string.Join("|",pasted));controller.TranscribeForTest=said;settings.GlossaryTerms=former;pasted.Clear();active.Clear();
+             await Task.Delay(600);AppClipboard.SetText(clipboardBefore);foreach(string old in Directory.GetFiles(DictationHistory.Folder(settings)))try{File.Delete(old);}catch(IOException){}}
             // 1: dictate and paste (no countdown without a prompt)
             controller.Begin(false);var overlay=controller.Overlay!;Check(controller.Active&&overlay.IsVisible&&!overlay.IsActive&&overlay.ShownText=="Starting microphone …"&&overlay.ShownState==""&&!overlay.RecordingDotShown&&overlay.CancelButton.IsVisible,"0.12.9.20: the dictation window appears at once, says only that the microphone starts (no “Listening …” yet) and offers ✕");
             await Task.Delay(80);var startTimes=controller.StartTimes;Check(startTimes.WindowMs>=0&&startTimes.WindowMs<1000&&startTimes.MicrophoneMs>=0&&!controller.EngineKeptReady&&controller.StartSummary().StartsWith("window "),$"0.12.6: the start is measured (window, microphone) and the start sound waits for the microphone · {controller.StartSummary()}");
@@ -238,10 +244,33 @@ internal static class DictationTests
             {bool muted=DictationSounds.Muted;DictationSounds.Muted=false;int ui=Environment.CurrentManagedThreadId;var t0=System.Diagnostics.Stopwatch.GetTimestamp();DictationSounds.Wake();double wakeMs=System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
              await Until(()=>DictationSounds.OpenedOnThread!=0,"The keep-alive stream is opened");DictationSounds.Sleep(0);await Until(()=>!DictationSounds.Awake,"The keep-alive stream is released");DictationSounds.Muted=muted;
              Check(DictationSounds.OpenedOnThread!=ui&&wakeMs<50,$"0.12.9.20: keeping the output awake does not hold up the dictation window (opened on a worker thread, call {wakeMs:0.0} ms)");}
-            Check(overlay.Meter.GetType()==typeof(LevelMeter)&&overlay.Meter.Children.Count==LevelMeter.Bands&&window.SourceMeters.All(m=>m.GetType()==typeof(LevelMeter)&&m.Children.Count==LevelMeter.Bands),"The dictation window uses the same visualizer as microphone and computer audio in the main window");
-            Check(overlay.Meter.Plain&&overlay.Meter.Background==null&&window.SourceMeters.All(m=>m.Plain&&m.Background==null),"0.12.9.9: the dictation window and the main window (microphone, computer audio) show only the bars, without a grey box");
-            float[] bands=[.2f,.9f,.5f,.1f,.7f,.3f,.6f];overlay.Level(bands);Check(Enumerable.Range(0,LevelMeter.Bands).All(i=>Math.Abs(overlay.Meter.BarHeight(i)-(2+LevelMeter.MaxBar*bands[i]))<.01),"Each bar shows its frequency band at once");
-            await Task.Delay(700);Check(overlay.Meter.BarHeight(1)<2+LevelMeter.MaxBar*.9*.5,$"Without new levels the bars sink, as in the main window ({overlay.Meter.BarHeight(1):0.0})");
+            // 0.15.2.1 (user request 2026-12-23): the same size in every state, no border around the pill
+            {var sizes=new List<string>();void Size(string name){overlay.UpdateLayout();sizes.Add($"{name} {pill.ActualWidth:0.#}x{pill.ActualHeight:0.#}");}
+             overlay.Reset(false);overlay.Recording("Starting microphone …");Size("start");overlay.Live();Size("listening");overlay.PromptsButton.Visibility=Visibility.Visible;overlay.Text(string.Join(" ",Enumerable.Repeat("wir sprechen gleich noch über das Thema",9))+" Ende");Size("text");
+             await Until(()=>overlay.Words.Settled,"The words come to rest");Check(overlay.ShownText.EndsWith(" Ende")&&overlay.Words.IsVisible&&overlay.Words.ActualWidth>150&&overlay.Words.Shown.EndsWith(" Ende")&&overlay.Words.LastWordInside,"0.15.2.1: a long text shows its newest words completely: "+overlay.Words.Shown);
+             // 0.15.2.2: only new and changed words fade in, the others stay as they are
+             if(LevelMeter.Animated){overlay.Text("wir sprechen gleich");await Until(()=>overlay.Words.Settled,"The words come to rest");overlay.Text("wir sprechen gleich darüber und");Check(overlay.Words.Fresh==2,$"Two new words fade in, the three before stay ({overlay.Words.Fresh})");await Until(()=>overlay.Words.Settled,"The words come to rest");overlay.Text("wir sprechen gleich darüber noch");Check(overlay.Words.Fresh==1,$"A corrected word fades in alone ({overlay.Words.Fresh})");}
+             overlay.Working("Transcribing …");Size("transcribing in the line");Check(overlay.ShownState=="Transcribing …"&&overlay.Words.Shown=="Transcribing …"&&overlay.Meter.Calm&&!overlay.RecordingDotShown,"0.15.2.2: after Stop the state stands in the line, the voice line runs evenly and the dot is pale");
+             await Until(()=>Math.Abs(overlay.Meter.Amplitude-LevelMeter.CalmLevel)<.03,"The even line reaches its height");overlay.Working("Pasted",false);Size("pasted in the line");await Until(()=>!overlay.Meter.Running&&overlay.Meter.Amplitude==0,"When the text is pasted the line comes to rest and nothing is drawn any more");overlay.Live();
+             overlay.State("Transcribing …");Size("transcribing");overlay.State("Pasted");Size("pasted");overlay.State(DictationSilence.Notice);Size("silence while recording");
+             foreach(string message in new[]{"No speech recognized","Dictation cancelled · nothing was pasted",DictationSilence.Notice,"Dictation is not available right now · a recording is being finished or files are transcribed"}){overlay.Message(message);Size("message");Check(Find(overlay,"DictationText") is {} note&&!Trimmed(note),"0.15.2.1: a notice is readable in full: "+message);}
+             Check(sizes.All(s=>s.EndsWith($" {DictationOverlay.PillWidth:0.#}x{DictationOverlay.PillHeight:0.#}"))&&pill.BorderThickness==new Thickness(0),"0.15.2.1: the dictation window has one size in every state and no border: "+string.Join(", ",sizes));
+             overlay.Menu("hallo team",settings.Dictation.Prompts,_=>{});overlay.UpdateLayout();Check(pill.ActualWidth==DictationOverlay.PillWidth&&pill.ActualHeight>200&&overlay.MenuButtons.All(b=>b.TranslatePoint(new Point(b.ActualWidth,0),pill).X<=DictationOverlay.PillWidth-DictationOverlay.PillRight+.5),"0.15.2.1: the prompt menu keeps the width and its entries fit");
+             overlay.Reset(false);overlay.Recording("Starting microphone …");overlay.Live();for(int i=0;i<50&&overlay.Opacity<1;i++)await Task.Delay(20);}
+            Check(overlay.Meter.GetType()==typeof(LevelMeter)&&window.SourceMeters.Count==2&&window.SourceMeters.All(m=>m.GetType()==typeof(LevelMeter)&&m.ActualWidth==overlay.Meter.ActualWidth),"The dictation window uses the same visualizer as microphone and computer audio in the main window");
+            float[] bands=[.2f,.9f,.5f,.1f,.7f,.3f,.6f];double quiet=overlay.Meter.Amplitude;for(int i=0;i<8;i++){overlay.Level(bands);await Task.Delay(50);}double loud=overlay.Meter.Amplitude;Check(loud>quiet+.3,$"0.15.2.2: the voice line rises with the level ({quiet:0.00} to {loud:0.00})");
+             {var heights=Enumerable.Range(0,LevelMeter.Bands).Select(LevelMeter.Bell).ToArray();Check(heights[3]>.99&&heights[0]<.3&&heights[6]<.3&&Enumerable.Range(0,3).All(i=>heights[i]<heights[i+1]&&heights[6-i]<heights[5-i]),"0.15.3.0: the bars form a bell, only the middle one can reach the full height");}
+             // 0.15.2.3 (user report 2026-12-23: the line reacts sluggishly): loudness of synthetic speech every 20 ms; before, the line stayed between 0.26 and 0.47
+             {int[] speech=[46,26,0,18,29,38,50,37,27,11,38,45,45,36,16,10,15,20,26,25,24,41,52,56,52,53,49,49,40,18,21,35,51,54,52,52,50,48,29,24,28,51,53,39,28,13,41,47,41,30,22,25,18,11,26,44,47,52,47,46];
+             var line=new LevelMeter();double low=1,high=0,bar=0;foreach(int value in speech){line.Set(Enumerable.Repeat(value/100f,LevelMeter.Bands).ToArray());line.Advance(.01);line.Advance(.01);low=Math.Min(low,line.Amplitude);high=Math.Max(high,line.Amplitude);bar=Math.Max(bar,line.Bar(3));}
+             Check(high>.75&&high-low>.55&&bar>.7,$"0.15.2.3: line and bars follow every syllable over most of the height ({low:0.00} to {high:0.00}, bar {bar:0.00})");
+             line=new LevelMeter();for(int i=0;i<100;i++){line.Set(Enumerable.Repeat(.08f,LevelMeter.Bands).ToArray());line.Advance(.02);}double room=line.Amplitude;line.Set(Enumerable.Repeat(.5f,LevelMeter.Bands).ToArray());for(int i=0;i<5;i++)line.Advance(.02);double soon=line.Amplitude;line.Set(new float[LevelMeter.Bands]);for(int i=0;i<15;i++)line.Advance(.02);
+             Check(room<.05&&soon>.7&&line.Amplitude<.1,$"0.15.2.3: flat with the noise of a quiet room, up within 0.1 s, down within 0.3 s ({room:0.00}, {soon:0.00}, {line.Amplitude:0.00})");}
+             {double Middle(FrameworkElement part){return part.TranslatePoint(new Point(0,part.ActualHeight/2),overlay).Y;}double dot=Middle(overlay.RecordingDot),voice=Middle(overlay.Meter);
+Check(Math.Abs(dot-voice)<.1,$"0.15.2.3: the voice line lies exactly at the height of the recording dot ({dot:0.00}, {voice:0.00})");}
+            await Task.Delay(1500);Check(overlay.Meter.Amplitude<loud*.5,$"Without new levels the line sinks ({overlay.Meter.Amplitude:0.00})");
+             {await Until(()=>!overlay.Meter.Running,"The line rests in silence");double place=overlay.GlowPlace,light=overlay.GlowOpacity;await Task.Delay(600);double on=overlay.GlowPlace,after=overlay.GlowOpacity;
+             Check(light>=DictationOverlay.GlowStrength*.79&&light<=DictationOverlay.GlowStrength+.0001&&after>=DictationOverlay.GlowStrength*.79&&after<=DictationOverlay.GlowStrength+.0001&&(!LevelMeter.Animated||on!=place),$"0.15.3.0: the light travels on in silence, 8 to 10 % strong ({place:0} to {on:0}, {light:0.000}, {after:0.000})");}
             overlay.State("Loading model …");Check(!overlay.RecordingDotShown&&overlay.ShownState=="Loading model …","Other states are still words, without the dot");overlay.Live();
             Check(!overlay.ScreenChanged(),"The dictation window knows the screen it was placed on, so it moves only when the pointer goes to another screen");
             controller.FeedForTest(new float[16000]);await controller.End();await controller.Finished;
@@ -354,6 +383,9 @@ internal static class DictationTests
             var dd=settings.Dictation;Check(dd.AppendSpace&&dd.SubmitPlain&&!dd.RemoveFillers&&dd.MuteOutput&&dd.Prompts[0].Submit&&dd.HistoryDays==30&&dd.HistoryMax==200&&dd.KeepModelMinutes==0,"Settings › Dictation stores space, Enter, hesitation sounds, muting, the prompt's Enter switch, history limits and unloading");
             // 0.12.8.4: the open microphone is a choice of its own, off by default
             Check(panel.KeepMicrophoneOpen.IsChecked==false&&!new DictationOptions().KeepMicrophoneOpen,"0.12.8.4: keeping the microphone open is off by default");
+            Check(new DictationOptions().MicrophoneMinutes==5&&panel.MicrophoneMinutes.Items.Count==DictationOptions.MicrophoneChoices.Length,"0.15.2.1: after a dictation the microphone stays open for five minutes by default");
+            {var o=new DictationOptions{MicrophoneMinutes=-4};o.Normalize();Check(o.MicrophoneMinutes==0,"0.15.2.1: an invalid microphone time is repaired");}
+            panel.MicrophoneMinutes.SelectedIndex=0;panel.Store(settings);Check(settings.Dictation.MicrophoneMinutes==0,"0.15.2.1: Settings › Dictation stores that the microphone closes at once");
             panel.KeepMicrophoneOpen.IsChecked=true;panel.Store(settings);Check(settings.Dictation.KeepMicrophoneOpen,"0.12.8.4: Settings › Dictation stores the open microphone");settings.Dictation.KeepMicrophoneOpen=false;
             Console.WriteLine("PASS: dictation: window at the bottom without focus or frame, the main window's visualizer, recording dot in the scheme's second colour, ✕ in every phase, countdown before a prompt result, paste target check, orange icon, history page, shortcut check and settings");
         }finally{
@@ -361,6 +393,9 @@ internal static class DictationTests
             try{Directory.Delete(settings.DataFolder,true);}catch(IOException){}catch(UnauthorizedAccessException){}
         }
     }
+    static TextBlock? Find(DependencyObject root,string name){for(int i=0;i<System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);i++){var c=System.Windows.Media.VisualTreeHelper.GetChild(root,i);if(c is TextBlock t&&t.Name==name)return t;if(Find(c,name) is {} inner)return inner;}return null;}
+    // True when the text needs more room than it has (it would end with an ellipsis).
+    static bool Trimmed(TextBlock t){var copy=new TextBlock{Text=t.Text,FontSize=t.FontSize,FontFamily=t.FontFamily,TextWrapping=t.TextWrapping};copy.Measure(new Size(t.TextWrapping==TextWrapping.Wrap?t.ActualWidth+.5:double.PositiveInfinity,double.PositiveInfinity));return copy.DesiredSize.Width>t.ActualWidth+1||copy.DesiredSize.Height>t.ActualHeight+1;}
     static System.Windows.Media.Color Pixel(System.Windows.Media.Imaging.BitmapSource image,int x,int y){var converted=new System.Windows.Media.Imaging.FormatConvertedBitmap(image,System.Windows.Media.PixelFormats.Bgra32,null,0);var b=new byte[4];converted.CopyPixels(new Int32Rect(x,y,1,1),b,4,0);return System.Windows.Media.Color.FromArgb(b[3],b[2],b[1],b[0]);}
     // Learned voice segments (2026-12-01): every learned stretch is kept, can be deleted, and the voice print is computed again without it; old files keep their print as combined segments.
     internal static void VoiceSegments(){

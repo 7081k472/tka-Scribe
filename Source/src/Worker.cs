@@ -39,6 +39,13 @@ internal static class Worker
                 }catch(Exception){reply=Empty();}
                 writer.WriteLine(JsonSerializer.Serialize(reply));
             }
+            // 0.15.2.1: a dictation once more in one piece after Stop (stream -3, request id, sample count, audio); answered with an event of kind "whole".
+            void HandleWhole(long id,int length){
+                if(length<0||length>16000*60*60)throw new InvalidDataException("Invalid audio length");var bytes=reader.ReadBytes(length*4);if(bytes.Length!=length*4)throw new EndOfStreamException();
+                string text="";
+                if(parakeet)try{var whole=new float[length];Buffer.BlockCopy(bytes,0,whole,0,bytes.Length);text=string.Join(" ",DictationPieces.Split(whole).SelectMany(p=>recognizer.Refine(whole[p.From..(p.From+p.Length)],"auto")).Select(w=>w.Text.Trim()).Where(t=>t.Length>0));}catch(InvalidOperationException){text="";}
+                writer.WriteLine(JsonSerializer.Serialize(new TranscriptEvent(1,session,0,id,1,"whole",0,length/16.0,text)));
+            }
             void Drain(State state,int stream){
                     while(true) {
                         N.Check(N.nemo_speech_asr_stream_next(state.Handle,out var result)); if(result==IntPtr.Zero) break;
@@ -62,6 +69,7 @@ internal static class Worker
                     long seq=reader.ReadInt64(), start=reader.ReadInt64();
                     int flags=reader.ReadInt32(), count=reader.ReadInt32();
                     if(stream==-2){HandleRefine(seq,BitConverter.Int64BitsToDouble(start),count,flags);continue;}
+                    if(stream==-3){HandleWhole(seq,count);continue;}
                     if(stream<0 || stream>1 || count<0 || count>16000) throw new InvalidDataException("Invalid audio frame");
                     long processingStart=Clock.Ns;
                     var raw=reader.ReadBytes(count*4); if(raw.Length!=count*4) throw new EndOfStreamException();

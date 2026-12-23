@@ -21,8 +21,8 @@ internal sealed class SettingsWindow : Window
     internal Action PreviewModels=()=>{};
     internal DictationSettingsPanel? DictationPanel;
     internal Action PreviewScreenSettings=()=>{};internal Action<int> SelectTab=_=>{};internal Func<FrameworkElement?> CurrentTabContent=()=>null;
-    internal Func<string,bool> ConfirmDeleteProfile=text=>MessageBox.Show(text,"Speaker profiles",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes;
-    internal Func<string,bool> ConfirmDelete=text=>MessageBox.Show(text,"Delete model",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes;
+    internal Func<string,bool> ConfirmDeleteProfile=text=>Localization.Ask(text,"Speaker profiles");
+    internal Func<string,bool> ConfirmDelete=text=>Localization.Ask(text,"Delete model");
     public SettingsWindow(AppSettings settings,bool active,string? previewTheme=null,bool glossaryTab=false,bool summaryBusy=false,IStartupRegistration? startupRegistration=null,bool simpleView=false){
         Title=$"Settings · tka-Scribe {BuildInfo.Display}";Width=Math.Min(820,SystemParameters.WorkArea.Width*.9);Height=Math.Min(820,SystemParameters.WorkArea.Height*.9);MinHeight=Math.Min(320,SystemParameters.WorkArea.Height*.9);WindowStartupLocation=WindowStartupLocation.CenterOwner;FontFamily=AppTheme.UiFont;FontSize=14;UseLayoutRounding=true;
         Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse(MainWindow.Styles));AppTheme.Apply(this,previewTheme??settings.Theme);

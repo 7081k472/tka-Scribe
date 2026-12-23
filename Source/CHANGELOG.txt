@@ -1,3 +1,49 @@
+v0.15.3.0 2026-12-23 17:32 CET
+
+- GitHub release of the internal versions v0.15.2.1 to v0.15.2.3
+- Dictation window: fine voice line over pale bars, highest in the middle; new words fade in softly; a pale light travels behind it
+- Microphone and computer audio: the same voice line instead of the bars
+- Dictation window: always the same size, no border, shows the newest words
+- Parakeet: words no longer doubled or lost where two windows meet (dictation and meetings)
+- Dictation: the next one starts without loading the model again; microphone stays open for 5 minutes (Settings › Dictation, 0 to 30 minutes)
+- Dictation with Parakeet on the GPU: whole dictation recognized once more after Stop, fewer repeated words
+- Dictation: glossary terms corrected after recognition with every model
+- Computer audio: right time again after the PC was locked
+- German: Start recording, tray menu, taskbar menu and dialogs no longer in English
+- Display numbers in the middle of every display, also with different scaling
+- Fixed: crash when the program language changes
+- Updated: llama.cpp 1.2.0, NAudio 3.4.0
+- Installer and program are not code-signed
+
+
+v0.15.2.3 2026-12-23 17:17 CET
+
+- Voice line: finer, ends fade out, pale bars behind it (dictation window, microphone, computer audio)
+- Voice line follows the voice faster and more smoothly
+- Dictation window: line exactly at the height of the recording dot
+
+
+v0.15.2.2 2026-12-23 17:02 CET
+
+- Microphone, computer audio and dictation window: a fine voice line instead of the bars
+- Dictation window: new words fade in softly, a pale light follows the voice
+- German: Start recording, tray menu, taskbar menu and dialogs no longer in English
+- Display numbers in the middle of every display, also with different scaling
+
+
+v0.15.2.1 2026-12-23 16:13 CET
+
+- Parakeet: words no longer doubled or lost where two windows meet (dictation and meetings)
+- Dictation window: always the same size, no border, shows the newest words
+- Computer audio: right time again after the PC was locked
+- Fixed: crash when the program language changes
+- Dictation: the loaded model is used again, the next dictation starts without loading
+- Dictation: microphone stays open for 5 minutes after a dictation (Settings › Dictation, 0 to 30 minutes)
+- Dictation with Parakeet on the GPU: after Stop the whole dictation is recognized once more, fewer repeated words
+- Dictation: glossary terms corrected after recognition with every model
+- Updated: llama.cpp 1.2.0, NAudio 3.4.0
+
+
 v0.15.2.0 2026-12-15 09:53 CET
 
 - GitHub release of the internal versions v0.15.1.2 to v0.15.1.4

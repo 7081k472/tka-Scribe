@@ -32,8 +32,11 @@ internal static class Localization
     internal static void Set(string? language){
         bool german=Normalize(language)==German;if(german)Load();
         if(german==IsGerman)return;IsGerman=german;
-        if(Application.Current is {} app)foreach(Window window in app.Windows)Retranslate(window);
+        if(Application.Current is {} app)foreach(Window window in app.Windows)Retranslate(window);Changed?.Invoke();
     }
+    // Texts outside WPF (tray menu, taskbar list, Windows dialogs) are translated by those who show them, again after a change of language.
+    internal static event Action? Changed;
+    internal static bool Ask(string text,string title)=>MessageBox.Show(T(text),T(title),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes;
     static void Load(){
         if(loaded)return;loaded=true;
         try{
@@ -101,37 +104,34 @@ internal static class Localization
     static bool Neutral(string part)=>Regex.IsMatch(part,@"^[\d\s.,:%×x/+\-–()≈~<>=°]*(ms|s|GB|MB|KB|px|dB|Hz|kHz|%|×)?[\d\s.,:%×x/+\-–()≈~]*$")||KeepAsIs.Contains(part.Trim());
     internal static readonly HashSet<string> KeepAsIs=new(StringComparer.Ordinal){"tka-Scribe","Parakeet","Whisper","Cohere","Vulkan","CUDA","CPU","GPU","SSD","RAM","NPU","MP3","MP4","JPEG","PNG","OCR","AC","OK","Ctrl","Alt","Shift","Win"};
 
-    // Installed once: every TextBlock and window is translated when it is shown and whenever its text changes.
+    // Installed once: every TextBlock and window is translated when it gets its size (before it is drawn) and whenever its text changes.
+    // 0.15.2.2 (user report 2026-12-23: "Start recording" in the German program): this used Loaded until then, but WPF raises Loaded only in
+    // parts of the tree that hold a handler of their own, so many labels were never watched and stayed English after their next change.
+    // SizeChanged reaches every element; a binding of the text to an own property reports later changes and is released with the element.
     internal static void Install(){
         if(installed)return;installed=true;
-        EventManager.RegisterClassHandler(typeof(FrameworkElement),FrameworkElement.LoadedEvent,new RoutedEventHandler(OnLoaded),true);
-        EventManager.RegisterClassHandler(typeof(FrameworkElement),FrameworkElement.UnloadedEvent,new RoutedEventHandler(OnUnloaded),true);
+        EventManager.RegisterClassHandler(typeof(TextBlock),FrameworkElement.SizeChangedEvent,new SizeChangedEventHandler((sender,_)=>{var text=(TextBlock)sender;if((bool)text.GetValue(KeepProperty))return;Watch(text,TextBlock.TextProperty);Apply(text);}),true);
+        EventManager.RegisterClassHandler(typeof(Window),FrameworkElement.SizeChangedEvent,new SizeChangedEventHandler((sender,_)=>{var window=(Window)sender;Watch(window,Window.TitleProperty);ApplyTitle(window);}),true);
     }
-    static readonly DependencyPropertyDescriptor TextChange=DependencyPropertyDescriptor.FromProperty(TextBlock.TextProperty,typeof(TextBlock));
-    static readonly DependencyPropertyDescriptor TitleChange=DependencyPropertyDescriptor.FromProperty(Window.TitleProperty,typeof(Window));
-    static readonly HashSet<TextBlock> watched=new();
-    static void OnLoaded(object sender,RoutedEventArgs e){
-        if(!ReferenceEquals(sender,e.OriginalSource))return;
-        if(sender is TextBlock text&&!(bool)text.GetValue(KeepProperty)){if(watched.Add(text))TextChange.AddValueChanged(text,OnTextChanged);Apply(text);}
-        else if(sender is Window window){TitleChange.RemoveValueChanged(window,OnTitleChanged);TitleChange.AddValueChanged(window,OnTitleChanged);ApplyTitle(window);}
+    static readonly DependencyProperty SeenProperty=DependencyProperty.RegisterAttached("Seen",typeof(string),typeof(Localization),new PropertyMetadata(null,(d,_)=>{if(applying)return;if(d is TextBlock text)Apply(text);else if(d is Window window)ApplyTitle(window);}));
+    static void Watch(DependencyObject element,DependencyProperty property){
+        if(System.Windows.Data.BindingOperations.GetBindingExpressionBase(element,SeenProperty)==null)
+            System.Windows.Data.BindingOperations.SetBinding(element,SeenProperty,new System.Windows.Data.Binding{Path=new PropertyPath(property),RelativeSource=System.Windows.Data.RelativeSource.Self,Mode=System.Windows.Data.BindingMode.OneWay});
     }
-    static void OnUnloaded(object sender,RoutedEventArgs e){if(sender is TextBlock text&&watched.Remove(text))TextChange.RemoveValueChanged(text,OnTextChanged);}
     static bool applying;
-    static void OnTextChanged(object? sender,EventArgs e){if(!applying&&sender is TextBlock text)Apply(text);}
-    static void OnTitleChanged(object? sender,EventArgs e){if(!applying&&sender is Window window)ApplyTitle(window);}
     static void ApplyTitle(Window window){if(!loaded)return;string t=T(window.Title);if(t!=window.Title){applying=true;try{window.Title=t;}finally{applying=false;}}}
     static void Apply(TextBlock text){
         if(!loaded||(bool)text.GetValue(KeepProperty))return;
         applying=true;
         try{
-            if(text.Inlines.Count>1||text.Inlines.FirstInline is not (null or Run)){foreach(var run in Runs(text.Inlines)){string t=T(run.Text);if(t!=run.Text)run.Text=t;}}
+            if(text.Inlines.Count>1||text.Inlines.FirstInline is not (null or Run)){foreach(var run in Runs(text.Inlines).ToArray()){string t=T(run.Text); /* a copy: the new text changes the collection (crash 2026-12-14) */ if(t!=run.Text)run.Text=t;}}
             else{string t=T(text.Text);if(t!=text.Text)text.SetCurrentValue(TextBlock.TextProperty,t);else if(IsGerman&&System.Text.RegularExpressions.Regex.IsMatch(t,"[A-Za-z]{3}")&&!toEnglish.ContainsKey(t))Missing.Add(t);}
         }finally{applying=false;}
     }
     static IEnumerable<Run> Runs(InlineCollection inlines){foreach(var inline in inlines){if(inline is Run run)yield return run;else if(inline is Span span)foreach(var inner in Runs(span.Inlines))yield return inner;}}
     // A change of language: everything already shown is translated again (popups and pages that open later translate when they load).
     static void Retranslate(Window window){ApplyTitle(window);ApplyTree(window);}
-    internal static void ApplyTree(DependencyObject root){foreach(var item in Tree(root))if(item is TextBlock text)Apply(text);}
+    internal static void ApplyTree(DependencyObject root){foreach(var item in Tree(root).ToArray())if(item is TextBlock text)Apply(text);}
     static IEnumerable<DependencyObject> Tree(DependencyObject parent){
         yield return parent;
         int n=parent is Visual or System.Windows.Media.Media3D.Visual3D?VisualTreeHelper.GetChildrenCount(parent):0;

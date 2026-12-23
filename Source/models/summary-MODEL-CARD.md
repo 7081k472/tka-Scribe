@@ -1,6 +1,6 @@
 # Summary models (text only)
 
-tka-Scribe offers five models for the local Meeting Summary and the dictation prompts. All are Apache-2.0 GGUF files, pinned by repository revision, byte count and SHA-256 in `summary-fast.manifest.json`, `summary-medium.manifest.json`, `summary-balanced.manifest.json`, `summary-high.manifest.json` (Qwen by Unsloth) and `summary-bonsai25.manifest.json` (Ternary Bonsai 2.5 by PrismML). They run on the bundled llama.cpp b12977 CPU runtime (Program/Summary). No model reads images; text on screenshots is read separately by the OCR engine (Program/Ocr).
+tka-Scribe offers five models for the local Meeting Summary and the dictation prompts. All are Apache-2.0 GGUF files, pinned by repository revision, byte count and SHA-256 in `summary-fast.manifest.json`, `summary-medium.manifest.json`, `summary-balanced.manifest.json`, `summary-high.manifest.json` (Qwen by Unsloth) and `summary-bonsai25.manifest.json` (Ternary Bonsai 2.5 by PrismML). They run on the bundled llama.cpp b13368 CPU runtime (Program/Summary). No model reads images; text on screenshots is read separately by the OCR engine (Program/Ocr).
 
 | Level | Model | File | Size | Notes |
 | --- | --- | --- | --- | --- |

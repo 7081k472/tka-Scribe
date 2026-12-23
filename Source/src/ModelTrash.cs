@@ -8,7 +8,7 @@ namespace TkaScribe;
 internal sealed class ModelTrash
 {
     // Replaced in tests; the default asks with a standard confirmation.
-    internal static Func<string,bool> Confirm=text=>MessageBox.Show(text,"Delete model",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes;
+    internal static Func<string,bool> Confirm=text=>Localization.Ask(text,"Delete model");
     readonly string id;readonly Func<string?> blocker;readonly Action<string> status;readonly Action changed;readonly bool permanent;
     internal Button Button {get;}
     // permanent = the model is part of the application and is never offered for deletion (no trash button at all).

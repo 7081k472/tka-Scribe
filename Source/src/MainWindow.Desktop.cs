@@ -43,7 +43,7 @@ internal sealed partial class MainWindow
         try{
             string exe=Environment.ProcessPath??"";var list=new System.Windows.Shell.JumpList{ShowRecentCategory=false,ShowFrequentCategory=false};
             foreach(var (title,argument,note) in new[]{("Start recording","--control start-transcription","Start recording and transcription without screens and summary"),("Start recording with Screens","--control start-screens","Start with screen images of all displays"),("Start recording with Screens and Summary","--control start-summary","Start with screen images and automatic Meeting Summaries"),("Pause / resume","--control pause","Pause the running recording or resume it"),("Stop recording","--control stop","Stop the recording and finish the files")})
-                list.JumpItems.Add(new System.Windows.Shell.JumpTask{Title=title,Arguments=argument,Description=note,ApplicationPath=exe,IconResourcePath=exe,IconResourceIndex=0,WorkingDirectory=System.IO.Path.GetDirectoryName(exe)});
+                list.JumpItems.Add(new System.Windows.Shell.JumpTask{Title=Localization.T(title),Arguments=argument,Description=Localization.T(note),ApplicationPath=exe,IconResourcePath=exe,IconResourceIndex=0,WorkingDirectory=System.IO.Path.GetDirectoryName(exe)});
             System.Windows.Shell.JumpList.SetJumpList(Application.Current,list);list.Apply();
         }catch(Exception fault){Faults.Note("taskbar jump list",fault);}
     }
@@ -52,9 +52,11 @@ internal sealed partial class MainWindow
         EnsureTaskbarInfo();
         try{
             var ink=SystemColors.ControlTextColor;System.Windows.Media.ImageSource Glyph(string path){var d=new GeometryDrawing(new SolidColorBrush(ink),null,Geometry.Parse(path));var image=new DrawingImage(new DrawingGroup{Children={new GeometryDrawing(Brushes.Transparent,null,new RectangleGeometry(new Rect(0,0,24,24))),d}});image.Freeze();return image;}
-            foreach(var (tip,path,command) in new[]{("Start recording","M 7 4 L 20 12 L 7 20 Z",1),("Pause / resume","M 6 4 L 10 4 L 10 20 L 6 20 Z M 14 4 L 18 4 L 18 20 L 14 20 Z",2),("Stop recording","M 5 5 L 19 5 L 19 19 L 5 19 Z",3)}){var thumb=new System.Windows.Shell.ThumbButtonInfo{Description=tip,ImageSource=Glyph(path),DismissWhenClicked=false};int id=command;thumb.Click+=(_,_)=>RemoteControl(id);TaskbarItemInfo!.ThumbButtonInfos.Add(thumb);}
+            foreach(var (tip,path,command) in new[]{("Start recording","M 7 4 L 20 12 L 7 20 Z",1),("Pause / resume","M 6 4 L 10 4 L 10 20 L 6 20 Z M 14 4 L 18 4 L 18 20 L 14 20 Z",2),("Stop recording","M 5 5 L 19 5 L 19 19 L 5 19 Z",3)}){var thumb=new System.Windows.Shell.ThumbButtonInfo{Description=Localization.T(tip),ImageSource=Glyph(path),DismissWhenClicked=false};int id=command;thumb.Click+=(_,_)=>RemoteControl(id);TaskbarItemInfo!.ThumbButtonInfos.Add(thumb);}
         }catch(Exception fault){Faults.Note("taskbar buttons",fault);}
     }
+    // After a change of the program language: the taskbar list and the tips of the three buttons.
+    void TranslateTaskbar(){SetUpTaskbar();string[] tips=["Start recording","Pause / resume","Stop recording"];if(TaskbarItemInfo is {} info)for(int i=0;i<Math.Min(tips.Length,info.ThumbButtonInfos.Count);i++)info.ThumbButtonInfos[i].Description=Localization.T(tips[i]);}
     void EnsureTaskbarInfo(){TaskbarItemInfo??=new System.Windows.Shell.TaskbarItemInfo();}
     static System.Windows.Media.Imaging.BitmapSource SchemeIcon()=>System.Windows.Media.Imaging.BitmapDecoder.Create(new Uri("pack://application:,,,/assets/"+(AppTheme.Scheme=="classic"?"tka-Scribe-classic.ico":"tka-Scribe.ico")),System.Windows.Media.Imaging.BitmapCreateOptions.PreservePixelFormat,System.Windows.Media.Imaging.BitmapCacheOption.OnLoad).Frames.OrderByDescending(f=>f.PixelWidth).First();
     // The programme icon with a dot in the accent colour at its lower right corner: shown on the taskbar button while a recording runs.

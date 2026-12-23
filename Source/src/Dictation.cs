@@ -58,6 +58,10 @@ internal sealed class DictationOptions
     // moment the shortcut is pressed (no 0.3–3 s for opening the device). Default off: Windows then shows the microphone as in use all the time,
     // and a Bluetooth headset stays in its call mode (lower sound quality for music). Nothing is stored or recognized outside a dictation.
     public bool KeepMicrophoneOpen {get;set;}
+    // 0.15.2.1 (user request 2026-12-23): minutes the microphone stays open after a dictation, so the next one starts at once (two thirds of the
+    // dictations follow within five minutes); 0 = it closes at once, as before. Without meaning while KeepMicrophoneOpen is on.
+    public static readonly int[] MicrophoneChoices=[0,2,5,10,30];
+    public int MicrophoneMinutes {get;set;}=5;
     // The dictation history is kept for this many days (0 = always) and at most this many dictations (0 = no limit); older ones are deleted
     // with their audio (0.12.4). Default: everything is kept, as before.
     public static readonly int[] HistoryDayChoices=[0,7,30,90,365],HistoryCountChoices=[0,50,200,1000];
@@ -93,6 +97,7 @@ internal sealed class DictationOptions
         WritingStyle??="";if(WritingStyle.Length==0&&!string.IsNullOrWhiteSpace(StyleExamples))WritingStyle=StyleExamples.Trim();StyleExamples=null;if(WritingStyle.Length>4000)WritingStyle=WritingStyle[..4000];
         if(!Countdowns.Contains(CountdownSeconds))CountdownSeconds=3;
         if(Sounds==false){StartSound=false;StopSound=false;CountdownTicks=false;}Sounds=null;
+        MicrophoneMinutes=Math.Clamp(MicrophoneMinutes,0,120);
         KeepModelMinutes=KeepModelMinutes<0?-1:Math.Clamp(KeepModelMinutes,0,120);
         HistoryDays=Math.Clamp(HistoryDays,0,3650);HistoryMax=Math.Clamp(HistoryMax,0,100000);
         Prompts=(Prompts??DefaultPrompts()).Where(p=>p!=null&&!string.IsNullOrWhiteSpace(p.Name)&&!string.IsNullOrWhiteSpace(p.Text)).Take(MaxPrompts).Select(Modernize).Select(p=>new DictationPrompt{Name=p.Name.Trim().Length>40?p.Name.Trim()[..40]:p.Name.Trim(),Text=p.Text.Trim().Length>2000?p.Text.Trim()[..2000]:p.Text.Trim(),Submit=p.Submit}).ToList();

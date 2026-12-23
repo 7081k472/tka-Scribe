@@ -63,6 +63,11 @@
   "Finish saving and fully quit. Closing through X only minimizes to tray.": "Speichern abschließen und vollständig beenden. Schließen mit X minimiert nur in den Infobereich.",
   "Ready": "Bereit",
   "Start recording": "Aufnahme starten",
+  "Audio and video files": "Audio- und Videodateien",
+  "All files": "Alle Dateien",
+  "tka-Scribe update": "tka-Scribe-Update",
+  "The update could not be installed:": "Das Update konnte nicht installiert werden:",
+  "The previous version stays in place and starts again.": "Die bisherige Version bleibt erhalten und startet wieder.",
   "Start recording with Screens": "Aufnahme mit Bildschirmen starten",
   "Start recording with Screens and Summary": "Aufnahme mit Bildschirmen und Zusammenfassung starten",
   "Pause / resume": "Pause / fortsetzen",
@@ -188,7 +193,10 @@
   "Dictate, then choose a prompt": "Diktieren, dann Prompt wählen",
   "Click a box and press the new combination (with Ctrl, Alt or Win).": "Klicken Sie in ein Feld und drücken Sie die neue Kombination (mit Strg, Alt oder Win).",
   "How the shortcut works": "So funktioniert das Tastenkürzel",
-  "Without this the microphone opens when you press the shortcut: on most devices in a few tenths of a second, on Bluetooth headsets up to about 2 seconds; the start sound tells you when it records. With it the dictation starts at once, but Windows shows the microphone as in use all the time and a Bluetooth headset stays in its call mode. Audio outside a dictation is discarded at once, never stored.": "Ohne diese Option öffnet sich das Mikrofon erst beim Drücken des Tastenkürzels: bei den meisten Geräten in wenigen Zehntelsekunden, bei Bluetooth-Headsets in bis zu etwa 2 Sekunden; der Startton zeigt an, wann aufgenommen wird. Mit der Option startet das Diktat sofort, aber Windows zeigt das Mikrofon ständig als belegt an und ein Bluetooth-Headset bleibt im Anrufmodus. Audio außerhalb eines Diktats wird sofort verworfen, nie gespeichert.",
+  "Opening the microphone takes about a second on many devices, on Bluetooth headsets up to about 2 seconds; the start sound tells you when it records. While it stays open the next dictation starts at once, but Windows shows the microphone as in use and a Bluetooth headset stays in its call mode. Audio outside a dictation is discarded at once, never stored.": "Das Öffnen des Mikrofons dauert auf vielen Geräten etwa eine Sekunde, bei Bluetooth-Headsets bis etwa 2 Sekunden; der Startton zeigt, wann es aufnimmt. Solange es offen bleibt, startet das nächste Diktat sofort, aber Windows zeigt das Mikrofon als belegt und ein Bluetooth-Headset bleibt im Anrufmodus. Audio außerhalb eines Diktats wird sofort verworfen, nie gespeichert.",
+  "Keep the microphone open after a dictation": "Mikrofon nach einem Diktat offen halten",
+  "Off · close it at once": "Aus · sofort schließen",
+  "5 minutes (default)": "5 Minuten (Standard)",
   "Uses the summary model and the terms from Settings › Glossary. Only spelling, punctuation and obviously misheard words change; wording, order and tone stay. Without a prompt a dictation takes about 1–3 seconds longer (estimate).": "Verwendet das Zusammenfassungsmodell und die Begriffe aus Einstellungen › Glossar. Nur Rechtschreibung, Zeichensetzung und offensichtlich falsch verstandene Wörter ändern sich; Wortlaut, Reihenfolge und Ton bleiben. Ohne Prompt dauert ein Diktat etwa 1–3 Sekunden länger (Schätzung).",
   "Pasting": "Einfügen",
   "Sounds": "Töne",
@@ -679,7 +687,7 @@
   "28 languages": "28 Sprachen",
   "Original language": "Originalsprache",
   "Yes": "Ja",
-  "Runtime: llama.cpp b12977 (multimodal audio, the runtime of the summary models)": "Laufzeit: llama.cpp b12977 (multimodales Audio, die Laufzeit der Zusammenfassungsmodelle)",
+  "Runtime: llama.cpp b13368 (multimodal audio, the runtime of the summary models)": "Laufzeit: llama.cpp b13368 (multimodales Audio, die Laufzeit der Zusammenfassungsmodelle)",
   "Runtime: transcribe.cpp 0.6.0": "Laufzeit: transcribe.cpp 0.6.0",
   "Runtime: NeMo-Speech.cpp 0.3.1": "Laufzeit: NeMo-Speech.cpp 0.3.1",
   "25 languages": "25 Sprachen",
@@ -1631,6 +1639,14 @@
   [
    "(?<g0>.+?)\\ tokens",
    "${g0} Token"
+  ],
+  [
+   "Delete\\ (?<g0>.+?)\\ \\((?<g1>[^()]+)\\)\\ from\\ the\\ models\\ folder\\?\\\n\\\nFiles\\ shared\\ with\\ another\\ installed\\ model\\ stay\\.\\ You\\ can\\ download\\ it\\ again\\ later\\.",
+   "${g0} (${g1}) aus dem Modellordner löschen?\n\nDateien, die ein anderes installiertes Modell mitbenutzt, bleiben erhalten. Sie können es später erneut herunterladen."
+  ],
+  [
+   "Delete\\ (?<g0>.+?)\\ \\((?<g1>[^()]+)\\)\\ from\\ the\\ models\\ folder\\?\\\n\\\nYou\\ can\\ download\\ it\\ again\\ later\\.",
+   "${g0} (${g1}) aus dem Modellordner löschen?\n\nSie können es später erneut herunterladen."
   ],
   [
    "(?<g0>.+?)\\ steps",

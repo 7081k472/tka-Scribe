@@ -63,7 +63,7 @@ internal static class PrecisionUiTests
                  Require(taskManagerOpens==1,"0.12.9.9: a click on the load display opens the Windows Task Manager");
                  {var helperBox=Tree(owner).OfType<Button>().Single(b=>b.Name=="ScribeHelper");Require(helperBox.Template.Triggers.Count==0&&helperBox.Cursor==System.Windows.Input.Cursors.Hand&&helperBox.FocusVisualStyle!=null,"0.15.0.1: the Scribe Helper has no hover effect, only the hand cursor; keyboard focus still shows a frame");var switchBox=Tree(owner).OfType<Border>().Single(b=>b.Name=="ViewSwitchTrack");double Right(FrameworkElement e)=>e.TranslatePoint(new Point(e.ActualWidth,0),owner).X;double Left(FrameworkElement e)=>e.TranslatePoint(new Point(0,0),owner).X;
                   Require(Math.Abs(Left(switchBox)-Right(helperBox)-MainWindow.HelperSwitchGap)<1,$"0.12.9.18: the helper walks right before the Simple/Extended switch (box {Right(helperBox):0.#}, switch {Left(switchBox):0.#})");}
-                 Require(designed.SourceMeters.All(m=>m.Plain&&m.Background==null&&m.IsVisible&&m.Parent is DockPanel),"0.12.9.9: microphone and computer audio meters show only the bars, without a grey box");
+                 Require(designed.SourceMeters.All(m=>m.IsVisible&&m.Parent is DockPanel&&m.ActualWidth==LevelMeter.LineWidth),"0.15.2.2: microphone and computer audio show the voice line");
                  var dotChip=designed.RecognitionMenu.Chip;string dotModel=designed.RecognitionMenu.SelectedId;object dotHolder=new();
                  if(dotChip.DotKey!="Muted"){
                   ModelResidency.Released(dotHolder);dotChip.Show(dotChip.FullName,"ready",dotModel);bool dotIdle=dotChip.DotKey=="Navy";

@@ -8,7 +8,7 @@ internal sealed record RecognitionProfile(string Id,string ShortName,string Exac
     public string Output=>Translates?"English translation":"Original language";
     public string GlossaryLabel=>"Glossary: "+(Glossary?"Yes":"No");
     public string Facts=>$"{Languages} · {Output} · {GlossaryLabel}";
-    public string Identity=>$"{ExactName}\n{Facts}\n{Character}\nWeights: {Models.FileName(Id)}\nSHA-256: {Models.Hash(Id)}\n{Revision}\n"+(Models.IsWhisper(Id)?"Runtime: whisper.cpp b5907 (5eaee0cc9024eb9e9a99469199920c8b7f5cb9ec)":Models.IsQwenAsr(Id)?"Runtime: llama.cpp b12977 (multimodal audio, the runtime of the summary models)":Models.IsCohere(Id)?"Runtime: transcribe.cpp 0.6.0":"Runtime: NeMo-Speech.cpp 0.3.1");
+    public string Identity=>$"{ExactName}\n{Facts}\n{Character}\nWeights: {Models.FileName(Id)}\nSHA-256: {Models.Hash(Id)}\n{Revision}\n"+(Models.IsWhisper(Id)?"Runtime: whisper.cpp b5907 (5eaee0cc9024eb9e9a99469199920c8b7f5cb9ec)":Models.IsQwenAsr(Id)?"Runtime: llama.cpp b13368 (multimodal audio, the runtime of the summary models)":Models.IsCohere(Id)?"Runtime: transcribe.cpp 0.6.0":"Runtime: NeMo-Speech.cpp 0.3.1");
 }
 
 // Ordinal guidance, deliberately not percentages or a claim of one universal

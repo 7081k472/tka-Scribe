@@ -95,6 +95,12 @@ internal sealed class TrayController : IDisposable
 {
     bool disposed;string lastStatus="";readonly Forms.NotifyIcon icon;readonly Forms.ContextMenuStrip menu;readonly Forms.ToolStripMenuItem state;readonly Drawing.Icon image;
     internal IReadOnlyList<string> MenuTexts=>menu.Items.OfType<Forms.ToolStripItem>().Select(i=>i.Text).ToArray();
+    // 0.15.2.2 (user report 2026-12-23): the tray menu follows the program language; Tag keeps the English text.
+    void Translate(){
+        if(disposed)return;
+        foreach(var item in menu.Items.OfType<Forms.ToolStripMenuItem>()){item.Tag??=item.Text;item.Text=Localization.T((string)item.Tag);if(!string.IsNullOrEmpty(item.ToolTipText)){item.AccessibleDescription??=item.ToolTipText;item.ToolTipText=Localization.T(item.AccessibleDescription);}}
+        icon.Text="tka-Scribe · "+state.Text;
+    }
     internal Forms.ToolStripItem? Item(string text)=>menu.Items.OfType<Forms.ToolStripItem>().FirstOrDefault(i=>i.Text==text);
     // control: 1 start (switches as they are), 2 pause/resume, 3 stop, 4 transcription only, 5 plus screens, 6 plus screens and summary, 7 toggle screens.
     // available tells whether a command can be used right now; screensOn is the state of the Screens switch (the check mark of "Toggle Screens").
@@ -113,7 +119,7 @@ internal sealed class TrayController : IDisposable
         menu.Opening+=(_,_)=>{foreach(var (item,command) in recording){if(available!=null)item.Enabled=available(command);if(command==7)item.Checked=screensOn?.Invoke()??false;}};
         menu.Items.Add(exit);
         menu.Opening+=(_,_)=>{Drawing.Color background=Color(owner,"Card"),foreground=Color(owner,"Ink"),hover=Color(owner,"Control"),line=Color(owner,"Line");menu.BackColor=background;menu.ForeColor=foreground;foreach(Forms.ToolStripItem item in menu.Items){item.ForeColor=foreground;item.BackColor=background;}menu.Renderer=new Forms.ToolStripProfessionalRenderer(new FlatColors(background,hover,line)){RoundedEdges=false};};
-        icon=new(){Icon=image,Text="tka-Scribe · Ready",ContextMenuStrip=menu,Visible=true};icon.DoubleClick+=(_,_)=>owner.Dispatcher.BeginInvoke(show);
+        icon=new(){Icon=image,Text="tka-Scribe · Ready",ContextMenuStrip=menu,Visible=true};icon.DoubleClick+=(_,_)=>owner.Dispatcher.BeginInvoke(show);Translate();Localization.Changed+=Translate;
     }
     static Drawing.Color Color(Window window,string name){var color=((System.Windows.Media.SolidColorBrush)window.FindResource(name)).Color;return Drawing.Color.FromArgb(color.R,color.G,color.B);}
     // A dot in the accent colour at the lower right of the tray icon while a recording runs.
@@ -135,9 +141,9 @@ internal sealed class TrayController : IDisposable
         var encoder=new System.Windows.Media.Imaging.PngBitmapEncoder();encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(picture));using var memory=new MemoryStream();encoder.Save(memory);memory.Position=0;
         using var bitmap=new Drawing.Bitmap(memory);IntPtr handle=bitmap.GetHicon();using var created=Drawing.Icon.FromHandle(handle);var copy=(Drawing.Icon)created.Clone();DestroyIcon(handle);icon.Icon=copy;dictating?.Dispose();dictating=copy;
     }
-    internal void Status(string text){if(disposed||lastStatus==text)return;lastStatus=text;state.Text=text;icon.Text="tka-Scribe · "+text;}
+    internal void Status(string text){if(disposed||lastStatus==text)return;lastStatus=text;state.Tag=text;Translate();}
     internal static string TrayIconFile(string scheme)=>scheme=="quiet"?"tka-Scribe.ico":"tka-Scribe-classic.ico";
-    public void Dispose(){if(disposed)return;disposed=true;icon.Visible=false;icon.Dispose();menu.Dispose();image.Dispose();dotted?.Dispose();}
+    public void Dispose(){if(disposed)return;disposed=true;Localization.Changed-=Translate;icon.Visible=false;icon.Dispose();menu.Dispose();image.Dispose();dotted?.Dispose();}
     sealed class FlatColors(Drawing.Color surface,Drawing.Color hover,Drawing.Color line):Forms.ProfessionalColorTable
     {
         public override Drawing.Color ToolStripDropDownBackground=>surface;public override Drawing.Color ImageMarginGradientBegin=>surface;public override Drawing.Color ImageMarginGradientMiddle=>surface;public override Drawing.Color ImageMarginGradientEnd=>surface;

@@ -139,8 +139,9 @@ internal sealed class TranslationModelChip : UserControl
 internal sealed partial class MainWindow
 {
     readonly TextBlock startLabel=new(){Name="StartLabel",Text="Start recording",FontWeight=FontWeights.SemiBold,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(6,0,0,0)};
+    string startShown="Start recording";
     void UpdateTransport(){
-        bool active=stop.IsEnabled||pause.IsEnabled||paused;string text=paused?"Resume":"Start recording";if(startLabel.Text!=text)startLabel.Text=text;
+        bool active=stop.IsEnabled||pause.IsEnabled||paused;string text=paused?"Resume":"Start recording";if(startShown!=text)startLabel.Text=startShown=text; /* compared in English: the label itself may show German */
         var playShown=play.IsEnabled||!active?Visibility.Visible:Visibility.Collapsed;var others=active?Visibility.Visible:Visibility.Collapsed;
         // the translation chip only while the translation is on (the summary chip lives in the summary column)
         if(statusTranslation!=null){var translationShown=translationOpen?Visibility.Visible:Visibility.Collapsed;if(statusTranslation.Visibility!=translationShown)statusTranslation.Visibility=translationShown;}

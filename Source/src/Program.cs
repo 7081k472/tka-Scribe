@@ -63,6 +63,7 @@ internal static class Program
         if(args.Length>=5 && args[0]=="--echo-eval-synthetic")return EchoTests.Synthetic(args[1..]).GetAwaiter().GetResult();
         if(args.Length>1 && args[0]=="--overlay-frame")return DictationTests.FrameCheck(args[1],args.Contains("keep"));
         if(args.Length>1 && args[0]=="--help-eval")return HelpTests.Eval(args[1..]);
+        if(args.Length>0 && args[0]=="--quality-test"){QualityTests.Unit(args.Length>1?args[1]:null);return 0;}
         if(args.Length>1 && args[0]=="--dictation-eval")return DictationTests.Eval(args[1],args.Length>2?int.Parse(args[2]):-1);
         if(args.Length>0 && args[0]=="--echo-unit"){EchoTests.Unit();return 0;}
         if(args.Length>=4 && args[0]=="--isolator-eval")return IsolatorTests.Eval(args[1..]).GetAwaiter().GetResult();

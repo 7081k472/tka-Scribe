@@ -21,7 +21,7 @@ internal sealed record FileTranscriptionResult(string Folder,string TranscriptPa
 internal sealed class FileTranscriber(AppSettings settings,Action<string> status)
 {
     internal static readonly string[] Extensions=[".mp3",".wav",".m4a",".flac",".ogg",".opus",".aac",".wma",".mp4",".m4v",".mkv",".mov",".webm",".avi"];
-    internal static string DialogFilter=>"Audio and video files|"+string.Join(";",Extensions.Select(e=>"*"+e))+"|All files|*.*";
+    internal static string DialogFilter=>Localization.T("Audio and video files")+"|"+string.Join(";",Extensions.Select(e=>"*"+e))+"|"+Localization.T("All files")+"|*.*";
     // Chunk of audio per frame (320 ms) and the amount that may wait for the recognizer.
     const int ChunkSamples=5120,MaximumPending=48000;
     static readonly Regex DurationLine=new(@"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)",RegexOptions.Compiled);

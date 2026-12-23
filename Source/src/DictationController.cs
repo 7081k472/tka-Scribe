@@ -19,6 +19,15 @@ internal sealed class DictationController : IAsyncDisposable
     Capture? capture;readonly List<float> audio=new();readonly object gate=new();bool captureStopped=true;
     // 0.12.8.4: the microphone kept open between dictations (Settings › Dictation › Keep the microphone open), for the device it was opened on.
     Capture? openMic;string? openMicKey;bool warmedWindow;
+    // 0.15.2.1: after a dictation the microphone stays open for some minutes (MicrophoneMinutes); the timer closes it.
+    DispatcherTimer? micTimer;bool micWaiting;
+    bool KeepsMicrophone=>settings.Dictation.Enabled&&(settings.Dictation.KeepMicrophoneOpen||settings.Dictation.MicrophoneMinutes>0);
+    void CloseMicrophoneLater(){
+        int minutes=settings.Dictation.MicrophoneMinutes;if(settings.Dictation.KeepMicrophoneOpen||minutes<=0)return;
+        micTimer??=new DispatcherTimer(TimeSpan.FromMinutes(5),DispatcherPriority.Background,(_,_)=>{micTimer!.Stop();micWaiting=false;if(phase==Phase.Idle)ReadyMicrophone();},dispatcher);
+        micTimer.Stop();micTimer.Interval=MicrophoneTimeForTest??TimeSpan.FromMinutes(minutes);micWaiting=true;micTimer.Start();
+    }
+    internal TimeSpan? MicrophoneTimeForTest;
     Task<Engine?>? engineTask;Task? feeder;readonly Segments segments=new();CancellationTokenSource? run;TaskCompletionSource<bool>? countdownDone;
     SummaryModel? rewriter;DispatcherTimer? unloadTimer;DateTimeOffset started;string modelName="";long lastLevelTicks;
     float heardPeak;bool silenceShown;
@@ -98,9 +107,9 @@ internal sealed class DictationController : IAsyncDisposable
         if(blocked()){var o=View();o.Message("Dictation is not available right now · a recording is being finished or files are transcribed");HideLater(2500);return;}
         string id=settings.Recognition.SelectedModel;
         if(TranscribeForTest==null&&!ModelStore.Installed(id)){var o=View();o.Message(Models.Name(id)+" is not installed · download it in Settings › Models");HideLater(3500);return;}
-        SetPhase(Phase.Recording);withPrompt=prompt;target=TargetForTest?.Invoke()??TextPaste.GetForegroundWindow();started=DateTimeOffset.Now;modelName=Models.Name(id);
+        SetPhase(Phase.Recording);withPrompt=prompt;micTimer?.Stop();micWaiting=false;target=TargetForTest?.Invoke()??TextPaste.GetForegroundWindow();started=DateTimeOffset.Now;modelName=Models.Name(id);
         lock(gate){audio.Clear();captureStopped=false;}lock(segments)segments.Clear();run=new();var token=run.Token;
-        heardPeak=0;silenceShown=false;microphoneReady=0;pressedTicks=Stopwatch.GetTimestamp();StartTimes=new();
+        heardPeak=0;silenceShown=false;microphoneReady=0;pressedTicks=Stopwatch.GetTimestamp();beganNs=Clock.Ns;StartTimes=new();
         // 0.12.6: the window comes first (it says at once that the shortcut was heard); everything slow runs afterwards or off the UI thread.
         var view=View();view.Reset(false);view.Recording("Starting microphone …");view.PromptsButton.Visibility=prompt?System.Windows.Visibility.Collapsed:System.Windows.Visibility.Visible;
         var times=StartTimes;dispatcher.InvokeAsync(()=>times.WindowMs=Since(pressedTicks),DispatcherPriority.Loaded);
@@ -123,8 +132,8 @@ internal sealed class DictationController : IAsyncDisposable
     }
     // 0.12.6: the start sound plays when the microphone really delivers audio, so everything said after the sound is recorded. The microphone
     // is opened before the sound (on its own thread); on most devices this takes a few hundredths of a second, on Bluetooth headsets longer.
-    int microphoneReady;long pressedTicks;
-    internal sealed class StartTiming{public double WindowMs=-1,MicrophoneMs=-1,ModelMs=-1,DeviceMs=-1;public bool ModelWasReady,MicrophoneKeptOpen;}
+    int microphoneReady;long pressedTicks,beganNs;
+    internal sealed class StartTiming{public double WindowMs=-1,MicrophoneMs=-1,ModelMs=-1,DeviceMs=-1,WholeMs=-1;public bool ModelWasReady,MicrophoneKeptOpen;}
     // 0.12.8.7: a passing note of the capture (an audio gap was marked, the device reconnected) goes to the status line; the dictation window
     // keeps its recording dot. Only a microphone that is not available replaces it ("Microphone · …").
     internal static bool ShowsInWindow(string message)=>message.Contains("unavailable",StringComparison.OrdinalIgnoreCase)||message.Contains("failed",StringComparison.OrdinalIgnoreCase);
@@ -138,7 +147,8 @@ internal sealed class DictationController : IAsyncDisposable
     internal void ReadyMicrophone(){
         if(disposed||NoMicrophoneForTest)return;var o=settings.Dictation;
         if(!o.Enabled){CloseMicrophone();MicrophonePrep.Drop();return;}
-        if(!o.KeepMicrophoneOpen){CloseMicrophone();MicrophonePrep.Warm(settings.MicrophoneId);return;}
+        if(!o.KeepMicrophoneOpen&&micWaiting&&o.MicrophoneMinutes>0&&openMic is {FatalError:null}&&openMicKey==settings.MicrophoneId)return;
+        if(!o.KeepMicrophoneOpen){micTimer?.Stop();micWaiting=false;CloseMicrophone();MicrophonePrep.Warm(settings.MicrophoneId);return;}
         if(openMic!=null&&(openMicKey!=settings.MicrophoneId||openMic.FatalError!=null))CloseMicrophone();
         if(openMic==null&&phase==Phase.Idle){try{var c=NewCapture();c.Start();openMic=c;openMicKey=settings.MicrophoneId;}catch(Exception ex){status("Dictation · the microphone could not be kept open: "+ex.Message);}}
     }
@@ -192,10 +202,10 @@ internal sealed class DictationController : IAsyncDisposable
         if(DictationSilence.NoticeChange(silenceShown,heard,heardPeak) is bool show){silenceShown=show;dispatcher.InvokeAsync(()=>{if(phase!=Phase.Recording)return;if(show)overlay?.State(DictationSilence.Notice);else overlay?.Live();});}
     }
     // 0.12.7.3: the frequency bands of the microphone for the visualizer, as in the main window (Capture measures them per packet); at most
-    // about 30 updates per second reach the window.
+    // about 60 updates per second reach the window.
     void Bands(float[] bands){
         if(phase!=Phase.Recording)return; // a microphone kept open measures all the time; only a dictation shows it
-        long now=Environment.TickCount64;if(now-Interlocked.Read(ref lastLevelTicks)<30)return;Interlocked.Exchange(ref lastLevelTicks,now);
+        long now=Environment.TickCount64;if(now-Interlocked.Read(ref lastLevelTicks)<15)return;Interlocked.Exchange(ref lastLevelTicks,now);
         dispatcher.InvokeAsync(()=>{if(phase==Phase.Recording)overlay?.Level(bands);});
     }
     internal void FeedForTest(float[] samples){lock(gate)audio.AddRange(samples);}
@@ -214,24 +224,31 @@ internal sealed class DictationController : IAsyncDisposable
     Task<Engine?>? spare;string spareKey="";DispatcherTimer? spareTimer;bool disposed;
     string EngineKey(string id)=>id+"|"+System.Text.Json.JsonSerializer.Serialize(settings.Recognition)+"|"+settings.LevelAdjustment+"|"+string.Join("\n",settings.GlossaryTerms??[]);
     internal bool EngineKeptReady=>spare!=null;
+    // Model and settings of the engine in use; Reused counts dictations that took over a loaded model (tests).
+    string engineModel="",engineKey="";internal int Reused {get;private set;}
+    // The whole dictation once more in one piece: only when it was longer than one window and the graphics chip computes it (about 1 s per minute).
+    bool WholePass(Engine engine,float[] samples)=>Models.IsParakeet(engineModel)&&engine.OnGpu&&samples.Length>(settings.Recognition.Parakeet.WindowSeconds+settings.Recognition.Parakeet.RightContextSeconds)*16000&&!DictationSilence.Only(samples);
     Task<Engine?> TakeEngine(string id){
+        engineModel=id;engineKey=EngineKey(id);
         var times=StartTimes;long from=pressedTicks;var ready=spare;spare=null;spareTimer?.Stop();
-        if(ready!=null&&spareKey==EngineKey(id)&&!(ready.IsCompleted&&(!ready.IsCompletedSuccessfully||ready.Result==null||ready.Result.Failed))){times.ModelWasReady=ready.IsCompletedSuccessfully;return Measure(ready);}
+        if(ready!=null&&spareKey==EngineKey(id)&&!(ready.IsCompleted&&(!ready.IsCompletedSuccessfully||ready.Result==null||ready.Result.Failed))){times.ModelWasReady=ready.IsCompletedSuccessfully;if(ready.IsCompletedSuccessfully&&ready.Result!.FeedSequence>0)Reused++;return Measure(ready);}
         if(ready!=null)_=DisposeEngine(ready);
         return Measure(Task.Run(()=>StartEngine(id,run?.Token??CancellationToken.None)));
         async Task<Engine?> Measure(Task<Engine?> task){var engine=await task;times.ModelMs=Since(from);return engine;}
     }
-    void KeepEngineReady(){
-        if(disposed||TranscribeForTest!=null||!settings.Dictation.Enabled||settings.Dictation.KeepModelMinutes==0||spare!=null)return;
-        string id=settings.Recognition.SelectedModel;if(!ModelStore.Installed(id))return;
-        spareKey=EngineKey(id);spare=Task.Run(async()=>{await Task.Delay(1500);return await StartEngine(id,CancellationToken.None);});
+    // used: the engine of the dictation that just ended; it is kept as it is when it still fits the settings (0.15.2.1), otherwise a new one starts.
+    void KeepEngineReady(Task<Engine?>? used=null){
+        string id=settings.Recognition.SelectedModel;
+        if(disposed||TranscribeForTest!=null||!settings.Dictation.Enabled||settings.Dictation.KeepModelMinutes==0||spare!=null||!ModelStore.Installed(id)){if(used!=null)_=DisposeEngine(used);return;}
+        string key=EngineKey(id);if(used!=null&&engineKey!=key){_=DisposeEngine(used);used=null;}
+        spareKey=key;spare=used??Task.Run(async()=>{await Task.Delay(1500);return await StartEngine(id,CancellationToken.None);});
         int minutes=settings.Dictation.KeepModelMinutes;if(minutes<0)return;
         spareTimer??=new DispatcherTimer(TimeSpan.FromMinutes(10),DispatcherPriority.Background,(_,_)=>{spareTimer!.Stop();if(phase==Phase.Idle)DropSpare();},dispatcher);
         spareTimer.Stop();spareTimer.Interval=TimeSpan.FromMinutes(minutes);spareTimer.Start();
     }
     void DropSpare(){var s=spare;spare=null;spareTimer?.Stop();if(s!=null)_=DisposeEngine(s);}
     static async Task DisposeEngine(Task<Engine?> task){try{var engine=await task;if(engine!=null){engine.FinalizationTimeout=TimeSpan.FromSeconds(1);await engine.DisposeAsync();}}catch(Exception fault){Faults.Note("closing the dictation model",fault);}}
-    internal string StartSummary(){var t=StartTimes;return $"window {Ms(t.WindowMs)} · microphone {Ms(t.MicrophoneMs)}{(t.MicrophoneKeptOpen?" (kept open)":t.DeviceMs>=0?" (device open "+Ms(t.DeviceMs)+")":"")} · model {(t.ModelWasReady?"kept ready":Ms(t.ModelMs))}";static string Ms(double v)=>v<0?"–":v.ToString("0",System.Globalization.CultureInfo.InvariantCulture)+" ms";}
+    internal string StartSummary(){var t=StartTimes;return $"window {Ms(t.WindowMs)} · microphone {Ms(t.MicrophoneMs)}{(t.MicrophoneKeptOpen?" (kept open)":t.DeviceMs>=0?" (device open "+Ms(t.DeviceMs)+")":"")} · model {(t.ModelWasReady?"kept ready":Ms(t.ModelMs))}{(t.WholeMs>=0?" · whole pass "+Ms(t.WholeMs):"")}";static string Ms(double v)=>v<0?"–":v.ToString("0",System.Globalization.CultureInfo.InvariantCulture)+" ms";}
     void Recognized(TranscriptEvent e){
         if(e.kind is not ("final" or "partial"))return;string text;
         lock(segments){segments.Apply(e);text=CurrentText();}
@@ -240,14 +257,16 @@ internal sealed class DictationController : IAsyncDisposable
     string CurrentText()=>string.Join(" ",segments.Ordered.Where(e=>e.kind is "final" or "partial"&&!string.IsNullOrWhiteSpace(e.text)).Select(e=>e.text.Trim()));
     // The recorded audio goes to the recognizer once it is ready (as fast as it takes it), then live until the dictation ends.
     async Task Feed(CancellationToken token){
-        var engine=await engineTask!;if(engine==null)return;int fed=0;long sequence=0;
+        var engine=await engineTask!;if(engine==null)return;int fed=0;
+        // The first frame of a further dictation starts a new recognition window (Reset); its time follows the one before.
+        bool again=engine.FeedSequence>0;long basis=Math.Max(engine.FeedEndNs,Math.Max(engine.OriginNs,beganNs));
         while(!token.IsCancellationRequested){
             float[]? chunk=null;bool done;
             lock(gate){int available=audio.Count-fed;done=captureStopped&&available==0;if(available>=5120||captureStopped&&available>0){int n=Math.Min(5120,available);chunk=audio.GetRange(fed,n).ToArray();}}
             if(done)break;
             if(chunk==null){await Task.Delay(30);continue;}
             if(engine.PendingSamples>48000){await Task.Delay(15);continue;}
-            engine.Enqueue(new Frame(1,sequence++,engine.OriginNs+(long)(fed/16000.0*1e9),chunk));fed+=chunk.Length;
+            engine.Enqueue(new Frame(1,engine.FeedSequence++,basis+(long)(fed/16000.0*1e9),chunk,Reset:again));again=false;fed+=chunk.Length;engine.FeedEndNs=basis+(long)(fed/16000.0*1e9);
         }
     }
     void Prepare(CancellationToken token){
@@ -259,30 +278,43 @@ internal sealed class DictationController : IAsyncDisposable
     internal Task End()=>End(false);
     async Task End(bool cancelled){
         if(phase!=Phase.Recording)return;SetPhase(Phase.Finishing);overlay?.PromptsButton.SetCurrentValue(System.Windows.UIElement.VisibilityProperty,System.Windows.Visibility.Collapsed);var done=new TaskCompletionSource();Finished=done.Task;var token=run?.Token??CancellationToken.None;if(cancelled)run?.Cancel();
-        var view=View();
+        var view=View();Task<Engine?>? used=null;
         try{
             OutputMute.Restore();
             if(!cancelled&&settings.Dictation.StopSound)DictationSounds.PlayStop();
             // A microphone kept open stays open: only the audio that waits for a full frame is handed over (Flush).
             var c=capture;capture=null;
-            if(c!=null){if(settings.Dictation.Enabled&&settings.Dictation.KeepMicrophoneOpen&&openMic==null&&c.FatalError==null&&!disposed){await c.Flush();openMic=c;openMicKey=settings.MicrophoneId;}else await Task.Run(c.Dispose);}
+            if(c!=null){if(KeepsMicrophone&&openMic==null&&c.FatalError==null&&!disposed){await c.Flush();openMic=c;openMicKey=settings.MicrophoneId;CloseMicrophoneLater();}else await Task.Run(c.Dispose);}
             UseMicrophone(false);
             float[] samples;lock(gate){captureStopped=true;samples=audio.ToArray();}
             if(cancelled){await DropEngine();Cancelled();return;}
-            view.State("Transcribing …");
+            view.Working("Transcribing …");
             string text;
             if(TranscribeForTest!=null)text=await TranscribeForTest(samples);
             else{
-                if(engineTask!=null&&!engineTask.IsCompleted)view.State("Loading model …");
+                if(engineTask!=null&&!engineTask.IsCompleted)view.Working("Loading model …");
                 var engine=engineTask==null?null:await engineTask;
                 if(token.IsCancellationRequested){await DropEngine();Cancelled();return;}
                 if(engine==null){view.Message("The transcription model did not start · see the status line");HideLater(4000);Save("",samples);return;}
-                view.State("Transcribing …");if(feeder!=null)await feeder;
+                view.Working("Transcribing …");if(feeder!=null)await feeder;
                 if(token.IsCancellationRequested){await DropEngine();Cancelled();return;}
-                await engine.DisposeAsync();lock(segments)text=CurrentText();
+                // The worker stays: the next dictation uses the loaded model at once. Nemotron streams cannot be started again after their end.
+                bool complete=Models.IsParakeet(engineModel)||Models.IsChunked(engineModel);
+                if(complete)complete=await engine.Complete(1);else await engine.DisposeAsync();
+                lock(segments)text=CurrentText();
+                if(complete){
+                    if(!token.IsCancellationRequested&&WholePass(engine,samples)){
+                        var clock=Stopwatch.GetTimestamp();string? whole=await engine.Whole(samples,settings.LevelAdjustment,TimeSpan.FromSeconds(5+samples.Length/16000.0*.2));
+                        if(whole!=null&&DictationPieces.Plausible(text,whole))text=whole;StartTimes.WholeMs=whole==null?-1:Since(clock);
+                    }
+                    if(!engine.Failed&&engine.Restarts==0){used=engineTask;engineTask=null;}
+                }
+                if(used==null&&engineTask is {} ended)_=DisposeEngine(ended);
             }
             if(token.IsCancellationRequested){Cancelled();return;}
             text=text.Trim();if(settings.Dictation.RemoveFillers)text=DictationFillers.Remove(text);
+            // Nemotron already gets the glossary while it recognizes.
+            if(TranscribeForTest!=null||settings.Recognition.SelectedModel!="nemotron")text=GlossaryMatcher.Apply(text,settings.GlossaryTerms);
             if(!DictationSilence.HasWords(text)){bool silent=DictationSilence.Only(samples);view.Message(silent?DictationSilence.Notice:"No speech recognized");HideLater(silent?5000:2000);return;}
             if(!withPrompt){await PasteDictated(text,samples,target,token);return;}
             SetPhase(Phase.Menu);var prompts=settings.Dictation.Prompts;var chosen=new TaskCompletionSource<int>();
@@ -293,7 +325,7 @@ internal sealed class DictationController : IAsyncDisposable
             await Rewrite(prompts[index],text,samples,token);
         }catch(OperationCanceledException){Cancelled();}
         catch(Exception ex){status("Dictation · "+ex.Message);view.Message("Dictation failed · "+ex.Message);HideLater(4000);}
-        finally{OutputMute.Restore();DictationSounds.Sleep();UseMicrophone(false);RemoveMenuKeys();RemoveSessionKeys();SetPhase(Phase.Idle);engineTask=null;feeder=null;run?.Cancel();run=null;lock(gate)captureStopped=true;done.TrySetResult();KeepEngineReady();ReadyMicrophone();}
+        finally{OutputMute.Restore();DictationSounds.Sleep();UseMicrophone(false);RemoveMenuKeys();RemoveSessionKeys();SetPhase(Phase.Idle);engineTask=null;feeder=null;run?.Cancel();run=null;lock(gate)captureStopped=true;done.TrySetResult();KeepEngineReady(used);ReadyMicrophone();}
     }
     // The dictated text without a prompt: corrected first when that option is on (a failed correction pastes the recognized text).
     async Task PasteDictated(string text,float[] samples,IntPtr into,CancellationToken token){
@@ -362,11 +394,11 @@ internal sealed class DictationController : IAsyncDisposable
     }
     // 0.12.4: optionally with a space after the text (the next dictation follows on) and Enter afterwards (sends a chat message).
     async Task Paste(string text,DictationRecord? record,IntPtr into,int showMs=500,bool submit=false){
-        SetPhase(Phase.Pasting);var view=View();view.State(submit?"Pasting and sending …":"Pasting …");
+        SetPhase(Phase.Pasting);var view=View();view.Working(submit?"Pasting and sending …":"Pasting …");
         bool ok=await TextPaste.Paste(settings.Dictation.AppendSpace&&!submit?text+" ":text,into,submit:submit);
         if(!ok){view.Message("The clipboard is busy · the text is in the history");HideLater(3000);return;}
         if(record!=null){record.Pasted=text;try{DictationHistory.Write(record);}catch(Exception fault){Faults.Note("saving the dictation",fault);}}
-        view.State("Pasted");HideLater(showMs);
+        view.Working("Pasted",false);HideLater(showMs);
     }
     DictationRecord? Save(string text,float[] samples,DictationPrompt? prompt=null,string? result=null,string? corrected=null){
         try{
@@ -402,7 +434,7 @@ internal sealed class DictationController : IAsyncDisposable
     DispatcherTimer? hideTimer;
     void HideLater(int ms){hideTimer?.Stop();hideTimer=new DispatcherTimer(TimeSpan.FromMilliseconds(ms),DispatcherPriority.Normal,(_,_)=>{hideTimer!.Stop();if(phase==Phase.Idle)overlay?.Reset(true);},dispatcher);hideTimer.Start();}
     public async ValueTask DisposeAsync(){
-        disposed=true;OutputMute.Restore();run?.Cancel();keys?.Dispose();keys=null;try{capture?.Dispose();}catch{}capture=null;try{openMic?.Dispose();}catch{}openMic=null;MicrophonePrep.Drop();
+        disposed=true;OutputMute.Restore();micTimer?.Stop();run?.Cancel();keys?.Dispose();keys=null;try{capture?.Dispose();}catch{}capture=null;try{openMic?.Dispose();}catch{}openMic=null;MicrophonePrep.Drop();
         spareTimer?.Stop();if(spare is {} kept){spare=null;await DisposeEngine(kept);}
         if(engineTask!=null)try{var e=await engineTask;if(e!=null)await e.DisposeAsync();}catch(Exception fault){Faults.Note("closing the dictation model",fault);}
         if(rewriter!=null)try{await rewriter.DisposeAsync();}catch(Exception fault){Faults.Note("closing the dictation prompt model",fault);}

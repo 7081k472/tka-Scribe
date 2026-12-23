@@ -100,7 +100,7 @@ internal sealed class ScreenNumberWindow : Window
         var text=new TextBlock{Text=number.ToString(),FontSize=20,FontWeight=FontWeights.SemiBold,FontFamily=AppTheme.UiFont,Foreground=(Brush)owner.FindResource("OnAccent")};
         var badge=new Border{Name="ScreenNumber",CornerRadius=new CornerRadius(16),Background=(Brush)owner.FindResource("Accent"),Padding=new Thickness(24),Child=new Viewbox{Child=text}};
         Content=badge;
-        SourceInitialized+=(_,_)=>Place();
+        SourceInitialized+=(_,_)=>Place();Loaded+=(_,_)=>Place();
     }
     internal static ScreenNumberWindow? Show(Window owner,int number,bool hold=false){
         var displays=ScreenRecorder.PhysicalDisplays();if(number<1||number>displays.Count)return null;
@@ -108,15 +108,17 @@ internal sealed class ScreenNumberWindow : Window
         if(hold)return window; // closed by the caller when the pointer leaves the symbol
         var timer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(1.5)};timer.Tick+=(_,_)=>{timer.Stop();window.Close();};timer.Start();return window;
     }
-    internal (int Left,int Top,int Right,int Bottom) PhysicalBounds{get{GetWindowRect(new WindowInteropHelper(this).Handle,out var r);return (r.Left,r.Top,r.Right,r.Bottom);}}
+    internal (int Left,int Top,int Right,int Bottom) PhysicalBounds{get{Rect r=default;ScreenRecorder.InPhysicalPixels(()=>GetWindowRect(new WindowInteropHelper(this).Handle,out r));return (r.Left,r.Top,r.Right,r.Bottom);}}
     void Place(){
         IntPtr hwnd=new WindowInteropHelper(this).Handle;
         SetWindowLong(hwnd,-20,GetWindowLong(hwnd,-20)|0x20|0x80|0x08000000); // transparent to clicks, tool window, no activation
         try{SetWindowDisplayAffinity(hwnd,0x11);}catch(EntryPointNotFoundException){} // WDA_EXCLUDEFROMCAPTURE
-        // Physical pixels: move onto the display first (the window takes that display's scale), then centre it with its real size.
-        for(int pass=0;pass<2;pass++){
+        // Physical pixels: move onto the display first (the window takes that display's scale), then centre it with its real size. 0.15.2.2 (user
+        // report 2026-12-23): the program thinks in the scale of the main display, so on displays with another scale its coordinates are not the
+        // physical ones of PhysicalDisplays, and the number stood beside the middle there. Measured and moved in physical pixels now.
+        ScreenRecorder.InPhysicalPixels(()=>{for(int pass=0;pass<2;pass++){
             GetWindowRect(hwnd,out var r);int w=r.Right-r.Left,h=r.Bottom-r.Top;
             SetWindowPos(hwnd,new IntPtr(-1),display.Left+(display.Width-w)/2,display.Top+(display.Height-h)/2,0,0,0x0001|0x0010);
-        }
+        }});
     }
 }

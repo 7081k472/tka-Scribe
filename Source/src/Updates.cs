@@ -209,7 +209,8 @@ internal static class Updates
             return 0;
         }catch(Exception fault){
             Log("failed: "+fault);
-            System.Windows.MessageBox.Show("The update could not be installed:\n"+fault.Message+"\n\nThe previous version stays in place and starts again.","tka-Scribe update",System.Windows.MessageBoxButton.OK,System.Windows.MessageBoxImage.Warning);
+            try{if(System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(Path.Combine(portable,"tka-Scribe.json")),"\"UiLanguage\"\\s*:\\s*\"Deutsch\""))Localization.Set(Localization.German);}catch(Exception){} // the helper has no settings of its own
+            System.Windows.MessageBox.Show(Localization.T("The update could not be installed:")+"\n"+fault.Message+"\n\n"+Localization.T("The previous version stays in place and starts again."),Localization.T("tka-Scribe update"),System.Windows.MessageBoxButton.OK,System.Windows.MessageBoxImage.Warning);
             try{Process.Start(new ProcessStartInfo(Path.Combine(portable,"tka-Scribe.exe")){UseShellExecute=false,WorkingDirectory=portable})?.Dispose();}catch(Exception){}
             return 1;
         }

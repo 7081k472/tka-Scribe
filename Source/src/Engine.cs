@@ -117,13 +117,14 @@ internal sealed class Engine : IAsyncDisposable
                             if(document.RootElement.TryGetProperty("type",out var type)&&type.GetString()=="ack") {
                                 var ack=document.RootElement;double backlog=(Clock.Ns-ack.GetProperty("audioEndNs").GetInt64())/1e6;
                                 int stream=ack.GetProperty("streamId").GetInt32();long sequence=ack.GetProperty("sequence").GetInt64();
-                                Confirmed(stream,sequence);
+                                Confirmed(stream,sequence);if(completing is {} c&&c.Stream==stream&&c.Sequence==sequence)c.Done.TrySetResult();
                                 Interlocked.Increment(ref acknowledged);Interlocked.Exchange(ref lastAckTicks,Stopwatch.GetTimestamp());metrics.Record(new{kind="processed",stream,sequence,backlogMs=backlog,processingMs=ack.GetProperty("processingMs").GetDouble(),elapsedMs=watch.Elapsed.TotalMilliseconds});
                                 if(backlog>3000)status($"Source {stream} processing backlog: {backlog/1000:F1} s");
                                 continue;
                             }
                         }
                         var e=JsonSerializer.Deserialize<TranscriptEvent>(line);if(e==null)continue;
+                        if(e.kind=="whole"){if(whole is {} asked&&asked.Id==e.segmentId)asked.Done.TrySetResult(e.text);continue;}
                         if(e.kind=="refined"){if(!string.IsNullOrWhiteSpace(e.text))Interlocked.Increment(ref refined);paragraphs.Refined(e);continue;}
                         // A restarted worker counts its segments from 0 again: they are moved past those of the workers before it.
                         if(segmentOffset!=0&&e.segmentId>=0)e=e with{segmentId=e.segmentId+segmentOffset};
@@ -217,6 +218,29 @@ internal sealed class Engine : IAsyncDisposable
                 plan=CpuPlan(plan);
             }
         }
+    }
+    // 0.15.2.1 (user request 2026-12-23): one engine serves several dictations, so the model stays in memory between them (before, the worker was
+    // ended after each dictation and a new one loaded the model again; a dictation soon after another one had to wait for it).
+    // FeedSequence and FeedEndNs: the next frame number and the end of the audio sent so far (kept by the dictation).
+    internal long FeedSequence,FeedEndNs;long wholeId;
+    volatile Completion? completing;volatile WholeRequest? whole;
+    sealed record Completion(int Stream,long Sequence,TaskCompletionSource Done);sealed record WholeRequest(long Id,TaskCompletionSource<string> Done);
+    internal bool OnGpu=>currentPlan.Backend=="vulkan";
+    // Ends the audio of a stream and waits until its text is complete, without ending the worker. False: the text is what has arrived so far.
+    internal async Task<bool> Complete(int stream){
+        if(disposed||Failed||readerTask==null)return false;var mark=new Completion(stream,FeedSequence++,new(TaskCreationOptions.RunContinuationsAsynchronously));completing=mark;
+        Enqueue(new(stream,mark.Sequence,FeedEndNs,new float[160],Finish:true));FeedEndNs+=10_000_000;
+        await Task.WhenAny(mark.Done.Task,readerTask,Task.Delay(deferredRecognition?TimeSpan.FromMinutes(30):finalizationTimeout));completing=null;
+        paragraphs.Flush();return mark.Done.Task.IsCompletedSuccessfully&&!Failed;
+    }
+    // The whole dictation once more in one piece (Parakeet only); null when there is no answer in time. Same level adjustment as the live audio.
+    internal async Task<string?> Whole(float[] samples,bool levelAdjustment,TimeSpan limit){
+        if(disposed||Failed||readerTask==null)return null;var request=new WholeRequest(++wholeId,new(TaskCreationOptions.RunContinuationsAsynchronously));whole=request;
+        await Task.Run(()=>{
+            float[] audio=samples;if(levelAdjustment){var level=new LevelNormalizer();audio=new float[samples.Length];for(int i=0;i<samples.Length;i+=5120){var part=level.Process(samples[i..Math.Min(samples.Length,i+5120)]);part.CopyTo(audio,i);}}
+            Send(w=>{w.Write(-3);w.Write(request.Id);w.Write(0L);w.Write(0);w.Write(audio.Length);w.Write(System.Runtime.InteropServices.MemoryMarshal.AsBytes(audio.AsSpan()));});
+        });
+        await Task.WhenAny(request.Done.Task,readerTask,Task.Delay(limit));whole=null;return request.Done.Task.IsCompletedSuccessfully?request.Done.Task.Result:null;
     }
     // Session, time origin and glossary: the first thing every worker of this session reads.
     void Handshake(){var w=new BinaryWriter(pipe!,Encoding.UTF8,true);w.Write(session.ToByteArray());w.Write(origin);w.Write(JsonSerializer.Serialize(workerGlossary));w.Flush();output=w;}

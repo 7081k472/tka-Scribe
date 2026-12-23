@@ -96,7 +96,7 @@ internal sealed class FileTranscriptionWindow : Window
         destinationShown=destinationChoice.SelectedIndex;FillDestinations(picked.Kind);
     }
     string? PickFolder(){
-        var dialog=new Microsoft.Win32.OpenFolderDialog{Title="Folder for the transcripts",InitialDirectory=chosenFolder??(files.Count>0?System.IO.Path.GetDirectoryName(files[0]):settings.ArchiveFolder)};
+        var dialog=new Microsoft.Win32.OpenFolderDialog{Title=Localization.T("Folder for the transcripts"),InitialDirectory=chosenFolder??(files.Count>0?System.IO.Path.GetDirectoryName(files[0]):settings.ArchiveFolder)};
         return dialog.ShowDialog(this)==true?dialog.FolderName:null;
     }
     // The folder choice is kept for the next job (models are not: they belong to the main window).
@@ -110,7 +110,7 @@ internal sealed class FileTranscriptionWindow : Window
         foreach(string path in paths){if(!File.Exists(path)||files.Contains(path,StringComparer.OrdinalIgnoreCase))continue;files.Add(path);}Render();
     }
     void Pick(){
-        var dialog=new Microsoft.Win32.OpenFileDialog{Title="Choose audio or video files",Multiselect=true,Filter=FileTranscriber.DialogFilter};
+        var dialog=new Microsoft.Win32.OpenFileDialog{Title=Localization.T("Choose audio or video files"),Multiselect=true,Filter=FileTranscriber.DialogFilter};
         if(dialog.ShowDialog(this)==true)Add(dialog.FileNames);
     }
     void Render(){

@@ -29,6 +29,13 @@ internal static class LocalizationTests
             // help notes and manual exist in both languages with the same notes and sections
             static System.Text.Json.JsonDocument Resource(string name){using var s=typeof(LocalizationTests).Assembly.GetManifestResourceStream(name)??throw new Exception("Missing resource "+name);return System.Text.Json.JsonDocument.Parse(s);}
             static string[] Ids(System.Text.Json.JsonDocument d)=>d.RootElement.GetProperty("notes").EnumerateArray().Select(n=>n.GetProperty("id").GetString()+"|"+n.GetProperty("see").GetString()+"|"+(n.TryGetProperty("set",out var s)?s.GetString():"")).Order().ToArray();
+            // 0.15.3.2 (user report 2026-12-24): "Herunterladen:" on a button, "Glossar: No" and "After 10 Minuten" in the German settings
+            Localization.Set(Localization.German);
+            foreach(var (en,de) in new[]{("Download","Herunterladen"),("Glossary: No","Glossar: Nein"),("Glossary: Yes","Glossar: Ja"),("After 5 minutes","Nach 5 Minuten"),("After 10 minutes (default)","Nach 10 Minuten (Standard)"),("Could not delete Whisper Base: in use","Whisper Base konnte nicht gelöscht werden: in use")})
+                Check(Localization.T(en)==de&&Localization.Original(de)==en,$"{en} -> {Localization.T(en)} -> {Localization.Original(de)}");
+            Localization.Set(Localization.English);
+            var colons=Resource("TkaScribe.i18n.de.json").RootElement.GetProperty("texts").EnumerateObject().Where(p=>p.Value.GetString()!.EndsWith(':')&&!p.Name.EndsWith(':')).Select(p=>p.Name).ToArray();
+            Check(colons.Length==0,"A German text ends with a colon only where the English one does: "+string.Join(", ",colons));
             var helpEn=Ids(Resource("TkaScribe.Help.json"));var helpDe=Ids(Resource("TkaScribe.Help.de.json"));
             Check(helpEn.SequenceEqual(helpDe),"German help notes have the same ids, sections and settings pages as the English ones: "+string.Join(", ",helpEn.Except(helpDe).Concat(helpDe.Except(helpEn))));
             var manualDe=Resource("TkaScribe.Manual.manual-de.json").RootElement;var manualEn=Resource("TkaScribe.Manual.manual.json").RootElement;

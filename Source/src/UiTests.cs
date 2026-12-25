@@ -18,6 +18,7 @@ internal static class UiTests
         ("transcript",w=>w.CheckTranscriptOutputs()),
         ("robustness",RobustnessTests.CheckUi),
         ("update",UpdateTests.CheckUi),
+        ("search",MeetingSearchTests.CheckUi),
         ("design",PrecisionUiTests.Check)];
     static readonly TimeSpan Limit=TimeSpan.FromMinutes(4);
     internal static int Run(string[] names){

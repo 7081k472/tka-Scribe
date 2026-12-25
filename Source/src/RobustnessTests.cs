@@ -35,6 +35,11 @@ internal static class RobustnessTests
         var processes=MeetingDetector.CaptureProcesses();var probe=Stopwatch.StartNew();for(int i=0;i<10;i++)MeetingDetector.CaptureProcesses();probe.Stop();
         Check(probe.ElapsedMilliseconds<3000,$"Reading which programs use a microphone is quick ({probe.Elapsed.TotalMilliseconds/10:F1} ms per check, {processes.Count} other programs right now)");
         Check(new AppSettings().MeetingDetection,"Call detection is on by default");
+        // 0.15.3.1: sleep is no hang (2026-12-18: 157 s of sleep ended a healthy recognizer), a minute without an answer while awake is one.
+        var answers=new AnswerWatch();double at=0;for(int i=0;i<10;i++)answers.Feed(at+=1,1,true);double asleep=answers.Feed(at+=157,1,true),awake=0;for(int i=0;i<50;i++)awake=answers.Feed(at+=1,1,true);
+        Check(asleep<=9+AnswerWatch.LongestStep&&awake>=50&&answers.Feed(at+=1,2,true)==0&&answers.Feed(at+=1,2,true)==1&&answers.Feed(at+=1,2,false)==0,$"Time in sleep mode does not count as a recognizer that hangs ({asleep:F0} s after 157 s of sleep)");
+        KeepAwake.Unit();CrashGuard.Unit();AppClipboard.Unit();Check(new AppSettings().KeepAwake,"The PC is kept awake while recording by default");
+        Check(MainWindow.FreeSpace(Path.GetTempPath()) is >0&&MainWindow.FreeSpace(@"Q:\no such drive")==null,"The free space of a folder is known; an unknown drive gives none");
     }
     // --ui-test: the notice of a detected call and its end.
     internal static async Task CheckUi(MainWindow window){
@@ -44,6 +49,7 @@ internal static class RobustnessTests
         var area=SystemParameters();Check(prompt!.Left+prompt.ActualWidth<=area.Right+1&&prompt.Top+prompt.ActualHeight<=area.Bottom+1&&prompt.Left>area.Right-prompt.ActualWidth-40,"The notice sits at the bottom right of the screen");
         window.MeetingSeen(null,t.AddSeconds(30));await Task.Delay(100);
         Check(MeetingPrompt.Current==null,"The notice closes when the call ends before anything was recorded");
+        await window.CheckSafety();
         static System.Windows.Rect SystemParameters()=>System.Windows.SystemParameters.WorkArea;
         static bool Find(System.Windows.DependencyObject root,string text){
             if(root is System.Windows.Controls.TextBlock b&&b.Text.Contains(text))return true;if(root is System.Windows.Controls.ContentControl c&&c.Content is string s&&s.Contains(text))return true;
@@ -72,16 +78,24 @@ internal static class RobustnessTests
             Check(idle<=1,$"A recognizer that only waits writes no load samples ({idle} in 4 s)");
             engine.KillWorkerForTest();await Wait(()=>engine.Restarts==1&&messages.Any(m=>m.StartsWith("Recognition restarted",StringComparison.Ordinal)),90,"restart after the worker ended");
             Feed();await Wait(()=>events.Any(e=>e.kind=="final"&&e.segmentId>=1_000_000_000),90,"speech after the restart");
-            var worker=engine.WorkerForTest!;NtSuspendProcess(worker.Handle);Feed();
+            // 0.15.3.1: a worker that hangs while it is given a whole dictation: the dictation goes on after its limit, and the hang is noticed.
+            var worker=engine.WorkerForTest!;NtSuspendProcess(worker.Handle);var limited=Stopwatch.StartNew();string? whole=await engine.Whole(audio,false,TimeSpan.FromSeconds(2));
+            Check(whole==null&&limited.Elapsed.TotalSeconds<6,$"A dictation does not wait without end for a recognizer that hangs ({limited.Elapsed.TotalSeconds:F1} s)");Feed();
             await Wait(()=>engine.Restarts==2&&messages.Count(m=>m.StartsWith("Recognition restarted",StringComparison.Ordinal))>=2,120,"restart after a hang");
             await Wait(()=>events.Any(e=>e.kind=="final"&&e.segmentId>=2_000_000_000),90,"speech after the hang");
+            // 0.15.3.1: many open frames. Two were enough to block the program and the new worker for ever (2026-12-18).
+            await Wait(()=>engine.UnconfirmedForTest<=2&&engine.PendingSamples==0,60,"quiet before the third restart");int open=0;
+            engine.HoldRestartForTest=async()=>{for(int i=0;i<500&&engine.UnconfirmedForTest<20;i++)await Task.Delay(20);open=engine.UnconfirmedForTest;};
+            engine.KillWorkerForTest();Feed();Feed();var replay=Stopwatch.StartNew();
+            await Wait(()=>events.Any(e=>e.kind=="final"&&e.segmentId>=3_000_000_000)&&engine.UnconfirmedForTest<=2,60,"speech after a restart with many open frames");
+            Check(open>=20,$"The recognizer goes on after a restart with {open} open frames ({replay.Elapsed.TotalSeconds:F1} s)");
             await engine.DisposeAsync();
             var finals=events.Where(e=>e.kind=="final"&&e.text.Trim().Length>0).ToList();var notes=events.Where(e=>e.errorCode=="RECOGNITION_RESTART").ToList();
-            Check(!engine.Failed&&engine.Restarts==2&&notes.Count==2,"Recognition is started again after the worker ended and after it hung; a note marks each place");
+            Check(!engine.Failed&&engine.Restarts==3&&notes.Count==3,"Recognition is started again after the worker ended and after it hung; a note marks each place");
             Check(finals.Any(e=>e.segmentId<1_000_000_000)&&finals.Any(e=>e.segmentId>=1_000_000_000&&e.segmentId<2_000_000_000)&&finals.Any(e=>e.segmentId>=2_000_000_000),"Every worker contributes text; segments of a restarted worker do not collide with earlier ones: "+string.Join(" | ",events.Where(e=>e.kind is "final" or "gap").Select(e=>$"{e.kind} {e.segmentId} {e.startMs:F0} {e.text}")));
             Check(finals.GroupBy(e=>(e.streamId,e.segmentId)).All(g=>g.Count()==1)&&!events.Any(e=>e.errorCode=="QUEUE_OVERFLOW"),"No text replaces another and no queued audio is dropped");
             string Words(IEnumerable<TranscriptEvent> part)=>string.Join(" ",part.OrderBy(e=>e.startMs).Select(e=>e.text));
-            var third=finals.Where(e=>e.segmentId>=2_000_000_000).ToList();
+            var third=finals.Where(e=>e.segmentId>=2_000_000_000&&e.segmentId<3_000_000_000).ToList();
             Check(Words(third).Split(' ',StringSplitOptions.RemoveEmptyEntries).Length>=Words(finals.Where(e=>e.segmentId<1_000_000_000)).Split(' ',StringSplitOptions.RemoveEmptyEntries).Length*0.6,"The audio sent while the worker hung is recognised after the restart");
             Console.WriteLine(JsonSerializer.Serialize(new{test="recognizer_restart",restarts=engine.Restarts,first=Words(finals.Where(e=>e.segmentId<1_000_000_000)),afterCrash=Words(finals.Where(e=>e.segmentId>=1_000_000_000&&e.segmentId<2_000_000_000)),afterHang=Words(third),idleSamples=idle}));
             return 0;

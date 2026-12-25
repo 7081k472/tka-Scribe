@@ -33,7 +33,7 @@ internal static class Benchmark
             // Nemotron, an optional model that is usually not installed. LIVE_TRANSCRIPT_BENCHMARK_MODEL names another catalog model.
             var settings=AppSettings.Load();string id=Environment.GetEnvironmentVariable("LIVE_TRANSCRIPT_BENCHMARK_MODEL") is {Length:>0} chosen&&Models.Known(chosen)?chosen:settings.Recognition.SelectedModel;
             Console.Error.WriteLine("Benchmark model: "+Models.Name(id));
-            await engine.Start(Models.PathFor(id),false,false,true,cpuThreads,language:"auto",drafts:true,levelAdjustment:settings.LevelAdjustment,glossary:settings.GlossaryTerms,configuration:settings.Recognition);
+            await engine.Start(Models.PathFor(id),false,false,true,cpuThreads,language:"auto",drafts:true,levelAdjustment:settings.LevelAdjustment,glossary:settings.ActiveGlossary,configuration:settings.Recognition);
             origin=engine.OriginNs;
             await Task.WhenAll(paths.Select((path,stream)=>Task.Run(async()=> {
                 var pending=new List<float>();long sequence=0,sample=0;long? limit=duration.HasValue?(long)(duration.Value*16000):null;

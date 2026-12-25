@@ -24,6 +24,9 @@ internal sealed class AppSettings
     // Output language and threads of the translation column (the column itself is closed at every start).
     public TranslationOptions Translation {get;set;}=new();
     public string[] GlossaryTerms {get;set;}=[];
+    // 0.15.3.3 (user request 2026-12-25): the glossary can be switched off; its terms stay saved. Everything that uses the terms reads ActiveGlossary.
+    public bool UseGlossary {get;set;}=true;
+    internal string[] ActiveGlossary=>UseGlossary?GlossaryTerms??[]:[];
     public string? MicrophoneId {get;set;}
     public string? PlaybackId {get;set;}
     public bool SaveText {get;set;}=true;
@@ -39,6 +42,8 @@ internal sealed class AppSettings
     public bool EchoCancellation {get;set;}=true;
     // 0.12.8.9 (user choice 2026-12-06, O3): a call app (Teams, Zoom, Webex, …) that starts using a microphone offers to start a recording; at the end of the call the app offers to stop it.
     public bool MeetingDetection {get;set;}=true;
+    // 0.15.3.1: Windows does not go to sleep while a recording or "Transcribe files" runs (KeepAwake).
+    public bool KeepAwake {get;set;}=true;
     // Names of known voices (voice-profiles.json) are suggested for new speakers when this is on (default since 2026-11-29). A suggestion is
     // only shown in light grey in the speaker names window; the transcript keeps "Speaker n" until the user confirms it.
     public bool SuggestSpeakerNames {get;set;}=true;

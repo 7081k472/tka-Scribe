@@ -104,6 +104,16 @@ internal static class UpdateTests
                 string broken=Path.Combine(Path.GetTempPath(),"tka-update-broken-"+Guid.NewGuid());Directory.CreateDirectory(broken);
                 try{Updates.ApplyFiles(broken,portable);throw new Exception("A package without Program was installed");}catch(InvalidDataException){}finally{Directory.Delete(broken,true);}
                 Check(File.ReadAllText(Path.Combine(portable,"Program","tka-Scribe.dll"))=="new dll","A broken package leaves the installed program as it is");
+                // 0.15.3.1: the copy fails half way (a file is held, as by a virus scanner) and a file already copied is write-protected
+                string half=Path.Combine(Path.GetTempPath(),"tka-update-half-"+Guid.NewGuid());Directory.CreateDirectory(Path.Combine(half,"Program"));
+                try{
+                    File.WriteAllText(Path.Combine(half,"Program","a.dll"),"newer");File.SetAttributes(Path.Combine(half,"Program","a.dll"),FileAttributes.ReadOnly);File.WriteAllText(Path.Combine(half,"Program","tka-Scribe.dll"),"newer");
+                    using(new FileStream(Path.Combine(half,"Program","tka-Scribe.dll"),FileMode.Open,FileAccess.Read,FileShare.None))
+                        try{Updates.ApplyFiles(half,portable);throw new Exception("An update that could not be copied was installed");}catch(IOException){}
+                    Check(File.ReadAllText(Path.Combine(portable,"Program","tka-Scribe.dll"))=="new dll"&&File.Exists(Path.Combine(portable,"Program","diagnostics","faults.log"))&&!Directory.Exists(Path.Combine(portable,"Program.new")),"An update that fails while it is copied leaves the installed program untouched");
+                    Updates.ApplyFiles(half,portable);
+                    Check(File.ReadAllText(Path.Combine(portable,"Program","tka-Scribe.dll"))=="newer"&&(File.GetAttributes(Path.Combine(portable,"Program","a.dll"))&FileAttributes.ReadOnly)==0&&File.ReadAllText(Path.Combine(portable,"Program","diagnostics","faults.log"))=="log","The next try installs it; no file stays write-protected");
+                }finally{File.SetAttributes(Path.Combine(half,"Program","a.dll"),FileAttributes.Normal);Directory.Delete(half,true);}
             }finally{try{Directory.Delete(portable,true);}catch(IOException){}}
             // 0.15.1.1: an installed copy (Program Files) downloads the checked Setup instead and runs it after the app has ended
             Check(info.SetupName=="tka-Scribe-v99.0.0.1-Setup-x64.exe"&&info.SetupUrl=="https://example.invalid/setup.exe"&&info.SetupSha256==Sha(SetupBytes),"The installer of the release and its checksum are known");

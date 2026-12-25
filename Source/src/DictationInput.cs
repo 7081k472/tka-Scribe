@@ -54,7 +54,7 @@ internal static class KeyboardState
     // Waits until no modifier key is held any more (at most the given time), so a pasted Ctrl+V does not become Ctrl+Alt+V.
     internal static async Task ModifiersReleased(TimeSpan limit){var end=DateTime.UtcNow+limit;while(ModifiersDown&&DateTime.UtcNow<end)await Task.Delay(20);}
 }
-// Pastes text into the window that has the focus: the text goes to the clipboard, Ctrl+V is sent, and the former clipboard text comes back.
+// Pastes text into the window that has the focus: the text goes to the clipboard, Ctrl+V is sent, and what was on the clipboard before comes back.
 internal static class TextPaste
 {
     [StructLayout(LayoutKind.Sequential)] struct Input{public uint Type;public KeyboardInput Ki;public long Padding;}
@@ -82,16 +82,17 @@ internal static class TextPaste
     }
     // 0.12.9.3: up to about 1.5 s for a clipboard another program holds (was 0.3 s; a release run failed twice with the text not pasted).
     static bool SetClipboard(string text){for(int i=0;i<30;i++){try{AppClipboard.SetDataObject(text,true);return true;}catch(COMException){Thread.Sleep(50);}}return false;}
-    static string? ClipboardText(){for(int i=0;i<5;i++){try{return AppClipboard.ContainsText()?AppClipboard.GetText():null;}catch(COMException){Thread.Sleep(30);}}return null;}
+    static System.Windows.DataObject? Former(){for(int i=0;i<5;i++){try{return AppClipboard.Snapshot();}catch(COMException){Thread.Sleep(30);}}return null;}
+    static void PutBack(System.Windows.DataObject former){for(int i=0;i<30;i++){try{AppClipboard.Restore(former);return;}catch(COMException){Thread.Sleep(50);}}}
     // Pastes and restores the clipboard; keepInClipboard leaves the text there (when the paste target is unknown). Returns false when the clipboard could not be used.
     internal static async Task<bool> Paste(string text,IntPtr target,bool restore=true,bool submit=false){
-        string? before=restore?ClipboardText():null;
+        var before=restore?Former():null;
         if(!SetClipboard(text))return false;
         await KeyboardState.ModifiersReleased(TimeSpan.FromSeconds(3));
         if(target!=IntPtr.Zero&&IsWindow(target)&&GetForegroundWindow()!=target){SetForegroundWindow(target);await Task.Delay(60);}
         SendCtrlV();
         if(submit){await Task.Delay(150);SendEnter();}
-        if(restore&&before!=null){await Task.Delay(450);SetClipboard(before);}
+        if(before!=null){await Task.Delay(450);PutBack(before);}
         return true;
     }
     internal static bool Copy(string text)=>SetClipboard(text);

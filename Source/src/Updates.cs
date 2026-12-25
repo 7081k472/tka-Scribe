@@ -216,20 +216,21 @@ internal static class Updates
         }
     }
 
-    // Swaps the Program folder; on any failure the previous folder is put back.
+    // Swaps the Program folder; on any failure the previous folder is put back. 0.15.3.1: the new folder is copied completely beside the old one
+    // first (Program.new), then two renames follow. Before, the old folder was moved away before the copy: with a new file that a virus scanner
+    // held, or a write-protected one, the half-copied folder could not be deleted and the old program did not come back.
     internal static void ApplyFiles(string staged,string portable){
         string program=Path.Combine(portable,"Program"),previous=Path.Combine(portable,"Program.previous"),incoming=Path.Combine(staged,"Program");
         if(!Directory.Exists(incoming))throw new InvalidDataException("The update package has no Program folder.");
-        if(Directory.Exists(previous))Directory.Delete(previous,true);
-        Retry(()=>Directory.Move(program,previous)); // the old process may need a moment to release its files
-        try{
-            Copy(incoming,program);
-            string oldDiagnostics=Path.Combine(previous,"diagnostics"),newDiagnostics=Path.Combine(program,"diagnostics");
-            if(Directory.Exists(oldDiagnostics)){if(Directory.Exists(newDiagnostics))Directory.Delete(newDiagnostics,true);Directory.Move(oldDiagnostics,newDiagnostics);}
-        }catch{
-            try{if(Directory.Exists(program))Directory.Delete(program,true);}catch(IOException){}
-            Directory.Move(previous,program);throw;
-        }
+        string fresh=Path.Combine(portable,"Program.new");Remove(fresh);
+        try{Copy(incoming,fresh);Remove(previous);}catch{TryRemove(fresh);throw;}
+        try{Retry(()=>Directory.Move(program,previous));}catch{TryRemove(fresh);throw;} // the old process may need a moment to release its files
+        try{Retry(()=>Directory.Move(fresh,program));}
+        catch{Retry(()=>Directory.Move(previous,program));TryRemove(fresh);throw;}
+        // The logs move over; the program itself is installed, so a log that is still open stops nothing.
+        string oldDiagnostics=Path.Combine(previous,"diagnostics"),newDiagnostics=Path.Combine(program,"diagnostics");
+        try{if(Directory.Exists(oldDiagnostics)){Remove(newDiagnostics);Directory.Move(oldDiagnostics,newDiagnostics);}}
+        catch(Exception fault) when(fault is IOException or UnauthorizedAccessException){try{Copy(oldDiagnostics,newDiagnostics);}catch(Exception again) when(again is IOException or UnauthorizedAccessException){}}
         string launcher=Path.Combine(staged,"tka-Scribe.exe"),target=Path.Combine(portable,"tka-Scribe.exe");
         if(File.Exists(launcher))try{if(File.Exists(target))File.Copy(target,Path.Combine(previous,"launcher-tka-Scribe.exe"),true);File.Copy(launcher,target,true);}catch(IOException){}catch(UnauthorizedAccessException){} // the old launcher keeps working
         // 0.15.1.1: the manual lives in Portable\Manual and is replaced with the program (generated files only; the app falls back to its embedded copy)
@@ -241,15 +242,19 @@ internal static class Updates
     static void Copy(string from,string to){
         Directory.CreateDirectory(to);
         foreach(string dir in Directory.GetDirectories(from,"*",SearchOption.AllDirectories))Directory.CreateDirectory(Path.Combine(to,Path.GetRelativePath(from,dir)));
-        foreach(string file in Directory.GetFiles(from,"*",SearchOption.AllDirectories))File.Copy(file,Path.Combine(to,Path.GetRelativePath(from,file)),false);
+        foreach(string file in Directory.GetFiles(from,"*",SearchOption.AllDirectories)){string target=Path.Combine(to,Path.GetRelativePath(from,file));File.Copy(file,target,false);Writable(target);}
     }
+    // A write-protected file would refuse the next update.
+    static void Writable(string file){var set=File.GetAttributes(file);if((set&FileAttributes.ReadOnly)!=0)File.SetAttributes(file,set&~FileAttributes.ReadOnly);}
+    static void Remove(string folder){if(!Directory.Exists(folder))return;foreach(string file in Directory.GetFiles(folder,"*",SearchOption.AllDirectories))Writable(file);Directory.Delete(folder,true);}
+    static void TryRemove(string folder){try{Remove(folder);}catch(Exception fault) when(fault is IOException or UnauthorizedAccessException){}}
 
     // After a successful start of the new version: remove the old Program folder and the download.
     internal static void CleanUpLater(){
         string previous=Path.Combine(PortableRoot,"Program.previous");
         if(!Directory.Exists(previous))return; // only right after an update
         Task.Delay(TimeSpan.FromMinutes(2)).ContinueWith(_=>{
-            foreach(string folder in new[]{previous,StagingRoot})try{if(Directory.Exists(folder))Directory.Delete(folder,true);}catch(Exception fault) when(fault is IOException or UnauthorizedAccessException){Faults.Note("update cleanup",fault);}
+            foreach(string folder in new[]{previous,StagingRoot})try{Remove(folder);}catch(Exception fault) when(fault is IOException or UnauthorizedAccessException){Faults.Note("update cleanup",fault);}
         },TaskScheduler.Default);
     }
 }

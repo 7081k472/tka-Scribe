@@ -1,6 +1,27 @@
 {
  "about": "German texts of tka-Scribe (0.15.0.1). Keys are the English texts the program writes; Localization.cs shows the German text. Patterns: interpolated texts, {n} = named group gN. Generated from the program sources and reviewed by hand; keep in step when English texts change.",
  "texts": {
+  "Search all meetings (Ctrl+F)": "Alle Besprechungen durchsuchen (Strg+F)",
+  "Search all meetings": "Alle Besprechungen durchsuchen",
+  "Search all meetings · tka-Scribe": "Alle Besprechungen durchsuchen · tka-Scribe",
+  "Search in transcripts, summaries, translations and screen texts": "In Transkripten, Zusammenfassungen, Übersetzungen und Bildschirmtexten suchen",
+  "Several words must all occur in one text of a meeting. \"Words in quotation marks\" are searched exactly as they stand.": "Mehrere Wörter müssen alle in einem Text einer Besprechung vorkommen. „Wörter in Anführungszeichen“ werden genau so gesucht, wie sie dastehen.",
+  "Meetings found": "Gefundene Besprechungen",
+  "Passages found": "Gefundene Stellen",
+  "Reading the saved meetings …": "Gespeicherte Besprechungen werden gelesen …",
+  "No saved meetings yet.": "Noch keine gespeicherten Besprechungen.",
+  "Type at least two letters.": "Geben Sie mindestens zwei Buchstaben ein.",
+  "Nothing found.": "Nichts gefunden.",
+  "Found in the topic": "Im Thema gefunden",
+  "No topic": "Ohne Thema",
+  "Open text": "Text öffnen",
+  "Only the first passages are shown; open the text to see all.": "Nur die ersten Stellen werden gezeigt; öffnen Sie den Text, um alle zu sehen.",
+  "1 hit": "1 Treffer",
+  "1 meeting": "1 Besprechung",
+  "1 saved meeting": "1 gespeicherte Besprechung",
+  "To latest": "Zum Neuesten",
+  "Use the glossary (default: on)": "Glossar verwenden (Standard: ein)",
+  "On: the terms are used in dictations, meetings and transcribed files. Off: nothing is compared with them; the terms stay saved.": "Ein: Die Begriffe werden in Diktaten, Besprechungen und transkribierten Dateien verwendet. Aus: Nichts wird mit ihnen verglichen; die Begriffe bleiben gespeichert.",
   "GPU is not available for this model on this PC · using the CPU": "Die GPU ist für dieses Modell auf diesem PC nicht verfügbar · CPU wird verwendet",
   "First-use performance check": "Leistungsprüfung bei der ersten Nutzung",
   "GPU did not start · checking the CPU": "GPU ist nicht gestartet · CPU wird geprüft",
@@ -15,7 +36,7 @@
   "Fold or unfold the additional information": "Zusätzliche Informationen ein- oder ausklappen",
   "Type or paste text or a screenshot (Ctrl⁠+⁠V)": "Text oder Screenshot eingeben oder einfügen (Strg⁠+⁠V)",
   "Add text or paste a screenshot (Ctrl+V); Enter adds it": "Text eingeben oder Screenshot einfügen (Strg+V); Enter fügt hinzu",
-  "Could not add": "Konnte nicht hinzugefügt werden:",
+  "Could not add": "Konnte nicht hinzugefügt werden",
   "Paste failed:": "Einfügen fehlgeschlagen:",
   "1 item": "1 Eintrag",
   "Remove this entry": "Diesen Eintrag entfernen",
@@ -687,6 +708,7 @@
   "28 languages": "28 Sprachen",
   "Original language": "Originalsprache",
   "Yes": "Ja",
+  "No": "Nein",
   "Runtime: llama.cpp b13368 (multimodal audio, the runtime of the summary models)": "Laufzeit: llama.cpp b13368 (multimodales Audio, die Laufzeit der Zusammenfassungsmodelle)",
   "Runtime: transcribe.cpp 0.6.0": "Laufzeit: transcribe.cpp 0.6.0",
   "Runtime: NeMo-Speech.cpp 0.3.1": "Laufzeit: NeMo-Speech.cpp 0.3.1",
@@ -733,7 +755,7 @@
   "cannot be deleted now": "kann jetzt nicht gelöscht werden",
   ") from the models folder?\n\nFiles shared with another installed model stay. You can download it again later.": ") aus dem Modellordner löschen?\n\nDateien, die ein anderes installiertes Modell mitbenutzt, bleiben erhalten. Sie können es später erneut herunterladen.",
   "deleted · download it again from this menu if needed": "gelöscht · bei Bedarf über dieses Menü erneut herunterladen",
-  "Could not delete": "Konnte nicht gelöscht werden:",
+  "Could not delete": "Konnte nicht gelöscht werden",
   "Unknown": "Unbekannt",
   "English (default)": "Englisch (Standard)",
   "The Qwen3-ASR audio projector is not installed. Download the model again in Settings › Models.": "Der Audio-Projektor von Qwen3-ASR ist nicht installiert. Laden Sie das Modell unter Einstellungen › Modelle erneut herunter.",
@@ -892,7 +914,7 @@
   "Auto uses the GPU when this PC has a Vulkan GPU and falls back to the CPU if it does not start. A GPU can translate faster than the CPU while recognition is running, which keeps the translation from falling behind.": "Auto verwendet die GPU, wenn dieser PC eine Vulkan-GPU hat, und fällt auf die CPU zurück, wenn sie nicht startet. Eine GPU kann während der Erkennung schneller übersetzen als die CPU, sodass die Übersetzung nicht zurückfällt.",
   "How many CPU threads the model may use. Medium is the default.": "Wie viele CPU-Threads das Modell nutzen darf. Mittel ist der Standard.",
   "Use": "Verwende",
-  "Download": "Herunterladen:",
+  "Download": "Herunterladen",
   "This model is in use. Choose another one first.": "Dieses Modell wird verwendet. Wählen Sie zuerst ein anderes.",
   "Finish the recording or summary first.": "Beenden Sie zuerst die Aufnahme oder die Zusammenfassung.",
   "Remove the weights from the models folder (": "Die Gewichte aus dem Modellordner entfernen (",
@@ -941,6 +963,22 @@
   "Offer to record when a call starts (default: on)": "Aufnahme anbieten, wenn ein Anruf beginnt (Standard: ein)",
   "When Microsoft Teams, Zoom, Webex, Slack, Skype or GoTo starts using a microphone, a small notice at the bottom right offers to start a recording; when the call ends during a recording, it offers to stop it. Nothing starts or stops by itself.": "Wenn Microsoft Teams, Zoom, Webex, Slack, Skype oder GoTo ein Mikrofon zu nutzen beginnt, bietet ein kleiner Hinweis unten rechts eine Aufnahme an; endet der Anruf während einer Aufnahme, bietet er an, sie zu beenden. Nichts startet oder endet von selbst.",
   "Windows tells which programs use a microphone; only that is checked, every 3 seconds. Calls in a web browser are not detected.": "Windows meldet, welche Programme ein Mikrofon nutzen; nur das wird geprüft, alle 3 Sekunden. Anrufe im Webbrowser werden nicht erkannt.",
+  "● No transcript": "● Kein Transkript",
+  "The recognition answers again · the transcript continues": "Die Erkennung antwortet wieder · das Transkript läuft weiter",
+  "The recognition does not answer; the audio is still recorded": "Die Erkennung antwortet nicht; der Ton wird weiter aufgenommen",
+  "No transcript at the moment": "Zurzeit entsteht kein Transkript",
+  "The recognition has stopped. The audio is still being recorded.": "Die Erkennung ist beendet. Der Ton wird weiter aufgenommen.",
+  "The recognition has not answered for some time. The audio is still being recorded.": "Die Erkennung antwortet seit einiger Zeit nicht. Der Ton wird weiter aufgenommen.",
+  "Restart recognition": "Erkennung neu starten",
+  "Restarting the recognition …": "Erkennung wird neu gestartet …",
+  "Little disk space": "Wenig Speicherplatz",
+  "tka-Scribe was restarted": "tka-Scribe wurde neu gestartet",
+  "The program ended unexpectedly. The recording up to then is saved, and a new recording is running.": "Das Programm wurde unerwartet beendet. Die Aufnahme bis dahin ist gespeichert, eine neue Aufnahme läuft.",
+  "The program ended unexpectedly. The recording up to then is saved. A new recording could not be started.": "Das Programm wurde unerwartet beendet. Die Aufnahme bis dahin ist gespeichert. Eine neue Aufnahme konnte nicht gestartet werden.",
+  "Keep the PC awake while recording (default: on)": "PC während der Aufnahme wach halten (Standard: ein)",
+  "Keep the PC awake while recording": "PC während der Aufnahme wach halten",
+  "Windows does not go to sleep by itself while a recording or Transcribe files runs. Closing the lid, the power button and Sleep in the Start menu still work as usual.": "Windows geht nicht von selbst in den Ruhezustand, solange eine Aufnahme oder „Dateien transkribieren“ läuft. Zuklappen, der Ein-/Ausschalter und „Energie sparen“ im Startmenü wirken wie gewohnt.",
+  "The screen may go dark. On battery it stays on, because Windows would otherwise go to sleep after a few minutes.": "Der Bildschirm darf dunkel werden. Im Akkubetrieb bleibt er an, weil Windows sonst nach einigen Minuten in den Ruhezustand geht.",
   "Shared folder for transcripts, summaries and MP3": "Gemeinsamer Ordner für Transkripte, Zusammenfassungen und MP3",
   "Choose …": "Wählen …",
   "Folder": "Ordner",
@@ -1070,7 +1108,7 @@
   "Delete speaker profile": "Sprecherprofil löschen",
   "Merge into …": "Zusammenführen mit …",
   "Same person as another profile, only recorded differently (far from the microphone, headset, computer audio)? Merge it into that person.": "Dieselbe Person wie ein anderes Profil, nur anders aufgenommen (weit vom Mikrofon, Headset, Computer-Audio)? Führen Sie es mit dieser Person zusammen.",
-  "Merge speaker profile": "Sprecherprofil zusammenführen:",
+  "Merge speaker profile": "Sprecherprofil zusammenführen",
   "into another person": "mit einer anderen Person",
   "Radar chart, values, profile quality and the learned stretches": "Netzdiagramm, Werte, Profilqualität und gelernte Abschnitte",
   "Details of": "Details zu",
@@ -1160,6 +1198,42 @@
   "Update · tka-Scribe": "Update · tka-Scribe"
  },
  "patterns": [
+  [
+   "(?<g0>\\d+)\\ hits",
+   "${g0} Treffer"
+  ],
+  [
+   "(?<g0>\\d+)\\ meetings",
+   "${g0} Besprechungen"
+  ],
+  [
+   "(?<g0>\\d+)\\ saved\\ meetings",
+   "${g0} gespeicherte Besprechungen"
+  ],
+  [
+   "The\\ search\\ failed:\\ (?<g0>.+)",
+   "Die Suche ist fehlgeschlagen: ${g0}"
+  ],
+  [
+   "After\\ (?<g0>\\d+)\\ minutes",
+   "Nach ${g0} Minuten"
+  ],
+  [
+   "Could\\ not\\ add\\ (?<g0>.+?):\\ (?<g1>.+)",
+   "${g0} konnte nicht hinzugefügt werden: ${g1}"
+  ],
+  [
+   "Could\\ not\\ delete\\ (?<g0>.+?):\\ (?<g1>.+)",
+   "${g0} konnte nicht gelöscht werden: ${g1}"
+  ],
+  [
+   "Little\\ disk\\ space\\ for\\ the\\ recording\\ ·\\ (?<g0>.+?)\\ free",
+   "Wenig Speicherplatz für die Aufnahme · ${g0} frei"
+  ],
+  [
+   "Only\\ (?<g0>.+?)\\ are\\ free\\ on\\ the\\ drive\\ of\\ the\\ transcript\\ folder\\.\\ When\\ it\\ is\\ full,\\ the\\ recording\\ can\\ no\\ longer\\ be\\ saved\\.\\ Please\\ free\\ some\\ space\\.",
+   "Auf dem Laufwerk des Transkriptordners sind nur noch ${g0} frei. Ist es voll, kann die Aufnahme nicht mehr gespeichert werden. Bitte Platz schaffen."
+  ],
   [
    "Screen\\ (?<g0>\\d+)",
    "Bildschirm ${g0}"

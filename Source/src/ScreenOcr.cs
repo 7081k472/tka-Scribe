@@ -17,6 +17,9 @@ internal sealed class OcrEngine : IDisposable
     internal const int MaxSide=2560;
     static readonly float[] Mean=[0.485f,0.456f,0.406f],Std=[0.229f,0.224f,0.225f];
     readonly InferenceSession detector,recognizer;readonly string[] dictionary;readonly string detInput,recInput;
+    // 0.15.3.1: the detector works on whole screens of changing size and kept all memory it ever needed, about 1.3 GB (measured 2026-12-24). Now it gives
+    // it back after every image: about 0.3 GB, and 1.5 instead of 1.4 s per image.
+    readonly RunOptions tidy=new();readonly string[] detOutput;
     internal static string Folder=>Path.Combine(PortablePaths.ProgramRoot,"Program","Ocr");
     internal static string DetectorPath=>Path.Combine(Folder,"ppocrv5-mobile-det.onnx");
     internal static string RecognizerPath=>Path.Combine(Folder,"latin-ppocrv5-mobile-rec.onnx");
@@ -27,6 +30,7 @@ internal sealed class OcrEngine : IDisposable
         var options=new SessionOptions{IntraOpNumThreads=Math.Max(1,threads),InterOpNumThreads=1,GraphOptimizationLevel=GraphOptimizationLevel.ORT_ENABLE_ALL,LogSeverityLevel=OrtLoggingLevel.ORT_LOGGING_LEVEL_ERROR};
         detector=new InferenceSession(DetectorPath,options);recognizer=new InferenceSession(RecognizerPath,options);
         detInput=detector.InputMetadata.Keys.First();recInput=recognizer.InputMetadata.Keys.First();dictionary=ReadDictionary(DictionaryPath);
+        detOutput=detector.OutputMetadata.Keys.ToArray();tidy.AddRunConfigEntry("memory.enable_memory_arena_shrinkage","cpu:0");
     }
     // The character list is the PostProcess.character_dict of the recognizer's inference.yml: one "  - x" entry per character.
     internal static string[] ReadDictionary(string yml){
@@ -38,7 +42,7 @@ internal sealed class OcrEngine : IDisposable
         }
         if(list.Count<100)throw new InvalidDataException("OCR character list is incomplete.");return list.ToArray();
     }
-    public void Dispose(){detector.Dispose();recognizer.Dispose();}
+    public void Dispose(){detector.Dispose();recognizer.Dispose();tidy.Dispose();}
 
     // Whole-screenshot recognition: text lines in reading order.
     internal List<Found> Recognize(Bitmap source){
@@ -63,7 +67,7 @@ internal sealed class OcrEngine : IDisposable
         using var resized=Resize(source,width,height);var input=new DenseTensor<float>([1,3,height,width]);var data=input.Buffer.Span;int plane=width*height;
         var rect=new Rectangle(0,0,width,height);var bits=resized.LockBits(rect,ImageLockMode.ReadOnly,PixelFormat.Format24bppRgb);
         try{unsafe{for(int y=0;y<height;y++){byte* row=(byte*)bits.Scan0+y*bits.Stride;for(int x=0;x<width;x++){int p=y*width+x;for(int c=0;c<3;c++)data[c*plane+p]=(row[x*3+c]/255f-Mean[c])/Std[c];}}}}finally{resized.UnlockBits(bits);}
-        using var results=detector.Run([NamedOnnxValue.CreateFromTensor(detInput,input)]);var map=results.First().AsEnumerable<float>().ToArray();
+        using var results=detector.Run([NamedOnnxValue.CreateFromTensor(detInput,input)],detOutput,tidy);var map=results.First().AsEnumerable<float>().ToArray();
         // Threshold the probability map, collect connected regions (iterative flood fill) and expand them like DBNet's unclip.
         var seen=new bool[plane];var boxes=new List<Rectangle>();var stack=new Stack<int>();
         for(int start=0;start<plane;start++){

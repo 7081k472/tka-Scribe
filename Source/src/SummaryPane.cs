@@ -15,7 +15,10 @@ internal sealed class SummaryPane : Border
     readonly Border summaryField=new();readonly Grid body=new();
     readonly System.Windows.Controls.Primitives.ToggleButton auto=new(){Name="SummaryAuto",Content="Off",Margin=new Thickness(0,0,8,0),ToolTip="Automatic meeting summaries: On = a summary is written after every interval, Off = only Rebuild all (default). Switch on at any time to include the transcript from the beginning; after the first interval the summary catches up immediately."};
     readonly Spinner spinner=new();readonly TextBlock modelWarning=new(){Text="No model selected · Summary is not possible. Download a model and choose it in the chip below.",FontSize=12,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,6),Visibility=Visibility.Collapsed};
-    SummaryModelPicker picker=null!;readonly SummaryOptions options;bool busyNow;Border optionsCard=null!,stateHost=null!;bool initializing=true,follow=true,internalScroll;SummarySection[] displayed=[];
+    SummaryModelPicker picker=null!;readonly SummaryOptions options;bool busyNow;Border optionsCard=null!,stateHost=null!;bool initializing=true,following=true,internalScroll;Border? latestTools;
+    // 0.15.3.3: the button shows only while the summary does not follow its newest section (its room stays, so nothing moves).
+    bool follow{get=>following;set{following=value;if(latestTools==null)return;if(value&&latest.IsKeyboardFocused)text.Focus();latestTools.Visibility=value||displayed.Length==0?Visibility.Hidden:Visibility.Visible;}}
+    SummarySection[] displayed=[];
     // Lets the window make the option card as tall as the transcript controls above its text frame,
     // and the status line as tall as the transcript footer, so both frames start and end level.
     internal void Align(double top,double bottom){
@@ -56,7 +59,7 @@ internal sealed class SummaryPane : Border
         var field=new DockPanel();summaryField.Child=field;now.SetResourceReference(StyleProperty,"PrimaryButton");
         var header=summaryHeader=new StackPanel{Margin=new Thickness(0,0,0,8)};DockPanel.SetDock(header,Dock.Top);field.Children.Add(header);
         header.Children.Add(AppTheme.Section(new TextBlock{Text="Meeting Summary",FontWeight=FontWeights.SemiBold,VerticalAlignment=VerticalAlignment.Center,ToolTip="Local processing · AI-generated, check important details",Margin=new Thickness(0,0,0,8)}));
-        var tools=new WrapPanel();var smaller=MainWindow.IconButton("\uE8E7","Decrease summary text size");var larger=MainWindow.IconButton("\uE8E8","Increase summary text size");var copy=MainWindow.IconButton("\uE8C8","Copy Meeting Summary");tools.Children.Add(MainWindow.ToolGroup("SummaryTools",false,smaller,larger,copy));latest.Name="SummaryJumpToLatest";tools.Children.Add(MainWindow.LatestGroup("SummaryLatestTools",latest));header.Children.Add(tools);
+        var tools=new WrapPanel();var smaller=MainWindow.IconButton("\uE8E7","Decrease summary text size");var larger=MainWindow.IconButton("\uE8E8","Increase summary text size");var copy=MainWindow.IconButton("\uE8C8","Copy Meeting Summary");tools.Children.Add(MainWindow.ToolGroup("SummaryTools",false,smaller,larger,copy));latest.Name="SummaryJumpToLatest";latestTools=MainWindow.LatestGroup("SummaryLatestTools",latest,"To latest");latestTools.Visibility=Visibility.Hidden;tools.Children.Add(latestTools);header.Children.Add(tools);
         smaller.Click+=(_,_)=>ResizeText(-2);larger.Click+=(_,_)=>ResizeText(2);latest.Click+=(_,_)=>JumpToLatest();
         copy.Click+=(_,_)=>{try{string value=new TextRange(text.Document.ContentStart,text.Document.ContentEnd).Text;if(displayed.Length>0&&!string.IsNullOrWhiteSpace(value))AppClipboard.SetText(SpeakerNotice.Prepend(value.Trim()));}catch(Exception ex){Status("Copy failed: "+ex.Message);}};
         // A selection copied with Ctrl+C carries the same note on speaker recognition (2026-12-02).

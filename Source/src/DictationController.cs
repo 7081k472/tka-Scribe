@@ -27,7 +27,7 @@ internal sealed class DictationController : IAsyncDisposable
         micTimer??=new DispatcherTimer(TimeSpan.FromMinutes(5),DispatcherPriority.Background,(_,_)=>{micTimer!.Stop();micWaiting=false;if(phase==Phase.Idle)ReadyMicrophone();},dispatcher);
         micTimer.Stop();micTimer.Interval=MicrophoneTimeForTest??TimeSpan.FromMinutes(minutes);micWaiting=true;micTimer.Start();
     }
-    internal TimeSpan? MicrophoneTimeForTest;
+    internal TimeSpan? MicrophoneTimeForTest {get;set;}
     Task<Engine?>? engineTask;Task? feeder;readonly Segments segments=new();CancellationTokenSource? run;TaskCompletionSource<bool>? countdownDone;
     SummaryModel? rewriter;DispatcherTimer? unloadTimer;DateTimeOffset started;string modelName="";long lastLevelTicks;
     float heardPeak;bool silenceShown;
@@ -214,7 +214,7 @@ internal sealed class DictationController : IAsyncDisposable
     async Task<Engine?> StartEngine(string id,CancellationToken token){
         var engine=new Engine(Recognized,message=>{if(message.StartsWith("ERROR",StringComparison.Ordinal)||message.StartsWith("Recognition stopped",StringComparison.Ordinal))dispatcher.InvokeAsync(()=>status("Dictation · "+message));}){FinalizationTimeout=TimeSpan.FromSeconds(60),ProbeRole="dictation",OwnsDiagnostics=false};
         try{
-            await engine.Start(Models.PathFor(id),false,false,true,language:"auto",drafts:true,levelAdjustment:settings.LevelAdjustment,glossary:settings.GlossaryTerms,configuration:settings.Recognition);
+            await engine.Start(Models.PathFor(id),false,false,true,language:"auto",drafts:true,levelAdjustment:settings.LevelAdjustment,glossary:settings.ActiveGlossary,configuration:settings.Recognition);
             return engine;
         }catch(Exception ex){try{await engine.DisposeAsync();}catch{}if(!token.IsCancellationRequested)await dispatcher.InvokeAsync(()=>status("Dictation · the transcription model did not start: "+ex.Message));return null;}
     }
@@ -222,7 +222,7 @@ internal sealed class DictationController : IAsyncDisposable
     // keeps models loaded; "right away" keeps none). The next dictation then shows text at once instead of after the model load. A changed
     // model or changed settings start a fresh one. Audio is never lost either way: it is kept from the first moment and fed once the model is there.
     Task<Engine?>? spare;string spareKey="";DispatcherTimer? spareTimer;bool disposed;
-    string EngineKey(string id)=>id+"|"+System.Text.Json.JsonSerializer.Serialize(settings.Recognition)+"|"+settings.LevelAdjustment+"|"+string.Join("\n",settings.GlossaryTerms??[]);
+    string EngineKey(string id)=>id+"|"+System.Text.Json.JsonSerializer.Serialize(settings.Recognition)+"|"+settings.LevelAdjustment+"|"+string.Join("\n",settings.ActiveGlossary);
     internal bool EngineKeptReady=>spare!=null;
     // Model and settings of the engine in use; Reused counts dictations that took over a loaded model (tests).
     string engineModel="",engineKey="";internal int Reused {get;private set;}
@@ -300,11 +300,11 @@ internal sealed class DictationController : IAsyncDisposable
                 if(token.IsCancellationRequested){await DropEngine();Cancelled();return;}
                 // The worker stays: the next dictation uses the loaded model at once. Nemotron streams cannot be started again after their end.
                 bool complete=Models.IsParakeet(engineModel)||Models.IsChunked(engineModel);
-                if(complete)complete=await engine.Complete(1);else await engine.DisposeAsync();
+                if(complete)complete=await engine.Complete(1,token);else await engine.DisposeAsync();
                 lock(segments)text=CurrentText();
                 if(complete){
                     if(!token.IsCancellationRequested&&WholePass(engine,samples)){
-                        var clock=Stopwatch.GetTimestamp();string? whole=await engine.Whole(samples,settings.LevelAdjustment,TimeSpan.FromSeconds(5+samples.Length/16000.0*.2));
+                        var clock=Stopwatch.GetTimestamp();string? whole=await engine.Whole(samples,settings.LevelAdjustment,TimeSpan.FromSeconds(5+samples.Length/16000.0*.2),token);
                         if(whole!=null&&DictationPieces.Plausible(text,whole))text=whole;StartTimes.WholeMs=whole==null?-1:Since(clock);
                     }
                     if(!engine.Failed&&engine.Restarts==0){used=engineTask;engineTask=null;}
@@ -314,7 +314,7 @@ internal sealed class DictationController : IAsyncDisposable
             if(token.IsCancellationRequested){Cancelled();return;}
             text=text.Trim();if(settings.Dictation.RemoveFillers)text=DictationFillers.Remove(text);
             // Nemotron already gets the glossary while it recognizes.
-            if(TranscribeForTest!=null||settings.Recognition.SelectedModel!="nemotron")text=GlossaryMatcher.Apply(text,settings.GlossaryTerms);
+            if(TranscribeForTest!=null||settings.Recognition.SelectedModel!="nemotron")text=GlossaryMatcher.Apply(text,settings.ActiveGlossary);
             if(!DictationSilence.HasWords(text)){bool silent=DictationSilence.Only(samples);view.Message(silent?DictationSilence.Notice:"No speech recognized");HideLater(silent?5000:2000);return;}
             if(!withPrompt){await PasteDictated(text,samples,target,token);return;}
             SetPhase(Phase.Menu);var prompts=settings.Dictation.Prompts;var chosen=new TaskCompletionSource<int>();
@@ -346,7 +346,7 @@ internal sealed class DictationController : IAsyncDisposable
         if(CorrectForTest!=null)return await CorrectForTest(text,token);
         var package=ModelStore.SummaryFor(settings.Summary.Model);if(package==null||!ModelStore.Installed(package.Id))throw new FileNotFoundException("No summary model is installed");
         rewriter??=new SummaryModel(settings.Summary,_=>{});unloadTimer?.Stop();using var limit=CancellationTokenSource.CreateLinkedTokenSource(token);limit.CancelAfter(TimeSpan.FromMinutes(2));
-        try{var result=await rewriter.Rewrite(DictationPromptText.CorrectSystem,DictationPromptText.Correct(text,settings.GlossaryTerms),partial,limit.Token);return result.Trim().Length==0?text:result.Trim();}
+        try{var result=await rewriter.Rewrite(DictationPromptText.CorrectSystem,DictationPromptText.Correct(text,settings.ActiveGlossary),partial,limit.Token);return result.Trim().Length==0?text:result.Trim();}
         finally{ScheduleUnload();}
     }
     async Task DropEngine(){var task=engineTask;engineTask=null;if(task==null)return;try{var engine=await task;if(engine!=null){engine.FinalizationTimeout=TimeSpan.FromSeconds(1);await engine.DisposeAsync();}}catch(Exception fault){Faults.Note("closing the dictation model",fault);}}
@@ -389,7 +389,7 @@ internal sealed class DictationController : IAsyncDisposable
         if(RewriteForTest!=null)return await RewriteForTest(prompt,text,partial,token);
         var package=ModelStore.SummaryFor(settings.Summary.Model);if(package==null||!ModelStore.Installed(package.Id))throw new FileNotFoundException("No summary model is installed · download one in Settings › Models");
         rewriter??=new SummaryModel(settings.Summary,_=>{});unloadTimer?.Stop();using var limit=CancellationTokenSource.CreateLinkedTokenSource(token);limit.CancelAfter(TimeSpan.FromMinutes(5));
-        try{return await rewriter.Rewrite(DictationPromptText.System,DictationPromptText.User(prompt,text,settings.Dictation.WritingStyle,settings.Dictation.CorrectText,settings.GlossaryTerms),partial,limit.Token);}
+        try{return await rewriter.Rewrite(DictationPromptText.System,DictationPromptText.User(prompt,text,settings.Dictation.WritingStyle,settings.Dictation.CorrectText,settings.ActiveGlossary),partial,limit.Token);}
         finally{ScheduleUnload();}
     }
     // 0.12.4: optionally with a space after the text (the next dictation follows on) and Enter afterwards (sends a chat message).

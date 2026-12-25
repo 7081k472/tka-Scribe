@@ -1,13 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType><TargetFramework>net10.0-windows</TargetFramework>
-    <Version>0.15.3.0</Version><AssemblyVersion>0.15.3.0</AssemblyVersion><FileVersion>0.15.3.0</FileVersion>
+    <Version>0.15.4.0</Version><AssemblyVersion>0.15.4.0</AssemblyVersion><FileVersion>0.15.4.0</FileVersion>
     <UseWPF>true</UseWPF><UseWindowsForms>true</UseWindowsForms><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks><PlatformTarget>x64</PlatformTarget>
     <!-- 0.15.1.0: the published program names no folder of the build PC (debug-file path and source paths become /_/) -->
     <PathMap>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..'))=/_/</PathMap>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <!-- 0.15.3.3 (user request 2026-12-25): the texts of .NET itself only in the languages of the program (English is built in) -->
+    <SatelliteResourceLanguages>de</SatelliteResourceLanguages>
     <AssemblyName>tka-Scribe</AssemblyName><Product>tka-Scribe</Product><ApplicationIcon>assets/tka-Scribe-classic.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup><PackageReference Include="NAudio" Version="3.4.0" /><PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" /><Resource Include="assets/tka-Scribe.ico" /><Resource Include="assets/tka-Scribe-classic.ico" /><Resource Include="assets/tka-Scribe.svg" /><Resource Include="assets/tka-Scribe-classic.svg" /><EmbeddedResource Include="../design/tka/tokens/tka.tokens.json" LogicalName="TkaScribe.Tokens.json" /><EmbeddedResource Include="../CHANGELOG.txt" LogicalName="TkaScribe.Changelog.txt" /></ItemGroup>
@@ -15,6 +17,15 @@
   <ItemGroup><EmbeddedResource Include="assets/calibration.b64" LogicalName="TkaScribe.Calibration.b64" /><EmbeddedResource Include="assets/help/help.json" LogicalName="TkaScribe.Help.json" /><EmbeddedResource Include="assets/help/help-de.json" LogicalName="TkaScribe.Help.de.json" /><EmbeddedResource Include="assets/i18n/de.json" LogicalName="TkaScribe.i18n.de.json" /></ItemGroup>
   <ItemGroup><EmbeddedResource Include="../models/MODEL-COMPARISON.md" LogicalName="TkaScribe.ModelComparison.md" /></ItemGroup>
   <ItemGroup><Using Remove="System.Drawing" /><Using Remove="System.Windows.Forms" /></ItemGroup>
+  <!-- 0.15.3.3: files the program never uses stay out of the package: the designer and ribbon parts of .NET, and the link libraries of ONNX Runtime (C++ builds only).
+       The first two also leave tka-Scribe.deps.json here; a file named there must exist when the program starts. scripts/package-release.py checks the result. -->
+  <Target Name="LeaveOutUnusedRuntimeFiles" AfterTargets="ResolveRuntimePackAssets">
+    <ItemGroup><RuntimePackAsset Remove="@(RuntimePackAsset)" Condition="'%(Filename)'=='System.Windows.Forms.Design' or '%(Filename)'=='System.Windows.Forms.Design.resources' or '%(Filename)'=='System.Windows.Controls.Ribbon' or '%(Filename)'=='System.Windows.Controls.Ribbon.resources'" />
+      <ReferenceCopyLocalPaths Remove="@(ReferenceCopyLocalPaths)" Condition="'%(Filename)'=='System.Windows.Forms.Design' or '%(Filename)'=='System.Windows.Forms.Design.resources' or '%(Filename)'=='System.Windows.Controls.Ribbon' or '%(Filename)'=='System.Windows.Controls.Ribbon.resources'" /></ItemGroup>
+  </Target>
+  <Target Name="LeaveOutLinkLibraries" AfterTargets="ResolvePackageAssets">
+    <ItemGroup><NativeCopyLocalItems Remove="@(NativeCopyLocalItems)" Condition="'%(Extension)'=='.lib'" /></ItemGroup>
+  </Target>
 </Project>
 
 

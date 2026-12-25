@@ -32,6 +32,10 @@ internal sealed class Engine : IAsyncDisposable
     internal int RefinedParagraphs=>Volatile.Read(ref refined);
     // Frames sent to the recognizer and acknowledged by it, and when the last acknowledgement arrived (stall detection, see ProcessProbe.IsStalled).
     long framesSent,acknowledged,lastAckTicks=Stopwatch.GetTimestamp();
+    // 0.15.3.1: how long audio waits without an answer, counted only while the PC was awake (AnswerWatch); written by the resource task. "writing" is
+    // set while something is handed to the worker: a worker that hangs then is noticed too, although no frame counts as sent (Whole).
+    readonly AnswerWatch answers=new();double silentSeconds;int writing;
+    internal double SecondsWithoutAnswer=>Volatile.Read(ref silentSeconds);
     Exception? failure;
     // Echo cancellation of the microphone with the computer audio as reference (EchoCanceller.cs); only while both sources record.
     // Microphone frames wait in micPending until the reference for their time has arrived, at most EchoWaitMs.
@@ -66,6 +70,8 @@ internal sealed class Engine : IAsyncDisposable
         configuration??=new(){SelectedModel=Models.IdFor(model)};configuration.Validate();if(Models.IdFor(model)!=configuration.SelectedModel)throw new InvalidDataException("Model file and settings do not match.");
         if(Models.IsChunked(configuration.SelectedModel)){queues=[new RecognitionSpool(),new RecognitionSpool()];deferredRecognition=true;}
         refineActive=configuration.Parakeet.SecondPass&&Models.IsParakeet(configuration.SelectedModel)&&!deferredRecognition;if(refineActive)paragraphs.RequestRefine=QueueRefine;
+        // Nemotron gets the glossary while it recognizes; the text of the other models is compared with it afterwards (0.15.3.3: also in meetings and files).
+        paragraphs.Correct=configuration.SelectedModel!="nemotron"&&glossary is {Length:>0} terms?(text,words)=>GlossaryMatcher.Apply(text,words,terms):null;
         status("Verifying model checksum …");
         bool modelMatches=await FileVerification.MatchesAsync(model,Models.Hash(configuration.SelectedModel),cancellation.Token);
         if(!modelMatches) throw new InvalidDataException("Model checksum mismatch.");
@@ -150,7 +156,11 @@ internal sealed class Engine : IAsyncDisposable
             while(!cancellation.IsCancellationRequested) {
                 try {
                     await Task.Delay(1000,cancellation.Token);
-                    paragraphs.Expire(TimeSpan.FromSeconds(25));if(Idle&&!restarting)continue;
+                    paragraphs.Expire(TimeSpan.FromSeconds(25));
+                    long sent=Interlocked.Read(ref framesSent),done=Interlocked.Read(ref acknowledged);bool waiting=sent>done||Volatile.Read(ref writing)!=0||restarting;
+                    double silent=answers.Feed(watch.Elapsed.TotalSeconds,Interlocked.Read(ref lastAckTicks),waiting);Volatile.Write(ref silentSeconds,silent);
+                    if(!deferredRecognition&&!stopping&&!restarting&&!Volatile.Read(ref recognitionLost)&&waiting&&silent>=HangLimit.TotalSeconds){var w=worker;metrics.Record(new{kind="worker_hang",at=Diagnostics.Now(),secondsSinceAck=Math.Round(silent,1),pending=sent-done});Interlocked.Exchange(ref lastAckTicks,Stopwatch.GetTimestamp());try{w?.Kill(true);}catch(Exception fault){Faults.Note("ending a recognizer that hangs",fault);}}
+                    if(Idle&&!restarting)continue;
                     var readings=ProcessProbe.Read();double now=watch.Elapsed.TotalSeconds,elapsed=Math.Max(.001,now-previousTime);var own=readings.Where(r=>r.Role is "app" or "recognition").ToArray();double cpu=own.Sum(r=>r.CpuSeconds);
                     metrics.Record(new{kind="resources",elapsedMs=now*1000,cpuPercent=(cpu-previousCpu)/elapsed/Environment.ProcessorCount*100,workingSetBytes=own.Sum(r=>r.WorkingSet),privateBytes=own.Sum(r=>r.PrivateBytes)});
                     previousCpu=cpu;previousTime=now;
@@ -161,9 +171,7 @@ internal sealed class Engine : IAsyncDisposable
                             processes=readings.Select(r=>new{role=r.Role,cpuPercent=Math.Round((r.CpuSeconds-loadPrevious.GetValueOrDefault(r.Role,r.CpuSeconds))/window/Environment.ProcessorCount*100,2),workingSetMB=r.WorkingSet/1048576,threads=r.Threads}).ToArray()});
                         foreach(var r in readings)loadPrevious[r.Role]=r.CpuSeconds;
                     }
-                    double age=Stopwatch.GetElapsedTime(Interlocked.Read(ref lastAckTicks)).TotalSeconds;long sent=Interlocked.Read(ref framesSent),done=Interlocked.Read(ref acknowledged);
-                    if(ProcessProbe.IsStalled(sent,done,age)&&now-lastStall>=10){lastStall=now;var w=worker;metrics.Record(new{kind="stall",at=Diagnostics.Now(),elapsedMs=now*1000,secondsSinceAck=Math.Round(age,1),pending=sent-done,workerThreads=w!=null&&!w.HasExited?ProcessProbe.Threads(w):"not running"});}
-                    if(!deferredRecognition&&!stopping&&!restarting&&sent>done&&age>=HangLimit.TotalSeconds){var w=worker;metrics.Record(new{kind="worker_hang",at=Diagnostics.Now(),secondsSinceAck=Math.Round(age,1),pending=sent-done});Interlocked.Exchange(ref lastAckTicks,Stopwatch.GetTimestamp());try{w?.Kill(true);}catch(Exception fault){Faults.Note("ending a recognizer that hangs",fault);}}
+                    if(ProcessProbe.IsStalled(sent,done,silent)&&now-lastStall>=10){lastStall=now;var w=worker;metrics.Record(new{kind="stall",at=Diagnostics.Now(),elapsedMs=now*1000,secondsSinceAck=Math.Round(silent,1),pending=sent-done,workerThreads=w!=null&&!w.HasExited?ProcessProbe.Threads(w):"not running"});}
                 }catch(Exception){break;}
             }
         });        lock(captureLock){
@@ -190,7 +198,7 @@ internal sealed class Engine : IAsyncDisposable
     // The recognition gave up for good while the audio sources still record (the meeting recording goes on without transcript).
     internal bool AudioOnly{get{if(!Volatile.Read(ref recognitionLost))return false;lock(captureLock)return captures.Count>0;}}
     // Tests: ends the worker as a crash or a driver reset would.
-    internal Process? WorkerForTest=>worker;
+    internal Process? WorkerForTest=>worker;internal Func<Task>? HoldRestartForTest;internal int UnconfirmedForTest{get{lock(inflight)return inflight.Count;}}
     internal void KillWorkerForTest(){try{worker?.Kill(true);}catch(Exception){}}
     AccelerationPlan CpuPlan(AccelerationPlan plan)=>new("cpu",Models.IsChunked(workerConfiguration!.SelectedModel)?Math.Max(4,plan.Threads):0);
     // Starts a worker for the plan and waits for READY. With gpuFallback a failed GPU start is tried once more on the processor.
@@ -227,20 +235,21 @@ internal sealed class Engine : IAsyncDisposable
     sealed record Completion(int Stream,long Sequence,TaskCompletionSource Done);sealed record WholeRequest(long Id,TaskCompletionSource<string> Done);
     internal bool OnGpu=>currentPlan.Backend=="vulkan";
     // Ends the audio of a stream and waits until its text is complete, without ending the worker. False: the text is what has arrived so far.
-    internal async Task<bool> Complete(int stream){
+    internal async Task<bool> Complete(int stream,CancellationToken cancel=default){
         if(disposed||Failed||readerTask==null)return false;var mark=new Completion(stream,FeedSequence++,new(TaskCreationOptions.RunContinuationsAsynchronously));completing=mark;
         Enqueue(new(stream,mark.Sequence,FeedEndNs,new float[160],Finish:true));FeedEndNs+=10_000_000;
-        await Task.WhenAny(mark.Done.Task,readerTask,Task.Delay(deferredRecognition?TimeSpan.FromMinutes(30):finalizationTimeout));completing=null;
+        await Task.WhenAny(mark.Done.Task,readerTask,Task.Delay(deferredRecognition?TimeSpan.FromMinutes(30):finalizationTimeout,cancel));completing=null;
         paragraphs.Flush();return mark.Done.Task.IsCompletedSuccessfully&&!Failed;
     }
     // The whole dictation once more in one piece (Parakeet only); null when there is no answer in time. Same level adjustment as the live audio.
-    internal async Task<string?> Whole(float[] samples,bool levelAdjustment,TimeSpan limit){
+    // The limit covers handing over the audio as well (0.15.3.1): a worker that no longer reads kept the dictation waiting without end.
+    internal async Task<string?> Whole(float[] samples,bool levelAdjustment,TimeSpan limit,CancellationToken cancel=default){
         if(disposed||Failed||readerTask==null)return null;var request=new WholeRequest(++wholeId,new(TaskCreationOptions.RunContinuationsAsynchronously));whole=request;
-        await Task.Run(()=>{
+        _=Task.Run(()=>{
             float[] audio=samples;if(levelAdjustment){var level=new LevelNormalizer();audio=new float[samples.Length];for(int i=0;i<samples.Length;i+=5120){var part=level.Process(samples[i..Math.Min(samples.Length,i+5120)]);part.CopyTo(audio,i);}}
             Send(w=>{w.Write(-3);w.Write(request.Id);w.Write(0L);w.Write(0);w.Write(audio.Length);w.Write(System.Runtime.InteropServices.MemoryMarshal.AsBytes(audio.AsSpan()));});
         });
-        await Task.WhenAny(request.Done.Task,readerTask,Task.Delay(limit));whole=null;return request.Done.Task.IsCompletedSuccessfully?request.Done.Task.Result:null;
+        await Task.WhenAny(request.Done.Task,readerTask,Task.Delay(limit,cancel));whole=null;return request.Done.Task.IsCompletedSuccessfully?request.Done.Task.Result:null;
     }
     // Session, time origin and glossary: the first thing every worker of this session reads.
     void Handshake(){var w=new BinaryWriter(pipe!,Encoding.UTF8,true);w.Write(session.ToByteArray());w.Write(origin);w.Write(JsonSerializer.Serialize(workerGlossary));w.Flush();output=w;}
@@ -251,7 +260,7 @@ internal sealed class Engine : IAsyncDisposable
         writeGate.Wait();
         try{
             if(keep!=null){lock(inflight)inflight.Add(keep);if(keep.Samples.Length>0)Interlocked.Increment(ref framesSent);}
-            if(output!=null)try{write(output);output.Flush();}catch(Exception ex) when(ex is IOException or ObjectDisposedException or InvalidOperationException){}
+            if(output!=null)try{Volatile.Write(ref writing,1);write(output);output.Flush();}catch(Exception ex) when(ex is IOException or ObjectDisposedException or InvalidOperationException){}finally{Volatile.Write(ref writing,0);}
         }finally{writeGate.Release();}
     }
     // The worker answers in order: a confirmed frame also settles everything sent before it on that stream.
@@ -269,21 +278,30 @@ internal sealed class Engine : IAsyncDisposable
                 int attempt=Interlocked.Increment(ref restarts);
                 metrics?.Record(new{kind="worker_restart",at=Diagnostics.Now(),attempt,reason=Short(reason),backend=currentPlan.Backend});
                 status($"Recognition interrupted ({Short(reason)}); restarting it, the recording goes on …");
-                await writeGate.WaitAsync();
+                // A worker that still runs is ended before the gate: a write to it could hold the gate for ever, now that nobody reads its answers.
+                try{worker?.Kill(true);}catch(Exception){}
+                if(HoldRestartForTest is {} hold)await hold();
+                await writeGate.WaitAsync();bool replaying=false;
                 try{
                     StopWorker();
                     var plan=currentPlan.Backend=="vulkan"?CpuPlan(currentPlan):currentPlan;
                     var lines=await Launch(plan,false);if(worker!=null)ProcessProbe.Track(ProbeRole,worker);PerformanceDescription=currentPlan.Description;
-                    Handshake();segmentOffset=attempt*SegmentSpacing;
-                    Frame[] replay;lock(inflight)replay=[..inflight];foreach(var f in replay)Write(output!,f);output!.Flush();
-                    Interlocked.Exchange(ref lastAckTicks,Stopwatch.GetTimestamp());
+                    segmentOffset=attempt*SegmentSpacing;Interlocked.Exchange(ref lastAckTicks,Stopwatch.GetTimestamp());
+                    // 0.15.3.1: the open frames are written beside the reader, which takes the answers at the same time. Written before the reader went
+                    // on, two open frames were enough to block both sides for ever (2026-12-18: no transcript for four hours). New audio waits at the
+                    // gate until the open frames are written, so the order stays.
+                    replaying=true;_=Task.Run(()=>{
+                        try{Volatile.Write(ref writing,1);Handshake();Frame[] replay;lock(inflight)replay=[..inflight];foreach(var f in replay)Write(output!,f);output!.Flush();}
+                        catch(Exception ex) when(ex is IOException or ObjectDisposedException or InvalidOperationException or NullReferenceException){} // the reader notices the end and starts the next one
+                        finally{Volatile.Write(ref writing,0);writeGate.Release();}
+                    });
                     // The paragraph the old worker was writing ends with the text it had; a note marks the place in the transcript.
                     double at=(Clock.Ns-origin)/1e6;
                     for(int s=0;s<2;s++)if(activeStreams[s]){paragraphs.Settle(session,s);result(new(1,session,s,-RestartNoteBase-attempt*2-s,1,"gap",at,at,"Recognition restarted after an interruption; the transcript continues",errorCode:"RECOGNITION_RESTART"));}
                     status("Recognition restarted · "+currentPlan.Description+" · the transcript continues");
                     return lines;
                 }catch(Exception ex) when(ex is not OperationCanceledException){reason=ex.Message;}
-                finally{writeGate.Release();}
+                finally{if(!replaying)writeGate.Release();}
                 try{await Task.Delay(1000,cancellation.Token);}catch(OperationCanceledException){return null;}
             }
             return null;

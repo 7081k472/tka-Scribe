@@ -6,8 +6,8 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-[assembly:System.Reflection.AssemblyVersion("0.15.3.0")]
-[assembly:System.Reflection.AssemblyFileVersion("0.15.3.0")]
+[assembly:System.Reflection.AssemblyVersion("0.15.4.0")]
+[assembly:System.Reflection.AssemblyFileVersion("0.15.4.0")]
 [assembly:System.Reflection.AssemblyProduct("tka-Scribe")]
 // Tiny launcher uses the .NET Framework built into supported Windows 11.
 // The actual WPF app and its private, self-contained runtime live in Program.
@@ -44,10 +44,16 @@ internal static class Launcher
         try{string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"tka-Scribe");Directory.CreateDirectory(folder);
             File.AppendAllText(Path.Combine(folder,"launcher-errors.txt"),DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")+"  error "+code+" · "+message+" · "+exe+" · exists "+File.Exists(exe)+" · downloaded mark "+marked+Environment.NewLine);}catch{}
     }
+    // 0.15.3.1: an update renames Program to Program.previous and Program.new to Program. If the PC goes off between the two, there is no
+    // Program folder: the former one comes back.
+    static void Repair(string root){
+        try{string program=Path.Combine(root,"Program"),previous=Path.Combine(root,"Program.previous");
+            if(!Directory.Exists(program)&&File.Exists(Path.Combine(previous,"tka-Scribe.exe")))Directory.Move(previous,program);}catch{}
+    }
     static int Main(string[] args){
         bool cli=args.Length>0&&args[0]!="--startup";
         string root=AppDomain.CurrentDomain.BaseDirectory;
-        string exe=Path.Combine(root,"Program","tka-Scribe.exe");
+        string exe=Path.Combine(root,"Program","tka-Scribe.exe");Repair(root);
         try{
             var info=new ProcessStartInfo(exe){WorkingDirectory=root,UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=cli,RedirectStandardError=cli};
             info.Arguments=string.Join(" ",Array.ConvertAll(args,Quote));

@@ -78,7 +78,7 @@ internal sealed partial class MainWindow
         if(show){compactWidth=drawerFrom;summaryHost.Visibility=Visibility.Visible;}
         // Do not let MinWidth enlarge the window before the first anchored animation frame.
         MinWidth=show?Math.Min(drawerFrom,Math.Min(760,drawerTo)):Math.Min(460,drawerTo);
-        drawerOpen=show;drawerAnimating=true;summaryToggleLabel.Text="Summary";SummaryToggleTint();UpdateSummaryIndicator();paneFrom=summaryHost.ActualWidth;paneTo=show?Math.Max(SummaryMinWidth,Math.Min(SummaryHostWidth,workspace.ActualWidth+growth-TranscriptMinimum)):0;
+        drawerOpen=show;drawerAnimating=true;FoldSources();summaryToggleLabel.Text="Summary";SummaryToggleTint();UpdateSummaryIndicator();paneFrom=summaryHost.ActualWidth;paneTo=show?Math.Max(SummaryMinWidth,Math.Min(SummaryHostWidth,workspace.ActualWidth+growth-TranscriptMinimum)):0;
         SetValue(DrawerProgressProperty,0d);ApplyDrawerProgress(0);
         void Complete(){SetValue(DrawerProgressProperty,1d);BeginAnimation(DrawerProgressProperty,null);ApplyDrawerProgress(1);drawerAnimating=false;if(show)summaryHost.Width=Math.Max(SummaryMinWidth,paneTo);else{summaryHost.Width=0;summaryHost.Visibility=Visibility.Collapsed;}Height=height;Top=top;Dispatcher.BeginInvoke(new Action(TrackPlacement),DispatcherPriority.ApplicationIdle);Dispatcher.BeginInvoke(new Action(UpdateMinWidth),DispatcherPriority.Loaded);}
         if(!animate){Complete();return;}

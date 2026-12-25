@@ -46,6 +46,8 @@ internal sealed class ParagraphComposer(Action<TranscriptEvent> emit)
     // Second pass: when a paragraph is about to become final, the owner may ask for it to be recognised once more in one piece (session, stream, paragraph id,
     // start and end in ms; true = asked). Until the better text arrives (Refined), the paragraph stays in progress; Expire and Flush finish it with the live text.
     public Func<Guid,int,long,double,double,bool>? RequestRefine;
+    // 0.15.3.3: the spelling of glossary terms in a paragraph that becomes final (GlossaryMatcher); the text in progress stays as recognized.
+    public Func<string,WordTime[]?,(string Text,WordTime[]? Words)>? Correct;
     public void Apply(TranscriptEvent e){lock(gate)ApplyCore(e);}
     void ApplyCore(TranscriptEvent e){
         if(e.kind is "status" or "gap"){if(e.kind=="gap")Close(e.sessionId,e.streamId);emit(e);return;}
@@ -74,7 +76,8 @@ internal sealed class ParagraphComposer(Action<TranscriptEvent> emit)
             if(p.Pending)return;
             if(!p.Refined&&Refinable(parts,text)&&RequestRefine(p.Session,p.Stream,p.Id,parts.Min(x=>x.startMs),parts.Max(x=>x.endMs))){p.Pending=true;p.PendingTicks=System.Diagnostics.Stopwatch.GetTimestamp();final=false;}
         }
-        var first=parts[0];emit(first with{segmentId=p.Id,revision=++p.Revision,kind=final?"final":"partial",text=text,startMs=parts.Min(x=>x.startMs),endMs=parts.Max(x=>x.endMs),timestampQuality=parts.All(x=>x.timestampQuality=="model")?"model":"estimated",words=parts.All(x=>x.words is {Length:>0})?parts.SelectMany(x=>x.words!).ToArray():null});p.Final=final;
+        var words=parts.All(x=>x.words is {Length:>0})?parts.SelectMany(x=>x.words!).ToArray():null;if(final&&Correct!=null)(text,words)=Correct(text,words);
+        var first=parts[0];emit(first with{segmentId=p.Id,revision=++p.Revision,kind=final?"final":"partial",text=text,startMs=parts.Min(x=>x.startMs),endMs=parts.Max(x=>x.endMs),timestampQuality=parts.All(x=>x.timestampQuality=="model")?"model":"estimated",words=words});p.Final=final;
     }
     // Only paragraphs with word times and a sensible length are recognised again.
     static bool Refinable(List<TranscriptEvent> parts,string text){double length=parts.Max(x=>x.endMs)-parts.Min(x=>x.startMs);return parts.All(x=>x.timestampQuality=="model"&&x.words is {Length:>0})&&length>=1500&&length<=40000&&text.Length>=12;}

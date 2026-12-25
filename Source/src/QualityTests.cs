@@ -54,6 +54,15 @@ internal static class QualityTests
             ("Zwei Wetterprotokolle.","Zwei Wetterprotokolle."),("Kein Preis, keine Ecke.","Kein Preis, keine Ecke."),("Das ist green. Field kommt.","Das ist green. Field kommt."),("Backlog zuerst, dann backlog","Backlog zuerst, dann Backlog"),("","")})
             Check(GlossaryMatcher.Apply(said,glossary)==written,$"Glossary after recognition: “{said}” → “{GlossaryMatcher.Apply(said,glossary)}” (expected “{written}”)");
         Check(GlossaryMatcher.Apply("Pluris",null)=="Pluris"&&GlossaryMatcher.Apply("Pluris",[])=="Pluris","Without a glossary nothing changes");
+        // 0.15.3.3: a finished paragraph of a meeting, with its words and their times
+        WordTime[] spoken=[new("Das",0,200),new("Greenfield",200,1000),new("nutzt",1000,1300),new("green",1300,1500),new("Field.",1500,1900)];
+        var (text,words)=GlossaryMatcher.Apply("Das Greenfield nutzt green Field.",spoken,glossary);
+        Check(text=="Das Green Field nutzt Green Field."&&string.Join(" ",words!.Select(w=>w.text))==text,"Text and words carry the same spelling: "+text+" / "+string.Join(" ",words!.Select(w=>w.text)));
+        Check(words!.Length==6&&words[1].startMs==200&&words[1].endMs==600&&words[2].startMs==600&&words[2].endMs==1000&&words[^1].endMs==1900&&words.Zip(words.Skip(1)).All(x=>x.First.endMs<=x.Second.startMs),"The words of a term share the time of the words it replaces");
+        var shown=new List<TranscriptEvent>();var session=Guid.NewGuid();var composer=new ParagraphComposer(shown.Add){Correct=(t,w)=>GlossaryMatcher.Apply(t,w,glossary)};
+        composer.Apply(new(1,session,0,1,1,"partial",0,900,"Das Pluris"));composer.Apply(new(1,session,0,1,2,"final",0,1500,"Das Pluris läuft.",words:[new("Das",0,300),new("Pluris",300,900),new("läuft.",900,1500)]));
+        Check(shown[0].text=="Das Pluris"&&shown[^1] is {kind:"final",text:"Das PLORIS läuft."} last&&last.words![1] is {text:"PLORIS",startMs:300,endMs:900},"A paragraph of a meeting gets the glossary spelling when it is finished: "+string.Join(" | ",shown.Select(e=>e.kind+" "+e.text)));
+        shown.Clear();var plain=new ParagraphComposer(shown.Add);plain.Apply(new(1,session,0,1,1,"final",0,1500,"Das Pluris läuft."));Check(shown[^1].text=="Das Pluris läuft.","Without a glossary the paragraph stays as recognized");
     }
     static void Pieces(){
         var audio=new float[16000*150];for(int i=0;i<audio.Length;i++)audio[i]=(float)Math.Sin(i*.2)*.2f;Array.Clear(audio,16000*50,8000);Array.Clear(audio,16000*95,8000);

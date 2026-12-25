@@ -94,11 +94,11 @@ internal sealed class DesktopInstance : IDisposable
 internal sealed class TrayController : IDisposable
 {
     bool disposed;string lastStatus="";readonly Forms.NotifyIcon icon;readonly Forms.ContextMenuStrip menu;readonly Forms.ToolStripMenuItem state;readonly Drawing.Icon image;
-    internal IReadOnlyList<string> MenuTexts=>menu.Items.OfType<Forms.ToolStripItem>().Select(i=>i.Text).ToArray();
+    internal IReadOnlyList<string> MenuTexts=>menu.Items.OfType<Forms.ToolStripItem>().Select(i=>i.Text??"").ToArray();
     // 0.15.2.2 (user report 2026-12-23): the tray menu follows the program language; Tag keeps the English text.
     void Translate(){
         if(disposed)return;
-        foreach(var item in menu.Items.OfType<Forms.ToolStripMenuItem>()){item.Tag??=item.Text;item.Text=Localization.T((string)item.Tag);if(!string.IsNullOrEmpty(item.ToolTipText)){item.AccessibleDescription??=item.ToolTipText;item.ToolTipText=Localization.T(item.AccessibleDescription);}}
+        foreach(var item in menu.Items.OfType<Forms.ToolStripMenuItem>()){item.Tag??=item.Text;item.Text=Localization.T(item.Tag as string);if(!string.IsNullOrEmpty(item.ToolTipText)){item.AccessibleDescription??=item.ToolTipText;item.ToolTipText=Localization.T(item.AccessibleDescription);}}
         icon.Text="tka-Scribe · "+state.Text;
     }
     internal Forms.ToolStripItem? Item(string text)=>menu.Items.OfType<Forms.ToolStripItem>().FirstOrDefault(i=>i.Text==text);

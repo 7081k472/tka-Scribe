@@ -9,7 +9,8 @@ namespace TkaScribe;
 // while a recording runs, it offers to stop it. Nothing starts or stops by itself. Windows lists the programs that capture from each microphone
 // (audio sessions); only their process names are read, every PollSeconds, nothing is recorded for it. Calls in a web browser are not detected
 // (a browser uses the microphone for many other things too).
-internal enum MeetingCue{None,OfferStart,OfferStop,Ended}
+// NoTranscript and Notice use the same small window for a running recording (MainWindow.Safety).
+internal enum MeetingCue{None,OfferStart,OfferStop,Ended,NoTranscript,Notice}
 // The pure part: what to offer for the call app seen now (null = none) and whether a recording runs.
 internal sealed class MeetingWatch
 {
@@ -70,7 +71,7 @@ internal static class MeetingPrompt
     static Window? open;
     internal static Window? Current=>open;
     internal static MeetingCue Kind {get;private set;}
-    internal static Window Show(MeetingCue kind,string mode,string title,string text,string primary,string secondary,Action onPrimary){
+    internal static Window Show(MeetingCue kind,string mode,string title,string text,string primary,string? secondary,Action onPrimary,bool keepOpen=false){
         Close();Kind=kind;
         var window=new Window{Title=title,WindowStyle=WindowStyle.None,ResizeMode=ResizeMode.NoResize,SizeToContent=SizeToContent.Height,Width=360,ShowActivated=false,Topmost=true,ShowInTaskbar=false};
         window.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse(MainWindow.Styles));AppTheme.Apply(window,mode);
@@ -81,10 +82,10 @@ internal static class MeetingPrompt
         var heading=new TextBlock{Text=title,FontSize=14,FontWeight=FontWeights.SemiBold,VerticalAlignment=VerticalAlignment.Center};AppTheme.Bind(heading,TextBlock.ForegroundProperty,"Ink");head.Children.Add(heading);root.Children.Add(head);
         var body=new TextBlock{Text=text,TextWrapping=TextWrapping.Wrap,FontSize=14,Margin=new Thickness(0,0,0,12)};AppTheme.Bind(body,TextBlock.ForegroundProperty,"Ink");root.Children.Add(body);
         var buttons=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right};root.Children.Add(buttons);
-        var later=new Button{Content=secondary,Margin=new Thickness(0,0,8,0),Name="MeetingPromptLater"};later.Click+=(_,_)=>Close();buttons.Children.Add(later);
+        if(secondary!=null){var later=new Button{Content=secondary,Margin=new Thickness(0,0,8,0),Name="MeetingPromptLater"};later.Click+=(_,_)=>Close();buttons.Children.Add(later);}
         var main=new Button{Content=primary,Name="MeetingPromptPrimary"};main.SetResourceReference(FrameworkElement.StyleProperty,"PrimaryButton");main.Click+=(_,_)=>{Close();onPrimary();};buttons.Children.Add(main);
         var timer=new DispatcherTimer{Interval=CloseAfter};timer.Tick+=(_,_)=>{timer.Stop();if(ReferenceEquals(open,window))Close();};
-        window.Loaded+=(_,_)=>{var area=SystemParameters.WorkArea;window.Left=area.Right-window.ActualWidth-16;window.Top=area.Bottom-window.ActualHeight-16;timer.Start();};
+        window.Loaded+=(_,_)=>{var area=SystemParameters.WorkArea;window.Left=area.Right-window.ActualWidth-16;window.Top=area.Bottom-window.ActualHeight-16;if(!keepOpen)timer.Start();};
         window.Closed+=(_,_)=>{timer.Stop();if(ReferenceEquals(open,window))open=null;};
         window.Left=SystemParameters.WorkArea.Right-376;window.Top=SystemParameters.WorkArea.Bottom-200;
         open=window;window.Show();return window;

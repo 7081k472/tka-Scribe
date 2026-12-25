@@ -8,7 +8,7 @@ internal sealed partial class MainWindow
     bool busy=>flow.Loading;bool capturing=>flow.Live;bool paused=>flow.Paused;bool ending=>flow.Finishing;bool sessionEnded=>flow.Saved;
     void ShowFlow(){
         play.IsEnabled=mic.IsEnabled=loop.IsEnabled=microphone.IsEnabled=playback.IsEnabled=flow.CanStart;
-        pause.IsEnabled=stop.IsEnabled=flow.CanStop;topic.IsEnabled=flow.Idle;
+        pause.IsEnabled=stop.IsEnabled=flow.CanStop;topic.IsEnabled=flow.Idle;FoldSources();
     }
     async Task Begin(bool resume=false)
     {
@@ -20,8 +20,8 @@ internal sealed partial class MainWindow
             settings.MicrophoneId=(microphone.SelectedItem as AudioDevice)?.Id;settings.PlaybackId=(playback.SelectedItem as AudioDevice)?.Id;
             if(resume)SetStatus("Resumed · new recording segments");else await PrepareRecording();
             engine=CreateEngine(files!,resume);savedSessions.Add(engine.SessionId);
-            settings.Language="auto";await engine.Start(Models.PathFor(settings.Recognition.SelectedModel),mic.IsChecked==true,loop.IsChecked==true,language:"auto",microphoneId:settings.MicrophoneId,playbackId:settings.PlaybackId,drafts:true,microphoneFilter:settings.MicrophoneFilter,levelAdjustment:settings.LevelAdjustment,glossary:settings.GlossaryTerms,configuration:settings.Recognition,echoCancellation:settings.EchoCancellation);RefreshOutputMode();
-            flow.Started();meetingTime.Start();SetStatus("Recording · "+Models.Name(settings.Recognition.SelectedModel)+" · "+RecordingMode+(settings.Screenshots.Enabled?" · Screen images every "+ScreenshotOptions.IntervalLabel(settings.Screenshots.IntervalSeconds):"")+" · Automatic language detection");state.Text="● Live";AppTheme.Bind(state,TextBlock.ForegroundProperty,"AttentionText");
+            settings.Language="auto";await engine.Start(Models.PathFor(settings.Recognition.SelectedModel),mic.IsChecked==true,loop.IsChecked==true,language:"auto",microphoneId:settings.MicrophoneId,playbackId:settings.PlaybackId,drafts:true,microphoneFilter:settings.MicrophoneFilter,levelAdjustment:settings.LevelAdjustment,glossary:settings.ActiveGlossary,configuration:settings.Recognition,echoCancellation:settings.EchoCancellation);RefreshOutputMode();
+            flow.Started();meetingTime.Start();SetStatus("Recording · "+Models.Name(settings.Recognition.SelectedModel)+" · "+RecordingMode+(settings.Screenshots.Enabled?" · Screen images every "+ScreenshotOptions.IntervalLabel(settings.Screenshots.IntervalSeconds):"")+" · Automatic language detection");state.Text="● Live";state.ToolTip=null;AppTheme.Bind(state,TextBlock.ForegroundProperty,"AttentionText");
         }catch(Exception ex){Faults.Note("starting the recording",ex);await End();SetStatus(ex.Message);}finally{flow.StartDone();}
     }
     // A new recording (not a resume): files, screen images, screen text, speakers and summary start afresh.

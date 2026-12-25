@@ -58,7 +58,7 @@ internal sealed partial class MainWindow
             SetStatus($"Transcription accuracy {level} · applied from the next recording");RefreshAccuracy();
         };
         // everything that exists only in the extended view
-        extendedOnly.AddRange(new UIElement[]{accuracyRow,record,topicField,transcribeFiles}); // 0.12.1: the translation button sits in the transcript tools in both views; the summary chip shows only with the summary column open
+        extendedOnly.AddRange(new UIElement[]{accuracyRow,record,topicField,searchMeetings,transcribeFiles}); // 0.12.1: the translation button sits in the transcript tools in both views; the summary chip shows only with the summary column open
         simple=(ModeOverride??settings.UiMode)==SimpleView;ApplyMode();
         // the translation column is restored as it was left (off for a new installation)
         if(!preview)Loaded+=(_,_)=>Dispatcher.BeginInvoke(new Action(()=>{if(settings.Translation.Enabled&&!translationOpen)ToggleTranslation(true,false);}),DispatcherPriority.ApplicationIdle);
@@ -93,7 +93,7 @@ internal sealed partial class MainWindow
     // Design review only (--ui-preview ... --font <size> --recording --long): states for screenshots; nothing is saved.
     internal void PreviewState(int font,bool recording,bool longText){
         if(font>0){settings.FontSize=font;foreach(var r in rows.Values)r.Body.FontSize=font;ResizeTranslation();}
-        if(recording){play.IsEnabled=false;pause.IsEnabled=stop.IsEnabled=true;state.Text="Recording";}
+        if(recording){previewRecording=true;FoldSources();play.IsEnabled=false;pause.IsEnabled=stop.IsEnabled=true;state.Text="Recording";}
         if(longText)Apply(new(1,Guid.Empty,0,2,1,"final",9000,30000,"A much longer paragraph that fills several lines, so that wrapping, line height and the width of the text frame can be judged at the narrowest window and at a large text size, including a long_unbreakable_path_like_word_C:\\Users\\Name\\Documents\\Meetings\\2026\\Quarterly\\review.txt in the middle."));
     }    internal void UpdateExtrasNote(){
         var parts=new List<string>();if(settings.Summary.Enabled)parts.Add("Summary on");if(ScreensOn)parts.Add("Screens on");

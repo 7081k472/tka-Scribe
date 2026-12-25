@@ -137,7 +137,7 @@ internal sealed partial class MainWindow
                 tProgress++;line.Done=text;line.Language=target;line.Text=result;line.Source=source;line.Meta.Text=TranslationHead(key,line,target);line.Body.Foreground=Ink;if(document.Selection.IsEmpty)ApplyText(line);
                 FollowLatest();
             }
-        }finally{tWorker=null;if(!TranslationBlocked)Dispatcher.BeginInvoke(new Action(PumpTranslations));}
+        }finally{tWorker=null;if(!TranslationBlocked)_=Dispatcher.BeginInvoke(new Action(PumpTranslations));}
     }
     // Audio still waiting for recognition, in seconds; tests replace it.
     internal Func<double>? PendingRecognitionOverride;

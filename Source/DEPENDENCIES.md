@@ -57,7 +57,7 @@ Three text-only levels, all Apache-2.0, GGUF by Unsloth with pinned revision, by
 
 ## Screen text recognition (0.10.0.5)
 
-PP-OCRv5 mobile detection and Latin recognition (Apache-2.0, PaddlePaddle, ONNX) with Microsoft.ML.OnnxRuntime 1.32.0 (MIT). Files: Program/Ocr (models, character list, NOTICE.txt), onnxruntime.dll beside the application. Pinned in dependencies.lock.json.
+PP-OCRv5 mobile detection and Latin recognition (Apache-2.0, PaddlePaddle, ONNX) with Microsoft.ML.OnnxRuntime 1.32.0 (MIT). Files: Program/Ocr (models, character list, NOTICE.txt), onnxruntime.dll beside the application. Pinned in dependencies.lock.json. Since 0.15.3.3 the link libraries of the package (onnxruntime*.lib, for C++ builds only) are not copied; the .NET runtime is packaged without the designer and ribbon assemblies and with German as the only further language (src/TkaScribe.csproj).
 
 Speaker recognition model (included): WeSpeaker ResNet34 large-margin model trained on VoxCeleb2 (CC BY 4.0), ONNX export by the sherpa-onnx project (https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-recongition-models, wespeaker_en_voxceleb_resnet34_LM.onnx, 26,530,550 bytes, SHA-256 e9848563da86f263117134dfd7ad63c92355b37de492b55e325400c9d9c39012; original https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM). It runs with the Microsoft.ML.OnnxRuntime package already used for screen text recognition. Details and limits: models/speaker-MODEL-CARD.md.
 

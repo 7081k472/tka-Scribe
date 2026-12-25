@@ -44,6 +44,7 @@ internal sealed class FileTranscriber(AppSettings settings,Action<string> status
         if(!ModelStore.Installed(id))throw new FileNotFoundException(Models.Name(id)+" is not installed. Download it from the Transcription chip in the status bar, or choose another model.");
         string? ffmpeg=ScreenVideo.FindEncoder();if(ffmpeg==null)throw new FileNotFoundException("The audio decoder was not found (Program/Video).");
         if(!File.Exists(file))throw new FileNotFoundException("File not found: "+file);
+        using var awake=KeepAwake.While("files",settings.KeepAwake);
         var started=DateTimeOffset.Now;string name=FolderName(file,started);
         string folder=CreateFolder(options.RootFor(file,settings),name,out bool moved);
         if(moved)status("The chosen folder cannot be written · saved in "+Path.GetDirectoryName(folder));
@@ -60,7 +61,7 @@ internal sealed class FileTranscriber(AppSettings settings,Action<string> status
         Process? decoder=null;TimeSpan duration=TimeSpan.Zero;long totalSamples=0;
         try{
             status("Starting recognition …");
-            await engine.Start(Models.PathFor(id),false,false,true,language:"auto",drafts:true,levelAdjustment:settings.LevelAdjustment,glossary:settings.GlossaryTerms,configuration:settings.Recognition);
+            await engine.Start(Models.PathFor(id),false,false,true,language:"auto",drafts:true,levelAdjustment:settings.LevelAdjustment,glossary:settings.ActiveGlossary,configuration:settings.Recognition);
             tracker?.Register(engine.SessionId,engine.OriginNs);
             var info=new ProcessStartInfo(ffmpeg){UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true};
             foreach(string a in new[]{"-hide_banner","-nostdin","-i",file,"-vn","-ac","1","-ar","16000","-f","f32le","pipe:1"})info.ArgumentList.Add(a);

@@ -34,6 +34,8 @@ A scribe is a person who writes for others: in earlier times scribes copied text
 | **Dictation** | Press <kbd>Ctrl+Space</kbd> in any program, speak, and the text appears at the cursor, as spoken or rewritten by a prompt (“polite e-mail”, “short Teams message”, “in my style”). |
 | **Files** | Transcribe recordings and videos you already have (MP3, WAV, M4A, MP4, MKV, MOV …), with speakers and an optional summary. |
 | **Screens** | Optionally records images of a shared display while you talk; text on slides is recognised and can feed the summary. Notes, numbers and screenshots can be added to the transcript at the moment they matter. |
+| **Search** | One search over all saved meetings (magnifier or <kbd>Ctrl+F</kbd>): transcripts, translations, summaries, screen text and topics, with the passages marked. |
+| **Glossary** | Your own names and terms: dictations, meetings and files spell them your way. One switch turns it off. |
 | **Models** | Parakeet, Nemotron, Whisper, Qwen3-ASR, Cohere Transcribe 2 and 2 Nano for speech; Qwen3.5/3.6 and Ternary Bonsai for summaries and prompts. All run locally; the app chooses between CPU and graphics card (Vulkan) by itself. |
 
 The interface, the manual and the built-in help assistant (*Scribe Helper*) are available in English and German. It starts in the **Simple** view (transcribe and translate, nothing else); the **Extended** view adds everything else (see [below](#the-extended-view)). Colour scheme A · Orange/Blue or B · Petrol/Amber, each light, dark or following Windows.
@@ -91,7 +93,7 @@ Start, let it run, read afterwards: you do not have to take notes. For example, 
 
 - **Accuracy:** with the Parakeet models a quick choice *Fast · Balanced · Accurate* decides how carefully finished paragraphs are transcribed. Level adjustment and loudspeaker echo removal are on by default; the saved audio is never changed.
 - **Calls:** when Teams, Zoom, Webex, Slack, Skype or GoTo Meeting starts using the microphone, a small notice offers to start recording, and to stop when the call ends. Nothing starts by itself. Please let the other participants know that you record.
-- **Robust:** a recording keeps running while the PC is locked or sleeps; long meetings are saved in parts (every 30 minutes by default), and unfinished parts are recovered on the next start.
+- **Robust:** the PC stays awake while recording, a notice appears when no transcript arrives, and after a crash the app starts again and records on; long meetings are saved in parts (every 30 minutes by default), and unfinished parts are recovered on the next start.
 
 ## Dictation anywhere
 

@@ -2,7 +2,7 @@ using System.Text;
 namespace TkaScribe;
 
 // 0.15.2.1 (user request 2026-12-23): the glossary for models that cannot take hints while they recognize (Parakeet, Cohere, Whisper, Qwen).
-// The recognized text of a dictation is compared with the terms afterwards: words that sound like a term are written like the term. Careful on
+// The recognized text of a dictation (since 0.15.3.3 also of meetings and files) is compared with the terms afterwards: words that sound like a term are written like the term. Careful on
 // purpose: only longer terms, only the same sound or a single different letter inside a long word; endings ("Projekt" / "Projekts") stay.
 internal static class GlossaryMatcher
 {
@@ -16,10 +16,35 @@ internal static class GlossaryMatcher
     }
     internal static string Apply(string text,IReadOnlyList<string>? glossary)=>Apply(text,glossary,null);
     internal static string Apply(string text,IReadOnlyList<string>? glossary,Action<string,string>? changed){
-        if(string.IsNullOrWhiteSpace(text)||glossary==null||glossary.Count==0)return text;
+        if(string.IsNullOrWhiteSpace(text)||Terms(glossary) is not {Length:>0} terms)return text;
+        return string.Join(" ",Match(text.Split(' '),terms,changed).Select(x=>x.Text));
+    }
+    // 0.15.3.3 (user request 2026-12-25): a finished paragraph of a meeting or a file. The words with their times get the same spelling, because the
+    // speaker recognition builds the text of its blocks from them; a term written with another number of words shares the time of the words it replaces.
+    internal static (string Text,WordTime[]? Words) Apply(string text,WordTime[]? words,IReadOnlyList<string>? glossary){
+        if(string.IsNullOrWhiteSpace(text)||Terms(glossary) is not {Length:>0} terms)return (text,words);
+        string written=string.Join(" ",Match(text.Split(' '),terms,null).Select(x=>x.Text));
+        if(words is not {Length:>0}||words.Any(w=>w.text.Length==0||w.text.Contains(' ')))return (written,words);
+        var timed=new List<WordTime>(words.Length);
+        foreach(var (from,count,now) in Match(words.Select(w=>w.text).ToArray(),terms,null)){
+            if(count==1&&now==words[from].text){timed.Add(words[from]);continue;}
+            var parts=now.Split(' ');double start=words[from].startMs,step=(words[from+count-1].endMs-start)/parts.Length;
+            for(int k=0;k<parts.Length;k++)timed.Add(new(parts[k],start+k*step,start+(k+1)*step));
+        }
+        return (written,timed.ToArray());
+    }
+    // The terms prepared for the comparison; kept for the glossary used last (a meeting asks once per paragraph).
+    sealed record Prepared(IReadOnlyList<string> Source,Term[] Terms);
+    static Prepared? prepared;
+    static Term[]? Terms(IReadOnlyList<string>? glossary){
+        if(glossary==null||glossary.Count==0)return null;
+        if(prepared is {} known&&ReferenceEquals(known.Source,glossary)&&glossary is string[])return known.Terms;
         var terms=glossary.Select(t=>t.Trim()).Where(t=>t.Length>0).Select(t=>new Term(t,Sound(t),t.Split([' ','-'],StringSplitOptions.RemoveEmptyEntries).Length)).Where(t=>t.Sound.Length>=MinSound&&t.Words<=4).OrderByDescending(t=>t.Sound.Length).ToArray();
-        if(terms.Length==0)return text;
-        var words=text.Split(' ');var result=new List<string>(words.Length);int longest=terms.Max(t=>t.Words)+1;
+        prepared=new(glossary,terms);return terms;
+    }
+    // The words in their order: unchanged ones on their own, a replaced group with the place and number of its words.
+    static List<(int From,int Count,string Text)> Match(string[] words,Term[] terms,Action<string,string>? changed){
+        var result=new List<(int,int,string)>(words.Length);int longest=terms.Max(t=>t.Words)+1;
         for(int i=0;i<words.Length;){
             bool replaced=false;
             for(int n=Math.Min(longest,words.Length-i);n>0&&!replaced;n--){
@@ -30,12 +55,12 @@ internal static class GlossaryMatcher
                 string core=joined[from..to],sound=Sound(core);
                 foreach(var term in terms){
                     if(Math.Abs(term.Words-n)>1||!Fits(core,sound,term))continue;
-                    result.Add(joined[..from]+term.Text+joined[to..]);changed?.Invoke(core,term.Text);i+=n;replaced=true;break;
+                    result.Add((i,n,joined[..from]+term.Text+joined[to..]));changed?.Invoke(core,term.Text);i+=n;replaced=true;break;
                 }
             }
-            if(!replaced)result.Add(words[i++]);
+            if(!replaced){result.Add((i,1,words[i]));i++;}
         }
-        return string.Join(" ",result);
+        return result;
     }
     static bool Fits(string core,string sound,Term term){
         if(core==term.Text)return false;

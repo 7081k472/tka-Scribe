@@ -1,3 +1,16 @@
+v0.15.5.0 2026-12-29 13:09 CET
+
+- Change: Model lists in Settings and in the main window: model in use on top, then the downloaded ones (recommended first), then the others
+- Change: Automatic search for updates is off by default (Settings › General); your own choice is kept
+- Change: Update window shows only the changes, clearly formatted, for all versions since the installed one
+- Change: Bars behind the voice line are easier to see
+- Change: Model cards say more clearly what each model is good for
+- Change: Newer speech recognition library
+- Fix: German view: button "Verwenden", sizes with a decimal comma
+- Fix: White strip behind the scroll bar in Settings
+- Internal improvements to build and documentation
+
+
 v0.15.4.0 2026-12-25 03:42 CET
 
 - New: Search over all saved meetings (magnifier in the Extended view, Ctrl+F): transcripts, translations, summaries, screen text, topics

@@ -61,10 +61,14 @@ internal static class Localization
     internal static string T(string? text){
         if(string.IsNullOrEmpty(text))return text??"";
         if(!loaded)return text;
-        return Translate(text,IsGerman)??text;
+        return IsGerman?Sizes(Translate(text,true)??text,true):Original(text);
     }
     // The English original of a shown text (code that compares what a TextBlock shows).
-    internal static string Original(string? text)=>string.IsNullOrEmpty(text)||!loaded?text??"":Translate(text,false)??text;
+    internal static string Original(string? text){if(string.IsNullOrEmpty(text)||!loaded)return text??"";string dots=Sizes(text,false);return Sizes(Translate(text,false)??Translate(dots,false)??dots,false);}
+    // 0.15.4.2: data sizes with the decimal sign of the language ("18.3 GB" is shown as "18,3 GB"); version numbers and model names have no unit and stay.
+    static readonly Regex DotSize=SizePattern("."),CommaSize=SizePattern(",");
+    static Regex SizePattern(string sign)=>new(@"(?<![\d.,])(\d{1,4})"+Regex.Escape(sign)+@"(\d{1,2})(?=(?: (?:of|von) \d{1,4}(?:[.,]\d{1,2})?)? (?:TB|GB|MB|KB|GiB|MiB)\b)",RegexOptions.CultureInvariant);
+    static string Sizes(string text,bool german)=>german?DotSize.Replace(text,"$1,$2"):CommaSize.Replace(text,"$1.$2");
     static readonly string[] Joints=["\n"," · "," › "," · ",": ","; "," – "," — ",". "];
     static string? Translate(string text,bool german){
         var map=german?toGerman:toEnglish;

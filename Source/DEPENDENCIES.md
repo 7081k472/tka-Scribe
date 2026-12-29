@@ -5,7 +5,7 @@
 | .NET / WPF | SDK 10.0.405, bundled runtime 10.0.16 | MIT, Microsoft ThirdPartyNotices |
 | Launcher | Windows .NET Framework 4.x | Windows system component; not redistributed |
 | NAudio | 3.4.0 | MIT, https://github.com/naudio/NAudio |
-| NeMo-Speech.cpp CPU | 0.3.1, commit abb0523d8c9cd47737ebf0f6cbe389e5537ff0f8 | Apache-2.0, NVIDIA |
+| NeMo-Speech.cpp CPU and Vulkan | 0.4.0, commit 0ebf18b708e45a699177cb90814f81217eb0e598 | Apache-2.0, NVIDIA |
 | ggml and native components | Included in NVIDIA release | Original notices in Program/licenses |
 | Visual C++ runtime | Included in NVIDIA release | Microsoft redistribution terms in Program/licenses |
 | Nemotron 3.5 Q8_0 | revision ea30d66debe3740a08b573244286791d423d6b3e | OpenMDW-1.1, https://openmdw.ai/license/1-1/ |
@@ -59,7 +59,7 @@ Three text-only levels, all Apache-2.0, GGUF by Unsloth with pinned revision, by
 
 PP-OCRv5 mobile detection and Latin recognition (Apache-2.0, PaddlePaddle, ONNX) with Microsoft.ML.OnnxRuntime 1.32.0 (MIT). Files: Program/Ocr (models, character list, NOTICE.txt), onnxruntime.dll beside the application. Pinned in dependencies.lock.json. Since 0.15.3.3 the link libraries of the package (onnxruntime*.lib, for C++ builds only) are not copied; the .NET runtime is packaged without the designer and ribbon assemblies and with German as the only further language (src/TkaScribe.csproj).
 
-Speaker recognition model (included): WeSpeaker ResNet34 large-margin model trained on VoxCeleb2 (CC BY 4.0), ONNX export by the sherpa-onnx project (https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-recongition-models, wespeaker_en_voxceleb_resnet34_LM.onnx, 26,530,550 bytes, SHA-256 e9848563da86f263117134dfd7ad63c92355b37de492b55e325400c9d9c39012; original https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM). It runs with the Microsoft.ML.OnnxRuntime package already used for screen text recognition. Details and limits: models/speaker-MODEL-CARD.md.
+Speaker recognition model (included): WeSpeaker ResNet34 large-margin model trained on VoxCeleb2 (CC BY 4.0), ONNX export by the sherpa-onnx project (https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-recongition-models, wespeaker_en_voxceleb_resnet34_LM.onnx, 26,530,589 bytes, SHA-256 ce2c5db3fb2c438f1d58de35577c951bc27ea0d41ef74968de4a480a1a59e39b; original https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM). It runs with the Microsoft.ML.OnnxRuntime package already used for screen text recognition. Details and limits: models/speaker-MODEL-CARD.md.
 
 Since 0.10.1.4 the build tools under Source/.tools are distributed in the separate build-tools archive named in Source/BUILD-TOOLS.json. NuGet advisories and newer versions of .NET and the native runtimes: see release/dependency-audit.json (online lookup at release time; "unavailable" when the build PC was offline). The build restores with NuGetAudit=false because it is offline.
 

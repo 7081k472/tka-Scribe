@@ -1,9 +1,9 @@
 {
   "runtime": {
-    "version": "0.3.1",
-    "commit": "abb0523d8c9cd47737ebf0f6cbe389e5537ff0f8",
-    "url": "https://github.com/NVIDIA/NeMo-Speech.cpp/releases/download/v0.3.1/nemo-speech-0.3.1-windows-x86_64-cpu.zip",
-    "sha256": "18b422adc6866fcc0778c6505a5ea0bd5d4e10e4916cde6b8687b63ac25ae3c8",
+    "version": "0.4.0",
+    "commit": "0ebf18b708e45a699177cb90814f81217eb0e598",
+    "url": "https://github.com/NVIDIA/NeMo-Speech.cpp/releases/download/v0.4.0/nemo-speech-0.4.0-windows-x86_64-cpu.zip",
+    "sha256": "4b63d229e79ac286db87f9363e319eba04054011c8b6b03db7efbfcaf2634918",
     "backend": "cpu",
     "abiHeader": "include/nemo_speech/asr.h"
   },
@@ -59,9 +59,9 @@
     "sha512": "0f6f74b00a3a610520f722ae54ef00fdd5039df797eae23f42ed705a0d7d156759ca4aedbf888f5039d60d75e9a547e330e03e3f73a567a06c519fb09237c282"
   },
   "asrVulkanRuntime": {
-    "version": "0.3.1",
-    "url": "https://github.com/NVIDIA/NeMo-Speech.cpp/releases/download/v0.3.1/nemo-speech-0.3.1-windows-x86_64-vulkan.zip",
-    "sha256": "3427c6c73003fbb68faa6ff1c0a71adabf22a1814688da6bde05ed8a144a91ea",
+    "version": "0.4.0",
+    "url": "https://github.com/NVIDIA/NeMo-Speech.cpp/releases/download/v0.4.0/nemo-speech-0.4.0-windows-x86_64-vulkan.zip",
+    "sha256": "b235e28dfb9b004e5211c7cdcc666497b7cdfe33f80d301e2a008917e0351ec0",
     "backend": "vulkan",
     "abiHeader": "include/nemo_speech/asr.h"
   }

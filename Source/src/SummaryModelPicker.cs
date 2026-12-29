@@ -78,11 +78,11 @@ internal sealed class SummaryModelPicker : UserControl
     }
     // Updates the closed button, the selection marks and the download state of every row.
     void Arrange(){
-        var ids=ModelStore.Of(ModelStore.Summary).Select(p=>p.Id).ToArray();var have=ids.Where(ModelStore.Installed).ToArray();var missing=ids.Where(id=>!ModelStore.Installed(id)).ToArray();string key=string.Join(",",have)+"|"+string.Join(",",missing);
+        var (have,missing)=ModelCards.MenuOrder(ModelStore.Of(ModelStore.Summary).Select(p=>p.Id),ModelStore.Installed,SelectedId);string key=string.Join(",",have)+"|"+string.Join(",",missing);
         if(key==orderKey)return;orderKey=key;
         while(panel.Children.Count>1)panel.Children.RemoveAt(1);
         foreach(var id in have)panel.Children.Add(holders[id]);
-        if(have.Length>0&&missing.Length>0){var line=new Border{Height=1,Margin=new Thickness(8,4,8,7),IsHitTestVisible=false};AppTheme.Bind(line,Border.BackgroundProperty,"Line");AutomationProperties.SetName(line,"Models not downloaded yet");panel.Children.Add(line);}
+        if(have.Length>0&&missing.Length>0)panel.Children.Add(ModelCards.MenuLine());
         foreach(var id in missing)panel.Children.Add(holders[id]);
     }
     internal void Refresh(){

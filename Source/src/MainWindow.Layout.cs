@@ -102,19 +102,20 @@ internal sealed class TranslationModelChip : UserControl
     readonly ModelCards.Chip chip=new(ModelStore.Translation);internal ModelCards.Chip Chip=>chip;readonly Dictionary<string,ModelCards.Card> cards=new();readonly Action<string> status;readonly Func<string> current;readonly Action<string> choose;
     internal Button OpenButton {get;}=new(){Name="TranslationModelChip"};
     internal Popup Menu {get;}=new(){Placement=PlacementMode.Top,StaysOpen=false,VerticalOffset=-6};
-    readonly Dictionary<string,Button> rows=new();
+    readonly Dictionary<string,Button> rows=new();readonly StackPanel list=new();string orderKey="";
     internal IReadOnlyDictionary<string,Button> Rows=>rows;
+    internal IReadOnlyList<string> VisualOrder=>list.Children.OfType<FrameworkElement>().Select(c=>rows.FirstOrDefault(p=>p.Value==c).Key??"|").ToArray();
     internal Button Row=>rows[ModelStore.TranslationPackage];
     internal TranslationModelChip(Action<string> status,Func<string>? current=null,Action<string>? choose=null){
         this.status=status;this.current=current??(()=>ModelStore.TranslationPackage);this.choose=choose??(_=>{});
         ModelCards.StyleChip(OpenButton);OpenButton.Content=chip.Content;AutomationProperties.SetName(OpenButton,"Translation model");
         var layout=new Grid();layout.Children.Add(OpenButton);Content=layout;
         var surface=new Border{BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(8),Padding=new Thickness(4),Width=380};AppTheme.Bind(surface,Border.BackgroundProperty,"Card");AppTheme.Bind(surface,Border.BorderBrushProperty,"Line");
-        var body=new StackPanel();surface.Child=body;
+        var body=new StackPanel();surface.Child=body;body.Children.Add(list);
         foreach(var package in ModelStore.Of(ModelStore.Translation)){
             string id=package.Id;var card=new ModelCards.Card(ModelCards.Of(id),false);cards[id]=card;
             var row=new Button{Name=id==ModelStore.TranslationPackage?"ChooseTranslation":"ChooseTranslation_"+id.Replace('-','_').Replace('.','_'),Content=card.Root,Padding=new Thickness(8),Margin=new Thickness(0,0,0,3),HorizontalContentAlignment=HorizontalAlignment.Stretch};row.SetResourceReference(StyleProperty,"ModelMenuButton");
-            AutomationProperties.SetName(row,package.Title+" · "+package.Size);row.Click+=(_,_)=>Pick(id);rows[id]=row;body.Children.Add(row);
+            AutomationProperties.SetName(row,package.Title+" · "+package.Size);row.Click+=(_,_)=>Pick(id);rows[id]=row;
         }
         var note=new TextBlock{Text="The translation runs in the column beside the transcript; the language is chosen there.",FontSize=12,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(6,4,6,4)};AppTheme.Bind(note,TextBlock.ForegroundProperty,"Muted");body.Children.Add(note);
         Menu.PlacementTarget=this;Menu.Child=surface;layout.Children.Add(Menu);
@@ -130,6 +131,8 @@ internal sealed class TranslationModelChip : UserControl
     internal void Refresh(){
         string selected=ModelStore.TranslationOf(current()).Id;bool ready=ModelStore.Installed(selected);
         chip.Show(ModelCards.Of(selected).Name,ready?"ready":ModelStore.Downloading(selected)?"downloading":"missing",selected);
+        var (have,missing)=ModelCards.MenuOrder(rows.Keys.ToArray(),ModelStore.Installed,selected);string key=string.Join(",",have)+"|"+string.Join(",",missing);
+        if(key!=orderKey){orderKey=key;list.Children.Clear();foreach(var id in have)list.Children.Add(rows[id]);if(have.Length>0&&missing.Length>0)list.Children.Add(ModelCards.MenuLine());foreach(var id in missing)list.Children.Add(rows[id]);}
         foreach(var (id,row) in rows){
             bool present=ModelStore.Installed(id),chosen=id==selected;cards[id].Mark(chosen,present);cards[id].ShowState(present);
             AppTheme.Bind(row,Control.BackgroundProperty,ModelCards.RowBackground(chosen,present));AppTheme.Bind(row,Control.BorderBrushProperty,"Clear");AutomationProperties.SetItemStatus(row,chosen?"Selected":"Not selected");

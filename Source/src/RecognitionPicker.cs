@@ -83,10 +83,10 @@ internal sealed class RecognitionPicker : UserControl
     // Optional models show their download size; a click downloads instead of selecting.
     // Puts installed models above a separator line and the rest below; only rebuilt when the order changes so an open menu keeps its focus.
     void Arrange(){
-        var ids=ModelCatalog.All.Select(p=>p.Id).ToArray();var have=ids.Where(installed).ToArray();var missing=ids.Where(id=>!installed(id)).ToArray();string key=string.Join(",",have)+"|"+string.Join(",",missing);
+        var (have,missing)=ModelCards.MenuOrder(ModelCatalog.All.Select(p=>p.Id),installed,SelectedId);string key=string.Join(",",have)+"|"+string.Join(",",missing);
         if(key==orderKey)return;orderKey=key;rowsPanel.Children.Clear();
         foreach(var id in have)rowsPanel.Children.Add(holders[id]);
-        if(have.Length>0&&missing.Length>0){var line=new Border{Height=1,Margin=new Thickness(8,4,8,7),IsHitTestVisible=false};AppTheme.Bind(line,Border.BackgroundProperty,"Line");AutomationProperties.SetName(line,"Models not downloaded yet");rowsPanel.Children.Add(line);}
+        if(have.Length>0&&missing.Length>0)rowsPanel.Children.Add(ModelCards.MenuLine());
         foreach(var id in missing)rowsPanel.Children.Add(holders[id]);
     }
     internal void RefreshAvailability(){

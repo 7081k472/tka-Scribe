@@ -7,6 +7,7 @@
 | Source | ONNX export published by the sherpa-onnx project: https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-recongition-models |
 | Original model | https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM |
 | Licence | CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Attribution: Wespeaker authors (https://github.com/wenet-e2e/wespeaker); ONNX export by the sherpa-onnx project. The weights are not modified. |
+| Version | File as uploaded by the sherpa-onnx project on 2026-12-07. Compared with the file shipped until 0.15.4.1 the network and all weights are byte-identical; only one metadata entry (`feature_normalize_type`) was added. Voice prints and saved voice profiles stay valid. |
 
 ## Use in tka-Scribe
 

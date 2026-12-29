@@ -55,7 +55,12 @@ internal static class UpdateTests
             // version comparison and update source
             Check(Updates.Newer("v0.15.0.3","0.15.0.2")&&Updates.Newer("0.16","0.15.9.9")&&!Updates.Newer("0.15.0.2","0.15.0.2")&&!Updates.Newer("0.15.0.1","0.15.0.2")&&!Updates.Newer("latest","0.1"),"Only a higher version number is an update");
             Check(Updates.Repository(new AppSettings())==Updates.DefaultRepository.Trim()&&Updates.Repository(new AppSettings{UpdateRepository=" owner/tka-Scribe/ "})=="owner/tka-Scribe"&&Updates.Repository(new AppSettings{UpdateRepository="https://evil/x?y"})==Updates.DefaultRepository.Trim(),"The update source is a plain owner/name; anything else is ignored");
-            Check(new AppSettings().CheckForUpdates,"The daily update check is on by default");
+            Check(!new AppSettings().CheckForUpdates&&System.Text.Json.JsonSerializer.Deserialize<AppSettings>("{\"CheckForUpdates\":true}")!.CheckForUpdates,"0.15.4.1: the daily update check is off by default; a stored choice is kept");
+            // the text of a GitHub release: only its changes, without table, links and Markdown characters
+            string page="## Download\r\n\r\n| | |\r\n|---|---|\r\n| **[Installer](https://example.org/a.exe)** | Installs to C:\\\\Program Files |\r\n\r\nWindows 11 x64. Use **Check for updates**.\r\n\r\n## Changes\r\n\r\n- New: **Search** with `Ctrl+F`\r\n- Fix: [Notes](https://example.org) * 2\r\n";
+            Check(Updates.WhatsNew(page)=="- New: Search with Ctrl+F\n- Fix: Notes * 2","0.15.4.1: the update window shows only the changes of a release, as plain lines: "+Updates.WhatsNew(page));
+            Check(Updates.WhatsNew("Text with **bold**\n| a | b |\n- One")=="Text with bold\n- One"&&Updates.WhatsNew("")=="","A release text without the section is shown without Markdown characters");
+            {var shown=ChangelogWindow.Format(Updates.WhatsNew(page)).Blocks.ToArray();Check(shown.Length==1&&shown[0] is System.Windows.Documents.List list&&list.ListItems.Count==2,"The changes are one bulleted list");}
 
             // release JSON: the Portable ZIP of exactly this version is chosen (not the installer or an older update package), with GitHub's checksum
             byte[] zip=Package("99.0.0.1");
@@ -65,10 +70,17 @@ internal static class UpdateTests
 
             // latest release through the GitHub API (fake): newer is offered, same or none is not, the request carries no personal data
             string? asked=null;string? agent=null;
-            var github=new FakeGitHub(r=>{asked=r.RequestUri!.ToString();agent=r.Headers.UserAgent.ToString();return r.RequestUri.AbsolutePath.EndsWith("/releases/latest")?Ok(Release("99.0.0.1",zip)):Ok(zip);});
+            var github=new FakeGitHub(r=>{asked=(asked==null?"":asked+" ")+r.RequestUri!;agent=r.Headers.UserAgent.ToString();return r.RequestUri!.AbsolutePath.EndsWith("/releases/latest")?Ok(Release("99.0.0.1",zip)):Ok(zip);});
             Updates.ClientFactory=()=>new HttpClient(github,false);
             var latest=await Updates.Latest("owner/tka-Scribe",default);
-            Check(latest?.Version=="99.0.0.1"&&asked=="https://api.github.com/repos/owner/tka-Scribe/releases/latest"&&agent=="tka-Scribe-update-check","The check asks only for the latest release of the repository");
+            Check(latest?.Version=="99.0.0.1"&&asked=="https://api.github.com/repos/owner/tka-Scribe/releases/latest https://api.github.com/repos/owner/tka-Scribe/releases?per_page=50"&&agent=="tka-Scribe-update-check"&&latest!.Notes==info.Notes,"The check asks only for the releases of the repository; an unreadable list leaves the notes of the newest version ("+asked+")");
+            // 0.15.4.2: skipped versions
+            string One(string version,string body,string more="")=>"{\"tag_name\":\"v"+version+"\",\"body\":\""+body+"\""+more+"}";
+            string all="["+One("99.0.0.1","ignored")+","+One("98.2.0.0","## Changes\\n\\n- **Middle**")+","+One("98.10.0.0","- Later")+","+One("98.0.0.0","- Draft",",\"draft\":true")+","+One("97.9.0.0","- Test",",\"prerelease\":true")+","+One("97.0.0.0","- Installed")+","+One("99.1.0.0","- Future")+",{\"tag_name\":\"nightly\"}]";
+            string combined=Updates.Combine(all,info,"97.0.0.0");
+            Check(combined=="v99.0.0.1\n\n"+info.Notes+"\n\nv98.10.0.0\n\n- Later\n\nv98.2.0.0\n\n- Middle","Every published version since the installed one is listed, newest first; drafts, tests and the installed one are not: "+combined);
+            Check(ChangelogWindow.Format(combined).Blocks.OfType<System.Windows.Documents.Paragraph>().Count(p=>p.FontWeight==FontWeights.SemiBold)==3,"Each version is a heading of its own");
+            Check(Updates.Combine(all,info,"98.10.0.0")==info.Notes,"With a single new version there is no heading");
             Updates.ClientFactory=()=>new HttpClient(new FakeGitHub(_=>Ok(Release(BuildInfo.Version,zip))),false);Check(await Updates.Latest("o/r",default)==null,"The same version is not offered");
             Updates.ClientFactory=()=>new HttpClient(new FakeGitHub(_=>new HttpResponseMessage(HttpStatusCode.NotFound)),false);Check(await Updates.Latest("o/r",default)==null,"No published release is no update");
 

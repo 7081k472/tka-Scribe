@@ -200,6 +200,9 @@ internal static class V14Tests
             foreach(string kind in new[]{ModelStore.Recognition,ModelStore.Summary,ModelStore.Translation}){
                 var ids=ModelStore.Of(kind).Select(p=>p.Id).ToArray();var have=new HashSet<string>{ids[^1]};var sorted=ModelCards.Sorted(ids,have.Contains).ToArray();var names=sorted.Skip(1).Select(id=>ModelCards.Of(id).Name).ToArray();
                 Check(sorted[0]==ids[^1]&&names.SequenceEqual(names.Order(StringComparer.OrdinalIgnoreCase))&&sorted.Length==ids.Length,"Settings list the downloaded models first, then by name: "+kind);
+                foreach(string id in ids){var said=ModelCards.Of(id).Purpose.Split(" · ");Check(said.Distinct(StringComparer.OrdinalIgnoreCase).Count()==said.Length,"0.15.4.2: a model card says nothing twice: "+string.Join(" · ",said));}
+                string best=ids.First(id=>ModelCards.Of(id).Recommended),used=ids.First(id=>id!=best);var all=ModelCards.Sorted(ids,_=>true,used).ToArray();var two=ModelCards.Sorted(ids,id=>id==used||id==best,best).ToArray();
+                Check(all[0]==used&&all[1]==best&&two[0]==best&&two[1]==used&&all.Order().SequenceEqual(ids.Order()),"0.15.4.1: Settings list the model in use on top, then the recommended one among the downloaded models: "+kind);
             }
             { var box=new DictationOverlay(new AppSettings().Theme);var handle=new System.Windows.Interop.WindowInteropHelper(box).EnsureHandle();DictationOverlay.EnableWindow(handle,false);Check(DictationOverlay.IsWindowEnabled(handle),"The dictation window stays usable while a dialog disables the other windows");box.Close(); }
             // Dictation stays available while Settings is open; only a focused shortcut box releases the shortcuts.

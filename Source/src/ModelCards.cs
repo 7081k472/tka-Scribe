@@ -21,7 +21,7 @@ internal static class ModelCards
         var package=ModelStore.Get(id);
         if(package.Kind==ModelStore.Recognition){
             var p=ModelCatalog.Get(id);
-            return new(id,package.Kind,p.ShortName,p.HeaderLanguages+" · "+(p.Translates?"English translation":"original language")+" · "+FirstClause(p.Character),p.Accuracy,p.Speed,package.Size,id==new ModelOptions().SelectedModel,package.Bundled,p.Identity);
+            return new(id,package.Kind,p.ShortName,p.HeaderLanguages+" · "+(p.Translates?"English translation":"original language")+" · "+FirstClause(p),p.Accuracy,p.Speed,package.Size,id==new ModelOptions().SelectedModel,package.Bundled,p.Identity);
         }
         if(package.Kind==ModelStore.Summary){
             var r=SummaryRatings.Of(id);
@@ -30,18 +30,25 @@ internal static class ModelCards
         bool large=id==ModelStore.TranslationLarge;
         return new(id,package.Kind,package.Title.Split(" · ")[0],large?"More accurate translation · 55 languages · slower, needs more memory":"Translates the transcript · 55 languages",large?5:4,large?2:3,package.Size,id==ModelStore.TranslationPackage,package.Bundled,package.Title+"\n"+package.Detail);
     }
-    // Settings: the downloaded models first, each group by the name shown.
-    internal static IEnumerable<string> Sorted(IEnumerable<string> ids,Func<string,bool>? installed=null){
+    // Settings: the model in use first, then the downloaded ones (the recommended one before the others), then those still to download; otherwise by
+    // the name shown (0.15.4.1, user request 2026-12-29).
+    internal static IEnumerable<string> Sorted(IEnumerable<string> ids,Func<string,bool>? installed=null,string? chosen=null){
         installed??=id=>ModelStore.Installed(id)&&!ModelStore.Downloading(id);
-        return ids.OrderByDescending(installed).ThenBy(id=>Of(id).Name,StringComparer.OrdinalIgnoreCase);
+        return ids.OrderByDescending(id=>id==chosen).ThenByDescending(installed).ThenByDescending(id=>installed(id)&&Of(id).Recommended).ThenBy(id=>Of(id).Name,StringComparer.OrdinalIgnoreCase);
     }
+    // The menus of the chips (0.15.4.2): the same order; the downloaded models above a thin line, the others below it.
+    internal static (string[] Have,string[] Missing) MenuOrder(IEnumerable<string> ids,Func<string,bool> installed,string? chosen){
+        var sorted=Sorted(ids,installed,chosen!=null&&installed(chosen)?chosen:null).ToArray();return (sorted.Where(installed).ToArray(),sorted.Where(id=>!installed(id)).ToArray());
+    }
+    internal static Border MenuLine(){var line=new Border{Height=1,Margin=new Thickness(8,4,8,7),IsHitTestVisible=false};AppTheme.Bind(line,Border.BackgroundProperty,"Line");AutomationProperties.SetName(line,"Models not downloaded yet");return line;}
     // 0.14.0.0 (user request 2026-12-09): in every model list a downloaded model keeps the light surface, one still to download is
     // tinted grey; the chosen one keeps the selection tint.
     internal static string RowBackground(bool selected,bool installed,string installedKey="Clear")=>selected?"Selection":installed?installedKey:"Control";
     internal static string? MemoryNote(Info info){
         try{var package=ModelStore.Get(info.Id);return MemoryCheck.CardNote(MemoryCheck.Need(package.Files.Sum(f=>f.Bytes),info.Kind==ModelStore.Summary?8192:info.Kind==ModelStore.Recognition?0:4096));}catch{return null;}
     }
-    static string FirstClause(string text){var parts=text.Split(" · ");return parts[0]=="Default"&&parts.Length>1?parts[1]:parts[0];}
+    // The first thing worth saying about a model; what the line already says (languages, output) and technical wording is left out (0.15.4.2).
+    static string FirstClause(RecognitionProfile p){var parts=p.Character.Split(" · ");return parts.FirstOrDefault(x=>x is not ("Default" or "Original language" or "Chunked decoding")&&x!=p.Languages&&x!=p.HeaderLanguages)??parts[0];}
     static string SummaryPurpose(string id)=>id switch{
         "qwen3.5-2b-q4"=>"Fast · summaries and dictation prompts on any PC",
         "qwen3.5-4b-q4"=>"Medium · better dictation prompts, still quick",

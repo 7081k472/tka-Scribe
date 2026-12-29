@@ -27,7 +27,7 @@ internal sealed class ChangelogWindow : Window
         List? list=null;
         foreach(var line in log.Split('\n')){
             string value=line.TrimEnd();if(value.Trim().Length==0){list=null;continue;}
-            bool version=char.IsDigit(value[0])||value.StartsWith("v0.");
+            bool version=char.IsDigit(value[0])||System.Text.RegularExpressions.Regex.IsMatch(value,@"^v\d+\.\d");
             if(version){
                 list=null;var heading=new Paragraph(new Run(value)){Margin=new Thickness(0,document.Blocks.Count==0?0:HeadingAbove,0,HeadingBelow),FontSize=14,FontWeight=FontWeights.SemiBold,KeepWithNext=true};
                 heading.SetResourceReference(TextElement.ForegroundProperty,"Accent");document.Blocks.Add(heading);continue;

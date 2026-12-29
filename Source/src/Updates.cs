@@ -52,11 +52,40 @@ internal static class Updates
         if(response.StatusCode==System.Net.HttpStatusCode.NotFound)return null; // no release published yet
         response.EnsureSuccessStatusCode();
         var info=Parse(await response.Content.ReadAsStringAsync(token));
-        return info!=null&&Newer(info.Version,BuildInfo.Version)?info:null;
+        return info!=null&&Newer(info.Version,BuildInfo.Version)?info with{Notes=await AllNotes(http,repository,info,BuildInfo.Version,token)}:null;
+    }
+    // 0.15.4.2 (spec 5.5): someone who skipped versions sees the changes of every published version since the installed one, newest first, each
+    // under its version. When the list cannot be read, the notes of the newest version alone are shown; the update itself does not depend on it.
+    internal static async Task<string> AllNotes(HttpClient http,string repository,UpdateInfo newest,string installed,CancellationToken token){
+        try{
+            using var response=await http.SendAsync(Request($"{ApiBase}/repos/{repository}/releases?per_page=50",true),token);response.EnsureSuccessStatusCode();
+            return Combine(await response.Content.ReadAsStringAsync(token),newest,installed);
+        }catch(Exception fault) when(!token.IsCancellationRequested&&fault is HttpRequestException or JsonException or IOException or OperationCanceledException or InvalidOperationException or KeyNotFoundException){token.ThrowIfCancellationRequested();return newest.Notes;}
+    }
+    internal static string Combine(string json,UpdateInfo newest,string installed){
+        using var document=JsonDocument.Parse(json);var found=new Dictionary<Version,string>{[Version.Parse(newest.Version)]=newest.Notes};
+        foreach(var release in document.RootElement.EnumerateArray()){
+            bool Is(string name)=>release.TryGetProperty(name,out var flag)&&flag.ValueKind==JsonValueKind.True;
+            string version=(release.GetProperty("tag_name").GetString()??"").TrimStart('v','V');
+            if(Is("draft")||Is("prerelease")||!Newer(version,installed)||Newer(version,newest.Version))continue;
+            found.TryAdd(Version.Parse(version),WhatsNew(release.TryGetProperty("body",out var body)?body.GetString()??"":""));
+        }
+        var shown=found.Where(x=>x.Value.Length>0).OrderByDescending(x=>x.Key).ToArray();
+        return shown.Length<2?newest.Notes:string.Join("\n\n",shown.Select(x=>$"v{x.Key}\n\n{x.Value}"));
     }
 
     // Documentation screenshots only (--update-window, --update-available): the next version with the notes of this release.
-    internal static UpdateInfo Preview(){var v=Version.Parse(BuildInfo.Version);string next=$"{v.Major}.{v.Minor}.{v.Build}.{Math.Max(0,v.Revision)+1}";string notes=string.Join("\n",ChangelogWindow.Read().Replace("\r","").Split('\n').Skip(1).SkipWhile(l=>l.Trim().Length==0).TakeWhile(l=>!l.StartsWith("v")));return new(next,"v"+next,notes,"https://github.com/",AssetName(next),"https://github.com/",281_000_000,new string('0',64),null);}
+    internal static UpdateInfo Preview(){var v=Version.Parse(BuildInfo.Version);string next=$"{v.Major}.{v.Minor}.{v.Build}.{Math.Max(0,v.Revision)+1}";string notes=string.Join("\n",ChangelogWindow.Read().Replace("\r","").Split('\n').Skip(1).SkipWhile(l=>l.Trim().Length==0).TakeWhile(l=>!l.StartsWith("v")));return new(next,"v"+next,WhatsNew("## Download\n\n| | |\n|---|---|\n| **Installer** | recommended |\n\n## Changes\n\n"+notes),"https://github.com/",AssetName(next),"https://github.com/",281_000_000,new string('0',64),null);}
+    // 0.15.4.1: the text of a release is Markdown for the GitHub page (download table, links, system requirements). The update window shows only
+    // its section "Changes", as plain lines; a text without that section is shown as a whole, also without Markdown characters.
+    internal static string WhatsNew(string body){
+        body=body.Replace("\r","");var start=System.Text.RegularExpressions.Regex.Match(body,@"(?m)^#{1,6}[ \t]+Changes[ \t]*$");
+        if(start.Success){body=body[(start.Index+start.Length)..];var next=System.Text.RegularExpressions.Regex.Match(body,@"(?m)^#{1,2}[ \t]+\S");if(next.Success)body=body[..next.Index];}
+        var lines=body.Split('\n').Where(line=>!line.TrimStart().StartsWith('|')).Select(line=>{
+            line=System.Text.RegularExpressions.Regex.Replace(line,@"^#{1,6}[ \t]+","");line=System.Text.RegularExpressions.Regex.Replace(line,@"\[([^\]]+)\]\([^)\s]+\)","$1");
+            line=System.Text.RegularExpressions.Regex.Replace(line,@"\*\*(.+?)\*\*","$1");return System.Text.RegularExpressions.Regex.Replace(line,"`([^`]+)`","$1").Replace(@"\\",@"\").TrimEnd();});
+        return string.Join("\n",lines).Trim();
+    }
     internal static UpdateInfo? Parse(string json){
         using var document=JsonDocument.Parse(json);var root=document.RootElement;
         string tag=root.GetProperty("tag_name").GetString()??"";string version=tag.TrimStart('v','V');
@@ -73,7 +102,7 @@ internal static class Updates
         string? sha=chosen.TryGetProperty("digest",out var digest)&&digest.GetString() is {} d&&d.StartsWith("sha256:",StringComparison.OrdinalIgnoreCase)?d[7..].ToLowerInvariant():null;
         string? setupUrl=null,setupSha=null;
         foreach(var a in root.GetProperty("assets").EnumerateArray())if(string.Equals(a.GetProperty("name").GetString(),SetupName(version),StringComparison.OrdinalIgnoreCase)){setupUrl=a.GetProperty("browser_download_url").GetString();setupSha=a.TryGetProperty("digest",out var sd)&&sd.GetString() is {} s&&s.StartsWith("sha256:",StringComparison.OrdinalIgnoreCase)?s[7..].ToLowerInvariant():null;}
-        return new(version,tag,notes,page,assetName,chosen.GetProperty("browser_download_url").GetString()!,chosen.GetProperty("size").GetInt64(),sha,shaUrl,setupUrl!=null?SetupName(version):null,setupUrl,setupSha);
+        return new(version,tag,WhatsNew(notes),page,assetName,chosen.GetProperty("browser_download_url").GetString()!,chosen.GetProperty("size").GetInt64(),sha,shaUrl,setupUrl!=null?SetupName(version):null,setupUrl,setupSha);
     }
 
     internal static string StagingRoot=>Path.Combine(Path.GetTempPath(),"tka-Scribe-update");

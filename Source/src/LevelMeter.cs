@@ -10,9 +10,9 @@ namespace TkaScribe;
 // is something to show; without Windows animations the line does not travel, only the heights follow the sound.
 internal sealed class LevelMeter : FrameworkElement
 {
-    internal const int Bands=7;internal const double LineWidth=62,LineHeight=24,CalmLevel=.22,BarStrength=.30;
+    internal const int Bands=7;internal const double LineWidth=62,LineHeight=24,CalmLevel=.22,BarStrength=.42;
     const double FadePart=.32,BarWidth=3,BarFirst=7.4,BarStep=7.87;
-    // User decision 2026-12-23 ("Glocke"): the bars form a bell, full height only in the middle, smaller and paler towards both ends.
+    // User decision 2026-12-23 ("Glocke"): the bars form a bell, full height only in the middle, smaller and paler towards both ends. A little stronger since 0.15.4.1 (.30 before), still well below the line.
     internal static double Bell(int band)=>Math.Pow(Math.Sin(Math.PI*(BarFirst+band*BarStep)/LineWidth),1.5);
     // Higher bands of speech are weaker: raised so that every bar has its share.
     static readonly double[] Tilt=[1.05,.95,1,1.05,1.25,1.45,1.8];

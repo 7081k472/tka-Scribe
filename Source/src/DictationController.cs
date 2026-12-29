@@ -196,8 +196,8 @@ internal sealed class DictationController : IAsyncDisposable
         if(frame.Samples.Length==0)return;if(phase==Phase.Recording&&Volatile.Read(ref microphoneReady)==0)MicrophoneReady();
         int heard;float framePeak=DictationSilence.Peak(frame.Samples);lock(gate){if(captureStopped)return;audio.AddRange(frame.Samples);heard=audio.Count;if(framePeak>heardPeak)heardPeak=framePeak;}
         // 0.12.4: after a stretch of nothing but digital silence the window says so while you still speak.
-        // 0.12.9.15 (user report 2026-12-07, notice although the microphone works): microphones with built-in noise suppression (here an Intel
-        // Smart Sound array) deliver near-digital silence in pauses, measured up to 2.5 s, also before the first word; two seconds were too
+        // 0.12.9.15 (user report 2026-12-07, notice although the microphone works): microphones with built-in noise suppression (here a
+        // built-in microphone array) deliver near-digital silence in pauses, measured up to 2.5 s, also before the first word; two seconds were too
         // short and the notice then stayed although speech came. It now waits NoticeAfter and gives way to the recording dot at the first sound.
         if(DictationSilence.NoticeChange(silenceShown,heard,heardPeak) is bool show){silenceShown=show;dispatcher.InvokeAsync(()=>{if(phase!=Phase.Recording)return;if(show)overlay?.State(DictationSilence.Notice);else overlay?.Live();});}
     }

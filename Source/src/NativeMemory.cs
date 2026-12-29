@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 
 namespace TkaScribe;
 
-// 0.14.0.6: NeMo-Speech.cpp (v0.2.0, checked again with v0.3.1) creates every ggml scheduler for 65536 graph nodes. ggml then reserves about 1.26 GB per scheduler (up to four on
+// 0.14.0.6: NeMo-Speech.cpp (v0.2.0, checked again with v0.4.0) creates every ggml scheduler for 65536 graph nodes. ggml then reserves about 1.26 GB per scheduler (up to four on
 // the GPU) that stays almost untouched: the packaged models need at most 2733 nodes. The shipped DLL stays byte-for-byte unchanged; its imported
 // ggml_backend_sched_new is redirected in this process to a function that passes a smaller size on. When the import cannot be found (another runtime
 // version), nothing is changed and the runtime works as delivered.

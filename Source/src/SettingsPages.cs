@@ -186,10 +186,10 @@ internal static class ModelList
 {
     internal static void Add(SettingsWindow window,StackPanel page,int at,string kind,Func<string> chosen,Action<string>? choose,bool active,bool busy,Action showDisk){
         var list=new StackPanel{Name="ModelList_"+kind,Margin=new Thickness(0,0,0,14)};var refreshers=new List<Action>();
-        // 0.14.0.3 (user request 2026-12-09): the downloaded models first, each group by name.
+        // The model in use on top, then the downloaded ones, then the rest (ModelCards.Sorted).
         var entries=new List<(string Id,Border Frame)>();
         void Sort(){
-            var order=ModelCards.Sorted(entries.Select(e=>e.Id)).Select(id=>entries.First(e=>e.Id==id).Frame).ToArray();
+            var order=ModelCards.Sorted(entries.Select(e=>e.Id),chosen:chosen()).Select(id=>entries.First(e=>e.Id==id).Frame).ToArray();
             if(order.SequenceEqual(list.Children.Cast<Border>()))return;list.Children.Clear();foreach(var frame in order)list.Children.Add(frame);
         }
         foreach(var package in ModelStore.Of(kind)){
@@ -207,7 +207,7 @@ internal static class ModelList
                 bool permanent=kind==ModelStore.Recognition&&package.Bundled;remove.Visibility=installed&&!loading&&!permanent?Visibility.Visible:Visibility.Collapsed;bool keep=kind==ModelStore.Recognition&&selected;remove.IsEnabled=!keep&&!busy; // as before: only the transcription model in use is protected
                 remove.ToolTip=keep?"This model is in use. Choose another one first.":busy?"Finish the recording or summary first.":"Remove the weights from the models folder ("+package.Size+")";
             }
-            use.Click+=(_,_)=>{choose?.Invoke(id);foreach(var r in refreshers)r();};
+            use.Click+=(_,_)=>{choose?.Invoke(id);foreach(var r in refreshers)r();Sort();};
             download.Click+=(_,_)=>{if(ModelStore.Downloading(id))ModelStore.Cancel(id);else _=ModelStore.Download(id);Refresh();};
             remove.Click+=(_,_)=>{if(!window.ConfirmDelete("Delete "+package.Title+" ("+package.Size+") from the models folder?\n\nYou can download it again later."))return;try{ModelStore.Delete(id);}catch(Exception ex){NoticeWindow.Show(window,ex.Message,"Models");}Refresh();Sort();showDisk();};
             refreshers.Add(Refresh);Refresh();entries.Add((id,frame));

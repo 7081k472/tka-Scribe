@@ -2,10 +2,10 @@ using System.Runtime.InteropServices;
 
 namespace TkaScribe;
 
-// C ABI from the shipped NVIDIA v0.3.1 include/nemo_speech/asr.h.
+// C ABI from the shipped NVIDIA v0.4.0 include/nemo_speech/asr.h. The number in the DLL name is the ABI version: a new one means the structures below have to be compared with the header.
 internal static class N
 {
-    const string D = "nemo_speech_asr_c";
+    internal const string D = "nemo_speech_asr_c-3";
     [StructLayout(LayoutKind.Sequential)] internal struct Backend { public nuint size; public int gpu, reserved, cpu_threads; }
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int AbiMarker();
     internal static bool CpuThreadsSupported {
@@ -25,7 +25,7 @@ internal static class N
         public nuint size; public IntPtr request_id, language_code;
         public byte interim_results, enable_word_time_offsets, enable_automatic_punctuation, verbatim_transcripts, profanity_filter;
         public int stop_history_eou_ms; public IntPtr speech_contexts; public nuint speech_context_count;
-        public int max_alternatives; public byte enable_speaker_diarization; public int max_speaker_count;
+        public int max_alternatives; public byte enable_speaker_diarization; public int max_speaker_count; public IntPtr target_language;
     }
     [StructLayout(LayoutKind.Sequential)] internal struct SpeechContext {public nuint size;public IntPtr phrases;public nuint count;public float boost;}
     [DllImport(D, CallingConvention=CallingConvention.Cdecl)] internal static extern int nemo_speech_asr_create(ref Config c, out IntPtr r);

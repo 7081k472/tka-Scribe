@@ -103,7 +103,7 @@ Press <kbd>Ctrl+Space</kbd>, speak, press it again (or hold the keys while speak
 
 ## Privacy
 
-Transcription, summaries, translation, speaker recognition and text recognition in images run on your PC. The internet is used only to download the models you choose and to ask GitHub whether a newer version exists (once a day; Settings › General can switch that off). No audio, text, images or usage data are sent anywhere, and there is no telemetry.
+Transcription, summaries, translation, speaker recognition and text recognition in images run on your PC. The internet is used only to download the models you choose and to ask GitHub whether a newer version exists (when you click Check for updates, or once a day if you switch that on in Settings › General). No audio, text, images or usage data are sent anywhere, and there is no telemetry.
 
 ## Updates
 

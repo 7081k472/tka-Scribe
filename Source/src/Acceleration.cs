@@ -19,7 +19,7 @@ internal static class Acceleration
     internal const string BackendVariable="LIVE_TRANSCRIPT_ASR_BACKEND";
     internal static string CurrentBackend=>Environment.GetEnvironmentVariable(BackendVariable)=="vulkan"?"vulkan":"cpu";
     internal static string GpuDirectory(string model)=>Path.Combine(AppContext.BaseDirectory,Models.IsWhisper(model)?"WhisperVulkan":"AsrVulkan");
-    internal static bool GpuAvailable(string model)=>File.Exists(Path.Combine(GpuDirectory(model),Models.IsWhisper(model)?"whisper-server.exe":"nemo_speech_asr_c.dll"))&&System.Runtime.Intrinsics.X86.Avx2.IsSupported&&VulkanDevices.Read().Count>0;
+    internal static bool GpuAvailable(string model)=>File.Exists(Path.Combine(GpuDirectory(model),Models.IsWhisper(model)?"whisper-server.exe":N.D+".dll"))&&System.Runtime.Intrinsics.X86.Avx2.IsSupported&&VulkanDevices.Read().Count>0;
     internal static int[] ThreadCandidates(int requested)=>requested>0?[requested]:new[]{4,6,8}.Where(x=>x<=Environment.ProcessorCount).DefaultIfEmpty(Math.Max(1,Environment.ProcessorCount)).ToArray();
     internal static AccelerationPlan Best(IEnumerable<AccelerationPlan> plans)=>plans.OrderBy(x=>x.Milliseconds).First();
     // The calibration key uses the model file name, never its folder: moving the portable folder keeps the measured settings.
@@ -118,9 +118,9 @@ internal static class NativeRuntime
     [DllImport("kernel32",CharSet=CharSet.Unicode,SetLastError=true)]static extern IntPtr LoadLibraryEx(string file,IntPtr reserved,uint flags);
     internal static void Configure(){
         if(configured)return;configured=true;if(Acceleration.CurrentBackend!="vulkan")return;
-        string path=Path.Combine(Acceleration.GpuDirectory("parakeet"),"nemo_speech_asr_c.dll");
+        string path=Path.Combine(Acceleration.GpuDirectory("parakeet"),N.D+".dll");
         var handle=LoadLibraryEx(path,IntPtr.Zero,0x100|0x1000);
         if(handle==IntPtr.Zero)throw new IOException("Accelerated ASR runtime could not load.");
-        NativeLibrary.SetDllImportResolver(typeof(N).Assembly,(name,assembly,search)=>name=="nemo_speech_asr_c"?handle:IntPtr.Zero);
+        NativeLibrary.SetDllImportResolver(typeof(N).Assembly,(name,assembly,search)=>name==N.D?handle:IntPtr.Zero);
     }
 }

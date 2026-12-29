@@ -15,7 +15,7 @@ internal sealed class AppSettings
  public bool AddInfoOpen {get;set;}
     // 0.15.0.2: updates from GitHub Releases. UpdateRepository (owner/name) overrides Updates.DefaultRepository; the automatic check runs once a day.
     public string? UpdateRepository {get;set;}
-    public bool CheckForUpdates {get;set;}=true;
+    public bool CheckForUpdates {get;set;} // off by default since 0.15.4.1 (user decision 2026-12-29); a stored choice is kept
     public DateTimeOffset? LastUpdateCheck {get;set;}
  // Last place of the main window (physical pixels, without the summary column); restored at the next start when that monitor exists.
  public SavedWindow? Window {get;set;}

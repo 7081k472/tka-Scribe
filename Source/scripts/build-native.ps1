@@ -3,7 +3,7 @@ $ErrorActionPreference='Stop'
 $root=(Resolve-Path "$PSScriptRoot/..").Path
 $source="$root/vendor/NeMo-Speech.cpp"
 $pin=(Get-Content "$root/dependencies.lock.json" -Raw|ConvertFrom-Json).runtime.commit
-# The vendored sources are the release archive (no .git): compared by version. cpu-threads.patch was written for 0.2.0 and is not checked with 0.3.1.
+# The vendored sources are the release archive (no .git): compared by version. cpu-threads.patch was written for 0.2.0 and is not checked with 0.4.0.
 $version=(Get-Content "$root/dependencies.lock.json" -Raw|ConvertFrom-Json).runtime.version
 $actual=(Get-Content "$source/VERSION" -Raw).Split(':')[-1].Trim()
 if($actual -ne $version){throw 'Native Quellrevision stimmt nicht mit dem Lock überein'}

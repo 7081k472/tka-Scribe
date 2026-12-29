@@ -23,8 +23,8 @@ $output=Join-Path $destination 'tka-Scribe.exe'
 & $csc /nologo /target:winexe /reference:System.Windows.Forms.dll /optimize+ /platform:x64 "/win32icon:$icon" "/out:$output" $launcher
 if($LASTEXITCODE -ne 0){throw 'Launcher build failed'}
 & "$root/scripts/add-icon-variant.ps1" -Exe $output,(Join-Path $program 'tka-Scribe.exe') -Icon (Join-Path $root 'src\assets\tka-Scribe.ico')
-$native="$root/runtime/nemo/nemo-speech-0.3.1-windows-x86_64-cpu"
-# Since NeMo-Speech.cpp 0.3 nemo_speech_asr_c.dll imports the speech-LLM and llama DLLs; they must be present although they are not used.
+$native="$root/runtime/nemo/nemo-speech-0.4.0-windows-x86_64-cpu"
+# Since NeMo-Speech.cpp 0.3 the C library (nemo_speech_asr_c-3.dll since 0.4.0) imports the speech-LLM and llama DLLs; they must be present although they are not used.
 Get-ChildItem "$native/bin/*.dll" | Where-Object Name -NotMatch 'nmt|tts' | Copy-Item -Destination $program -Force
 New-Item -ItemType Directory -Force "$program/licenses","$program/docs","$destination/models","$destination/Transcripts" | Out-Null
 Copy-Item "$native/share/licenses/*" "$program/licenses" -Recurse -Force
@@ -71,9 +71,11 @@ Copy-Item "$root/models/MODEL-CARD-verified.md" "$destination/models/MODEL-CARD.
 foreach($manifest in 'parakeet-ultra','summary-fast','translategemma-4b','whisper-vad','speaker'){
  $model=Get-Content "$root/models/$manifest.manifest.json" -Raw|ConvertFrom-Json;$target=Join-Path "$destination/models" $model.file
  if($WithoutLargeWeights -and $model.file -like '*.gguf'){continue}
+ # A weight file already in Portable is never replaced, so it can be older than the manifest: only a copy that fits is taken (0.15.4.2).
+ if((Test-Path -LiteralPath $target) -and (Get-Item -LiteralPath $target).Length -ne $model.bytes){Remove-Item -LiteralPath $target -Force}
  if(!(Test-Path -LiteralPath $target)){
-  $existing=@("$workspace/Portable/models/$($model.file)","$root/models/$($model.file)")|Where-Object {Test-Path -LiteralPath $_}|Select-Object -First 1
-  if(!$existing){throw "Bundled model weights are missing: $($model.file). Run scripts/download-model.ps1 -Download -Model $manifest."}
+  $existing=@("$workspace/Portable/models/$($model.file)","$root/models/$($model.file)")|Where-Object {(Test-Path -LiteralPath $_) -and (Get-Item -LiteralPath $_).Length -eq $model.bytes}|Select-Object -First 1
+  if(!$existing){throw "Bundled model weights are missing or do not fit the manifest: $($model.file). Run scripts/download-model.ps1 -Download -Model $manifest."}
   try{New-Item -ItemType HardLink -Path $target -Target $existing|Out-Null}catch{Copy-Item -LiteralPath $existing -Destination $target}
  }
  if((Get-Item -LiteralPath $target).Length -ne $model.bytes){throw "Bundled model has an unexpected size: $($model.file)"}
@@ -85,12 +87,12 @@ Copy-Item "$root/scripts/download-model.ps1" $program -Force
 New-Item -ItemType Directory -Force "$program/Whisper" | Out-Null
 Get-ChildItem "$root/runtime/whisper/Release" -File | Where-Object {$_.Extension -eq '.dll' -or $_.Name -in @('whisper-server.exe','whisper-cli.exe')} | Copy-Item -Destination "$program/Whisper" -Force
 Copy-Item "$root/runtime/whisper/LICENSE.txt","$root/runtime/whisper/MODEL-LICENSE.txt","$root/runtime/whisper/HANDY-LICENSE.txt","$root/runtime/whisper/provenance.json" "$program/Whisper" -Force
-foreach($pair in @(@('whisper-vulkan','WhisperVulkan'),@('nemo-vulkan/nemo-speech-0.3.1-windows-x86_64-vulkan/bin','AsrVulkan'))){
+foreach($pair in @(@('whisper-vulkan','WhisperVulkan'),@('nemo-vulkan/nemo-speech-0.4.0-windows-x86_64-vulkan/bin','AsrVulkan'))){
  $target=Join-Path $program $pair[1];New-Item -ItemType Directory -Force $target|Out-Null
  Get-ChildItem (Join-Path "$root/runtime" $pair[0]) -File | Where-Object {$_.Extension -eq '.dll' -or $_.Name -in @('whisper-server.exe','whisper-cli.exe','LICENSE.txt','LLVM-LICENSE.txt','provenance.json')} | Copy-Item -Destination $target -Force
 }
 Copy-Item "$root/runtime/whisper-vulkan/licenses" "$program/WhisperVulkan/licenses" -Recurse -Force
-Copy-Item "$root/runtime/nemo-vulkan/nemo-speech-0.3.1-windows-x86_64-vulkan/share/licenses" "$program/AsrVulkan/licenses" -Recurse -Force
+Copy-Item "$root/runtime/nemo-vulkan/nemo-speech-0.4.0-windows-x86_64-vulkan/share/licenses" "$program/AsrVulkan/licenses" -Recurse -Force
 $factory='{"Language":"auto","Theme":"system","Recognition":{"SelectedModel":"parakeet-ultra","Nemotron":{"RightContextFrames":1,"EndpointSilenceMs":800},"Parakeet":{"WindowSeconds":4,"LeftContextSeconds":2,"RightContextSeconds":1},"Acceleration":"automatic","Whisper":{"SpeechDetection":"Silero VAD v6.2.0 (automatic)","WindowSeconds":6,"EndpointSilenceMs":1000,"CpuThreads":0},"WhisperBase":{"SpeechDetection":"Silero VAD v6.2.0 (automatic)","WindowSeconds":4,"EndpointSilenceMs":600,"CpuThreads":0}},"Summary":{"Enabled":false,"Instructions":"","OverallOnStop":false,"Language":"German","IntervalMinutes":2,"Model":"Qwen3.5-2B-Q4_K_M.gguf","ContextTokens":8192,"CpuThreads":4,"ReasoningTokens":384},"SaveText":true,"SaveAudio":true,"RecordingSegmentSeconds":1800,"StartWithWindows":false,"MicrophoneFilter":false,"FontSize":16,"DataFolder":"Transcripts","Screenshots":{"Enabled":false,"IntervalSeconds":15,"JpegQuality":50,"Video":true,"VideoQuality":26,"Ocr":true,"SummaryText":true,"SummaryTextChars":3000},"ColorScheme":"classic","UiMode":"Simple","DefaultsVersion":2}'
 if(!(Test-Path "$destination/tka-Scribe.json")){
  if(Test-Path "$destination/settings.json"){Copy-Item "$destination/settings.json" "$destination/tka-Scribe.json"}else{$factory|Set-Content "$destination/tka-Scribe.json" -Encoding utf8}

@@ -9,7 +9,7 @@ internal static class DictationSounds
     // Tests and a disabled setting play nothing.
     internal static bool Muted;
     internal static void PlayStart(){if(Muted)return;for(int i=0;i<60&&Opening;i++)Thread.Sleep(25);int wait=WakeLead-AwakeMs;if(wait>0)Thread.Sleep(wait);Play(StartWave);}
-    // 0.12.9.15 (user report 2026-12-07, start and stop sound sometimes not heard; output here a wireless Poly VFOCUS2 headset): wireless
+    // 0.12.9.15 (user report 2026-12-07, start and stop sound sometimes not heard; output on a wireless headset): wireless
     // headsets and their dongles put an idle audio link to sleep and swallow the beginning of a stream, and these sounds last only 0.2 s.
     // While a dictation runs, an inaudible stream (±1 of 32767, about -90 dB) keeps the default output awake; it ends a moment after the
     // stop sound. The start sound waits until the stream has run WakeLead ms (the microphone delivers its first 0.3–0.6 s silent anyway).

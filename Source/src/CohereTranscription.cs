@@ -10,7 +10,7 @@ namespace TkaScribe;
 // tka-Scribe.exe therefore starts itself once more as "--transcribe-host": that process loads only transcribe.cpp, because its ggml DLLs have
 // the same names as those of whisper.cpp (speech detector in the worker) and NeMo-Speech.cpp and must not meet them in one process.
 // Audio goes over the private stdin pipe, text and word times come back as one line per chunk; nothing is stored and nothing is sent.
-internal sealed record SpeechChunk(double Start,double End,string Text,WordTime[]? Words=null);
+internal sealed record SpeechChunk(double Start,double End,string Text,WordTime[]? Words=null,string? Language=null);
 
 internal static class TranscribeHost
 {

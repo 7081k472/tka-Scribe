@@ -79,7 +79,7 @@ internal static class MeetingPrompt
         var root=new StackPanel();frame.Child=root;
         // 0.14.0.0 (user request 2026-12-09): the app logo before the title, so it is clear which program asks.
         var head=new DockPanel{Margin=new Thickness(0,0,0,6)};var logo=new System.Windows.Controls.Image{Name="MeetingPromptLogo",Source=Iconography.Logo(),Width=LogoSize,Height=LogoSize,Margin=new Thickness(0,0,10,0),VerticalAlignment=VerticalAlignment.Center};DockPanel.SetDock(logo,Dock.Left);head.Children.Add(logo);
-        var heading=new TextBlock{Text=title,FontSize=14,FontWeight=FontWeights.SemiBold,VerticalAlignment=VerticalAlignment.Center};AppTheme.Bind(heading,TextBlock.ForegroundProperty,"Ink");head.Children.Add(heading);root.Children.Add(head);
+        var heading=new TextBlock{Text=title,FontSize=14,FontWeight=FontWeights.SemiBold,VerticalAlignment=VerticalAlignment.Center};AppTheme.Bind(heading,TextBlock.ForegroundProperty,"Ink");head.Children.Add(Titles.Mark(heading));root.Children.Add(head);
         var body=new TextBlock{Text=text,TextWrapping=TextWrapping.Wrap,FontSize=14,Margin=new Thickness(0,0,0,12)};AppTheme.Bind(body,TextBlock.ForegroundProperty,"Ink");root.Children.Add(body);
         var buttons=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right};root.Children.Add(buttons);
         if(secondary!=null){var later=new Button{Content=secondary,Margin=new Thickness(0,0,8,0),Name="MeetingPromptLater"};later.Click+=(_,_)=>Close();buttons.Children.Add(later);}
@@ -87,7 +87,7 @@ internal static class MeetingPrompt
         var timer=new DispatcherTimer{Interval=CloseAfter};timer.Tick+=(_,_)=>{timer.Stop();if(ReferenceEquals(open,window))Close();};
         window.Loaded+=(_,_)=>{var area=SystemParameters.WorkArea;window.Left=area.Right-window.ActualWidth-16;window.Top=area.Bottom-window.ActualHeight-16;if(!keepOpen)timer.Start();};
         window.Closed+=(_,_)=>{timer.Stop();if(ReferenceEquals(open,window))open=null;};
-        window.Left=SystemParameters.WorkArea.Right-376;window.Top=SystemParameters.WorkArea.Bottom-200;
+        window.Left=SystemParameters.WorkArea.Right-16-360*TextSize.Scale;window.Top=SystemParameters.WorkArea.Bottom-200;
         open=window;window.Show();return window;
     }
     internal static void Close(){var w=open;open=null;Kind=MeetingCue.None;try{w?.Close();}catch(Exception){}}

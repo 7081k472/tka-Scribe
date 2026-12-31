@@ -17,7 +17,7 @@ internal sealed partial class MainWindow
     internal void SetSummaryWidth(double width){if(!drawerOpen||drawerAnimating)return;double high=Math.Max(SummaryMinWidth,workspace.ActualWidth-TranscriptMinimum);summaryHost.Width=Math.Clamp(width,SummaryMinWidth,high);UpdateMinWidth();}
     internal void ResizeSummary(double delta)=>SetSummaryWidth(summaryHost.Width+delta);
     // Smallest window: transcript at its opening width plus the summary column as currently set.
-    internal void UpdateMinWidth(){if(!IsLoaded||workspace.ActualWidth<=0)return;double chrome=Math.Max(0,ActualWidth-workspace.ActualWidth);MinWidth=Math.Min(SystemParameters.WorkArea.Width,chrome+TranscriptMinimum+(drawerOpen?summaryHost.Width:0));}
+    internal void UpdateMinWidth(){if(!IsLoaded||workspace.ActualWidth<=0)return;double scale=TextSize.Of(this),chrome=Math.Max(0,ActualWidth/scale-workspace.ActualWidth);MinWidth=Math.Min(SystemParameters.WorkArea.Width,scale*(chrome+TranscriptMinimum+(drawerOpen?summaryHost.Width:0)));}
     internal double SummaryWidth=>summaryHost.ActualWidth;internal System.Windows.Controls.Primitives.Thumb Splitter=>splitter;
     // Text recognized on the displays (OCR) supplements the transcript in summaries. Each text is offered once per interval;
     // Rebuild all and the overall summary re-offer the whole meeting within a larger budget. Per interval budget: Settings.
@@ -69,16 +69,16 @@ internal sealed partial class MainWindow
     void ApplyDrawerProgress(double progress){if(!drawerAnimating||drawerMotion==null)return;drawerMotion.Apply(drawerFrom+(drawerTo-drawerFrom)*progress);summaryHost.Width=paneFrom+(paneTo-paneFrom)*progress;}
     internal void ToggleSummary(bool? open=null,bool animate=true){
         bool show=open??!drawerOpen;if(show==drawerOpen||drawerAnimating||translationAnimating)return;
-        drawerMotion=new(this);drawerFrom=drawerMotion.Width;double chrome=ActualWidth-workspace.ActualWidth;double height=Height,top=Top;
+        drawerMotion=new(this,SheetLayout);drawerFrom=drawerMotion.Width;double scale=TextSize.Of(this);double height=Height,top=Top;
         // Opening adds the summary column to the left of the unchanged transcript column; closing removes exactly that width again.
         // The window grows only as far as the screen allows (not at all when maximized or full screen); the summary column then takes
         // its width from the transcript column instead. Closing gives back exactly the width the window gained.
-        double growth=show?Math.Max(0,Math.Min(drawerMotion.AvailableWidth,drawerFrom+SummaryHostWidth)-drawerFrom):-Math.Min(drawerGrowth,Math.Max(0,drawerFrom-Math.Min(460,drawerFrom)));
+        double growth=show?Math.Max(0,Math.Min(drawerMotion.AvailableWidth,drawerFrom+SummaryHostWidth*scale)-drawerFrom):-Math.Min(drawerGrowth,Math.Max(0,drawerFrom-Math.Min(460,drawerFrom)));
         if(show)drawerGrowth=growth;else drawerGrowth=0;drawerTo=drawerFrom+growth;
         if(show){compactWidth=drawerFrom;summaryHost.Visibility=Visibility.Visible;}
         // Do not let MinWidth enlarge the window before the first anchored animation frame.
         MinWidth=show?Math.Min(drawerFrom,Math.Min(760,drawerTo)):Math.Min(460,drawerTo);
-        drawerOpen=show;drawerAnimating=true;FoldSources();summaryToggleLabel.Text="Summary";SummaryToggleTint();UpdateSummaryIndicator();paneFrom=summaryHost.ActualWidth;paneTo=show?Math.Max(SummaryMinWidth,Math.Min(SummaryHostWidth,workspace.ActualWidth+growth-TranscriptMinimum)):0;
+        drawerOpen=show;drawerAnimating=true;FoldSources();summaryToggleLabel.Text="Summary";SummaryToggleTint();UpdateSummaryIndicator();paneFrom=summaryHost.ActualWidth;paneTo=show?Math.Max(SummaryMinWidth,Math.Min(SummaryHostWidth,workspace.ActualWidth+growth/scale-TranscriptMinimum)):0;
         SetValue(DrawerProgressProperty,0d);ApplyDrawerProgress(0);
         void Complete(){SetValue(DrawerProgressProperty,1d);BeginAnimation(DrawerProgressProperty,null);ApplyDrawerProgress(1);drawerAnimating=false;if(show)summaryHost.Width=Math.Max(SummaryMinWidth,paneTo);else{summaryHost.Width=0;summaryHost.Visibility=Visibility.Collapsed;}Height=height;Top=top;Dispatcher.BeginInvoke(new Action(TrackPlacement),DispatcherPriority.ApplicationIdle);Dispatcher.BeginInvoke(new Action(UpdateMinWidth),DispatcherPriority.Loaded);}
         if(!animate){Complete();return;}

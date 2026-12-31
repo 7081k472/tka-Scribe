@@ -64,13 +64,13 @@ internal sealed partial class MainWindow
         flow.Force(live:true);
         try{
             state.Text="● Live";WarnWithoutTranscript(false,40);Require(Shown()==null&&state.Text=="● Live","A recognizer that is started again after a hang gives no notice yet");
-            WarnWithoutTranscript(false,NoAnswerLimitSections+1);await Task.Delay(200);Require(Shown()=="No transcript at the moment"&&state.Text==NoTranscript&&!MeetingPrompt.Current!.IsActive,"Without an answer the window no longer says Live, and a notice says that no transcript arrives");
+            WarnWithoutTranscript(false,NoAnswerLimitSections+1);await Task.Delay(200);Require(Shown()=="No Transcript at the Moment"&&state.Text==NoTranscript&&!MeetingPrompt.Current!.IsActive,"Without an answer the window no longer says Live, and a notice says that no transcript arrives");
             MeetingPrompt.Close();WarnWithoutTranscript(false,NoAnswerLimitSections+2);Require(Shown()==null,"A notice that was closed does not come back every second");
             WarnWithoutTranscript(false,0);Require(state.Text=="● Live","When the answers are back the window says Live again");
-            WarnWithoutTranscript(true,0);await Task.Delay(100);Require(Shown()=="No transcript at the moment","The notice also comes when the recognition has stopped for good");
+            WarnWithoutTranscript(true,0);await Task.Delay(100);Require(Shown()=="No Transcript at the Moment","The notice also comes when the recognition has stopped for good");
             flow.Force(live:false);ProtectRecording();Require(Shown()==null,"The notice goes with the recording");
             flow.Force(live:true);WarnAboutSpace(LowSpace*2);Require(Shown()==null,"Enough disk space needs no notice");
-            WarnAboutSpace(LowSpace/2);await Task.Delay(100);Require(Shown()=="Little disk space","A nearly full drive is announced");MeetingPrompt.Close();WarnAboutSpace(LowSpace/2);Require(Shown()==null,"The space notice comes once");
+            WarnAboutSpace(LowSpace/2);await Task.Delay(100);Require(Shown()=="Little Disk Space","A nearly full drive is announced");MeetingPrompt.Close();WarnAboutSpace(LowSpace/2);Require(Shown()==null,"The space notice comes once");
         }finally{flow.Force(live:false);transcriptWarning=spaceWarning=false;state.Text=before;MeetingPrompt.Close();}
     }
     // Started by the guard after a fault: the former recording is recovered first, then a new one starts with the same sources.

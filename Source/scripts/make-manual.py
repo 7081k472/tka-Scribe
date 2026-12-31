@@ -4,7 +4,7 @@ The same tree is shown in the app (logo button) and in 'Portable/Manual/index.ht
 h1-h3, p, ul/ol/li, two-column tables, img/figure/figcaption, a, strong/em/code; div and section are containers. Keep tables at exactly two columns.
 The native viewer also reads two classes: an image with class "wide" (the flow diagrams) uses the full width, and a div or p with class
 "note", "tip" or "example" becomes a tinted call-out. Since 0.15.0.1 there is a German manual as well (manual-de.json, index-de.html, written by manual-de.py with the screenshots *-de.png); the program language decides which one the app shows."""
-import argparse,html,json,shutil,struct
+import argparse,html,json,re,shutil,struct
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -27,8 +27,8 @@ class ManualTree(HTMLParser):
         return find(self.root)
 
 # Colours are the tka tokens, scheme A · Orange/Blue (classic-light / classic-dark), the default of the app; the page follows the Windows
-# light/dark setting. Header and hero show the scheme-A logo, src/assets/tka-Scribe-classic.svg (user request 2026-12-13; until
-# 0.15.0.3 scheme B · Petrol/Amber). The app's manual window skips the svg and shows its own logo.
+# light/dark setting. Header and hero show its logo, src/assets/tka-Scribe-classic.svg (user request 2026-12-13; until
+# 0.15.0.3 Petrol/Amber). The app's manual window skips the svg and shows its own logo.
 LOGO='<svg class="logo" viewBox="0 0 256 256" width="26" height="26" role="img" aria-label="tka-Scribe"><rect x="0" y="68" width="40" height="120" rx="6" fill="#026FA9"/><rect x="54" y="12" width="40" height="232" rx="6" fill="#026FA9"/><rect x="108" y="48" width="40" height="160" rx="6" fill="#026FA9"/><rect x="162" y="0" width="40" height="256" rx="6" fill="#026FA9"/><rect x="216" y="80" width="40" height="96" rx="6" fill="#026FA9"/><rect x="216" y="26" width="40" height="40" rx="6" fill="#D9530F"/></svg>'
 CSS='''
 :root{color-scheme:light dark;--base:#F5F5F5;--card:#FFFFFF;--elevated:#EBEBEB;--ink:#141414;--muted:#595959;--subtle:#595959;--border:#D4D4D4;--line:#E0E0E0;--accent:#026FA9;--accent-muted:#E0F2FE;--accent-text:#025E90;--amber:#D9530F;--amber-muted:#FFEDD5;--amber-text:#9A3412;--shadow:0 1px 2px #0000000f,0 4px 16px #0000000d}
@@ -72,6 +72,20 @@ def migrate(root,out):
         if not (out/'images'/image.name).exists():shutil.copy2(image,out/'images'/image.name)
     shutil.rmtree(old)
 
+SMALL={'a','an','the','at','by','for','from','in','into','of','on','over','per','to','up','via','with','and','but','or','nor','so','yet','as','than'}
+def title_case(text):
+    """Design spec 1.9.0, 10.1: English headings in Title Case (the same rule as src/Titles.cs)."""
+    words=text.split(' ')
+    for i,word in enumerate(words):
+        core=word.strip('()“”",?!…:.\'')
+        if not core or not any(c.isalpha() for c in core) or core.startswith('&') or any(c.isdigit() or c in './\\_@#' for c in core) or (core[0].islower() and any(c.isupper() for c in core)) or any(c.isupper() for part in core.split('-') for c in part[1:]):continue
+        edge=i in (0,len(words)-1) or words[i-1] in ('·','›','–','/','&amp;') or words[i-1].endswith(':') or word.endswith(':') or words[i+1] in ('·','›','–','/','&amp;')
+        parts=core.split('-');parts=[p[:1].upper()+p[1:] if (n==0 and edge) or p not in SMALL else p for n,p in enumerate(parts)]
+        words[i]=word.replace(core,'-'.join(parts),1)
+    return ' '.join(words)
+def english_headings(page):
+    page=re.sub(r'(<h[1-3]>)([^<]*)(</h[1-3]>)',lambda m:m[1]+title_case(m[2])+m[3],page)
+    return re.sub(r'<nav>.*?</nav>',lambda n:re.sub(r'(">)([^<]*)(</a>)',lambda m:m[1]+title_case(m[2])+m[3],n[0]),page,count=1,flags=re.S)
 def create(root,final=False):
     root=Path(root);meta=json.loads((root/'Source/release/release.json').read_text(encoding='utf-8-sig'));out=root/'Portable/Manual';migrate(root,out);out.mkdir(parents=True,exist_ok=True)
     display=html.escape(meta['display'])
@@ -148,12 +162,15 @@ def create(root,final=False):
 <section id="window"><h2>The window at a glance</h2>
 <p class="intro">From top to bottom. Every symbol has a tooltip; everything can be used with Tab and Space.</p>
 <table><tr><th>Area</th><th>What it is for</th></tr>
-<tr><td>Header</td><td>On the left the logo: it opens this manual. On the right: <strong>Simple / Extended</strong>, right beside it the folder with the small stack (opens the transcript folder with all recordings, in both views), the magnifier (<a href="#files">searches all meetings</a>; Ctrl+F in both views), <strong>Transcribe files</strong> (audio and video files), <strong>Settings</strong> and quit (power button).</td></tr>
+<tr><td>Header</td><td>On the left the logo: it opens this manual (also <kbd>F1</kbd>). On the right: <strong>Simple / Extended</strong>, right beside it the folder with the small stack (opens the transcript folder with all recordings, in both views), the magnifier (<a href="#files">searches all meetings</a>; Ctrl+F in both views), <strong>Transcribe files</strong> (audio and video files), <strong>Settings</strong> and quit (power button).</td></tr>
 <tr><td>Control row</td><td>From left to right: <strong>Summary</strong> (show or hide the summary), the <strong>monitor symbols</strong> (one per connected display, at most four, each with its number; pointing at one shows the number in the middle of that display; a click records images of that display, the symbol turns blue and the number of the display appears on it for a moment), <strong>Topic suffix</strong> (a subject added to all file names; ✕ clears it; a recording stopped without one is offered a suffix afterwards), then Start recording, Pause/Resume, Stop and the status.</td></tr>
 <tr><td>Sources</td><td>Two cards: microphone and computer audio, each with device choice and level display (a fine line that swings with the sound and lies flat in silence, over pale bars that are highest in the middle). While a recording runs and the summary column is closed, the cards shrink to one line and the transcript gets the room; the device can be changed again after Stop. The two sources are recorded separately, so you can see which side spoke; who exactly spoke is shown by <a href="#speakers">speaker recognition</a>.</td></tr>
 <tr><td>Transcript tools</td><td><strong>A−/A+</strong> change the font size, the copy symbol copies everything (selected text is copied without time stamps), <strong>AC</strong> (all clear, as on a calculator) starts a new meeting: it stops and saves a running recording, then clears transcript, translation and summary; saved recordings are kept. The open folder opens the folder of the current transcript. New text is followed automatically; <strong>Jump to latest</strong> appears only after you have scrolled up.</td></tr>
 <tr><td>Summary column</td><td>On the left of the transcript, see <a href="#summary">Meeting Summary</a>. Drag the divider (or move it with the arrow keys; double-click resets it).</td></tr>
 <tr><td>Status bar and footer</td><td>The model chips: <strong>Transcription</strong>, <strong>Translation</strong> (only while the translation is on) and, at the foot of the summary column, <strong>Summary</strong>. The dot in a chip shows whether the model is in memory: in the primary colour (dark blue or dark petrol) the model is installed but not loaded, in orange or amber it is loaded, grey means not installed. In the Extended view the right end of that row shows the load of this PC: CPU, GPU, SSD and RAM, each with a short curve of the last minute, in the same line as the chips; a click opens the Windows Task Manager. If a model name is too long for the line, it is shortened in the middle (for example Whisp…Turbo); point at it to see the full name. The small figure of <a href="#helper">Scribe Helper</a> walks at the top right before the Simple/Extended switch, on the line below the header. Below: what runs in the background, with a turning circle while work is in progress, and the version (a click opens the changelog) with <strong>Check for updates</strong> beside it (see <a href="#files">Update</a>).</td></tr></table>
+<h3>Two window layouts</h3>
+<p>In Settings › General, <strong>Window layout</strong> offers <strong>Mosaic · cards</strong> (default, described above) and <strong>Sheet · one page</strong>. The sheet has a sidebar on the left with the meeting, files, search, dictations, settings and this manual, and one single page beside it; the models, the load display and the status stand below it on the window background. These areas open inside the page instead of in a window of their own, and <kbd>Esc</kbd> leads back to the meeting. Both layouts have the same functions and work with every color scheme. You can switch during a recording; nothing is stopped.</p>
+{fig('main-sheet-light.png','The same window in the layout "Sheet" (sample text).',True)}
 <h3>Tray and taskbar</h3>
 <p>A right click on the app's symbol in the notification area (tray) or on its taskbar button offers <strong>Start recording</strong>, <strong>Start recording with Screens</strong>, <strong>Start recording with Screens and Summary</strong>, <strong>Pause / resume</strong> and <strong>Stop recording</strong>; the tray also has <strong>Toggle Screens</strong> (all displays on or off) and the <strong>Dictation History</strong>. A recording started there first asks for its topic suffix in a small window next to the taskbar: Enter continues, an empty field means no suffix, Esc cancels. While a recording runs, a small amber dot sits on the taskbar button and the tray icon.</p>
 <h3>Window position and quitting</h3>
@@ -252,7 +269,7 @@ def create(root,final=False):
 <p class="intro">For names, numbers and terms that were shown or written but not spoken clearly, for example a business card, an agenda or a chat line.</p>
 <ul><li><strong>Where:</strong> in the <strong>Extended</strong> view the card <strong>Additional information</strong> sits below the transcript over its full width with a fixed, small height (it does not grow with the window), so it never covers the transcript. It starts folded to its title line and opens again only if it was open when you last used it; its title folds and unfolds it; in a very low window it shows only its title line by itself. Paste with <strong>Ctrl+V</strong>, drop image files on it, or type a note and press <strong>Enter</strong>; the entries appear as one-line tiles side by side and scroll sideways.</li>
 <li><strong>In the transcript:</strong> every entry becomes part of the transcript at the time you added it. In the window it is a small grey box with time, name, a small picture of the screenshot and four lines of its text; <strong>Show all</strong> unfolds the whole text.</li>
-<li><strong>Add:</strong> paste text or a screenshot with <kbd>Ctrl</kbd>+<kbd>V</kbd>, or type a note and press <kbd>Enter</kbd>. <strong>✕</strong> removes one.</li>
+<li><strong>Add:</strong> paste text or a screenshot with <kbd>Ctrl</kbd>+<kbd>V</kbd>, or type a note and press <kbd>Enter</kbd>. <strong>✕</strong> removes one; for ten seconds the status line offers <strong>Undo</strong> (also <kbd>Ctrl</kbd>+<kbd>Z</kbd>).</li>
 <li><strong>Text in screenshots</strong> is always recognized at once and locally (the screen-text engine).</li>
 <li><strong>Saved and copied with the transcript:</strong> the transcript file and <strong>Copy entire transcript</strong> contain each entry at its time, between two lines and marked <em>ADDITIONAL INFORMATION · TEXT</em> or <em>· SCREENSHOT (OCR)</em>, with a note that the text was not spoken but added as material (or recognized in an added screenshot), so a later reading does not take it for speech. The screenshots themselves are kept in the subfolder <code>Add. Info</code> of the meeting folder. The entries also help the summary with names and terms.</li>
 <li>The entries belong to the current meeting: what is added before Start stands at the top of the next recording, what is added after Stop at its end; <strong>AC</strong> or the next Start after a saved recording begins empty.</li></ul></section>
@@ -278,12 +295,13 @@ def create(root,final=False):
 <tr><td>30 languages, accuracy over speed</td><td><strong>Qwen3-ASR 1.7B</strong> (optional download, runs in chunks).</td></tr>
 <tr><td>14 languages, high accuracy</td><td><strong>Cohere Transcribe 2</strong> (optional download, 2.4 GB, runs in chunks; a graphics card makes it much faster). German and English are included, Russian and Ukrainian are not.</td></tr>
 <tr><td>The same 14 languages, smaller</td><td><strong>Cohere Transcribe 2 Nano</strong> (optional download, 0.5 GB): the small model of Cohere Transcribe 2, about a quarter of its size, so it loads faster and needs less memory. By Cohere's own figures it is a little less accurate than Cohere 2; not measured here.</td></tr>
+<tr><td>Very small and fast, or a rare language</td><td><strong>TinyASR</strong> (optional download, about 30 to 40 MB per language package, 74 languages, original language, runs on the CPU). Under <strong>Languages …</strong> you choose the languages spoken in your meetings: only their packages are downloaded, and a package is loaded into memory when its language is heard for the first time. Choose only the languages you need, the detection is then more reliable. Its published accuracy is lower than that of the larger models.</td></tr>
 <tr><td>Very low delay, technical terms</td><td><strong>Nemotron 3.5</strong> (streaming; uses the glossary while it listens).</td></tr>
 <tr><td>The standard NVIDIA alternative</td><td><strong>Parakeet TDT v3</strong>.</td></tr></table>
 <p>During a running or paused recording the transcription model is locked; press Stop first. The bars in the menu are rough relative guides; <em>About ratings &amp; exact model files</em> lists sources and exact variants.</p></div>
 {fig('model-menu-light.png','The menu for choosing a transcription model.')}</div>
 <h3>Downloading and deleting</h3>
-<ul><li>Included: <strong>Parakeet Ultra</strong> (transcription), <strong>Qwen3.5 2B</strong> (summary), <strong>TranslateGemma 4B</strong> (translation) and a small speech detector for Whisper. All other models are optional downloads. Recommended: Parakeet Ultra, TranslateGemma 4B and, for summaries, Qwen3.5 9B. In Settings and in the model menus the model in use is at the top, then the downloaded models (the recommended one first), then those not downloaded yet; a model that is not downloaded yet has a grey background; the badges say Active, Recommended and Included (comes with the app) or Installed (downloaded).</li>
+<ul><li>Included: <strong>Parakeet Ultra</strong> (transcription), <strong>Qwen3.5 2B</strong> (summary), <strong>TranslateGemma 4B</strong> (translation) and a small speech detector for Whisper. All other models are optional downloads. Recommended: Parakeet Ultra or, very small and fast, TinyASR for the transcription, TranslateGemma 4B and, for summaries, Qwen3.5 9B. In Settings and in the model menus the model in use is at the top, then the recommended ones, then the other downloaded models; below a thin line those not downloaded yet, on a grey background; the badges say Active, Recommended and Included (comes with the app) or Installed (downloaded).</li>
 <li><strong>Download:</strong> click a model marked “Not installed · click to download”. Pause keeps the partial file, Resume continues. Every file is checked by SHA-256. Only downloading needs the internet.</li>
 <li><strong>Delete:</strong> the trash symbol asks with name and size. The default model and the transcription model in use cannot be deleted.</li>
 <li>Updates leave existing models and settings unchanged.</li></ul>
@@ -292,7 +310,7 @@ def create(root,final=False):
 <section id="settings"><h2>Settings at a glance</h2>
 <p class="intro">The gear button opens <strong>Settings</strong>: pages in four groups. Changes take effect with <strong>Apply</strong>.</p>
 <table><tr><th>Group · page</th><th>What you set there</th></tr>
-<tr><td><strong>Program</strong> · General</td><td>Colour scheme <strong>A · Orange / Blue</strong> (default) or <strong>B · Petrol / Amber</strong>, each Light, Dark or Windows setting (both with a white or dark grey header; the title bar shows only the program name; the program icon has no background and uses only the two colours of the scheme); <strong>Program language</strong> English (default) or Deutsch: every text of the program, Scribe Helper and this manual, switched at once; start with Windows (off by default; starts in the tray without recording); check for updates automatically (once a day, off by default); the folder for transcripts, summaries and MP3; <strong>Spacing</strong> Normal (default) or <strong>Compact</strong> (smaller gaps and rows in all windows, more room for the transcript).</td></tr>
+<tr><td><strong>Program</strong> · General</td><td>Color scheme <strong>A · Orange / Blue</strong> (default), <strong>B · Black / Grey</strong> or <strong>C · Teal / Amber</strong>, each Light, Dark or Windows setting; <strong>Window layout</strong> Mosaic (default) or Sheet, see <a href="#window">The window at a glance</a> (all schemes with a white or dark grey header; the title bar shows only the program name; the program icon has no background and uses only the colors of the scheme); <strong>Program language</strong> English or Deutsch: every text of the program, Scribe Helper and this manual, switched at once (a new copy starts in German on a German Windows, otherwise in English); start with Windows (off by default; starts in the tray without recording); check for updates automatically (once a day, off by default); the folder for transcripts, summaries and MP3; <strong>Spacing</strong> Normal or <strong>Compact</strong> (smaller gaps and rows in all windows, more room for the transcript; the default of a new copy); <strong>Copy diagnostics</strong> puts version, display settings and the last error lines on the clipboard, without transcripts or names, for example for an error report. <strong>Info</strong> at the bottom shows version, folders, all keyboard shortcuts and the licenses. All windows follow the text size set in Windows.</td></tr>
 <tr><td><strong>Recording</strong> · Recording</td><td>Save TXT and MP3, length of the file parts, optional microphone high-pass, level adjustment and echo removal (they affect the transcription only, not the MP3), the offer to record when a call starts, and keeping the PC awake while recording.</td></tr>
 <tr><td><strong>Recording</strong> · Meeting Summary</td><td>Overall summary after Stop and your own writing instructions.</td></tr>
 <tr><td><strong>Recording</strong> · Speakers</td><td>Speaker recognition on/off, grey name suggestions, the voice profiles with their learned stretches and clips.</td></tr>
@@ -328,7 +346,7 @@ def create(root,final=False):
 <p><strong>Check for updates</strong> beside the version at the bottom right asks GitHub for the latest release of tka-Scribe (once a day by itself if you switch that on in Settings › General). A newer version is shown there in colour: click it to see what is new and choose <strong>Download and install</strong>. tka-Scribe downloads the Portable ZIP of the new release (the program, without models), checks it against its published SHA-256 checksum, closes (open files are finished first), replaces the Program folder and starts again. Not during a recording. Only the question to GitHub leaves the computer, no user data.</p>
 {fig('update-available.png','A newer version is shown beside the version number at the bottom right.')}
 {fig('update-window.png','Click it: what is new, then Download and install.')}
-{fig('model-setup.png','First start of the GitHub download: the included models are downloaded once.')}
+{fig('model-setup.png','First start of the GitHub download: choose Parakeet Ultra or TinyASR for the transcription; the models are downloaded once.')}
 <p>An update replaces only the program; settings, glossary, recordings and models stay. With the full ZIP instead, close the app during the update. The folder can be moved at any time; only “Start with Windows” has to be switched on again. Version and build time appear at the bottom right of the window, in the changelog, here and in the ZIP names.</p></section>
 
 <section id="faq"><h2>Frequently asked questions</h2>
@@ -393,7 +411,7 @@ def create(root,final=False):
 
 <footer>{display} · Europe/Berlin · Offline document without external fonts or scripts. The pictures and diagrams are real captures of this build's interface with sample text.</footer></main></body></html>'''
 
-    page_html=page()
+    page_html=english_headings(page())
     (out/'index.html').write_text(page_html,encoding='utf-8')
     parser=ManualTree();parser.feed(page_html);content={'build':meta['display'],'language':'en','body':parser.body()}
     (out/'manual.json').write_text(json.dumps(content,ensure_ascii=False),encoding='utf-8')

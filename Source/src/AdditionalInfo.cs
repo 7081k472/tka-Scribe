@@ -55,6 +55,8 @@ internal sealed class AdditionalInfo
     }
     internal AddInfoItem AddPng(byte[] png){AddInfoItem item;lock(gate){item=new AddInfoItem{Number=next++,Png=png,State="waiting"};items.Add(item);}Changed?.Invoke();return item;}
     internal void Remove(AddInfoItem item){bool removed;lock(gate)removed=items.Remove(item);if(removed)Changed?.Invoke();}
+    internal int IndexOf(AddInfoItem item){lock(gate)return items.IndexOf(item);}
+    internal void Restore(AddInfoItem item,int index){lock(gate){if(items.Contains(item))return;items.Insert(Math.Clamp(index,0,items.Count),item);}Changed?.Invoke();}
     internal void Clear(){lock(gate){items.Clear();next=1;}Changed?.Invoke();}
     // Reads the text of every image that has not been read yet (one after the other, off the UI thread).
     internal async Task ReadAll(CancellationToken token=default){
@@ -186,6 +188,8 @@ internal sealed class AdditionalInfoPane : Border
         return false;
     }
     static byte[] ToPng(string file){var image=new BitmapImage();image.BeginInit();image.CacheOption=BitmapCacheOption.OnLoad;image.UriSource=new Uri(file);image.EndInit();var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(image));using var memory=new MemoryStream();encoder.Save(memory);return memory.ToArray();}
+    // An entry was removed with ✕ (the main window offers to undo it).
+    internal event Action<AddInfoItem,int>? Removed;
     internal void Refresh(){
         var items=store.Items;list.Children.Clear();
         foreach(var item in items)list.Children.Add(Entry(item));
@@ -198,7 +202,7 @@ internal sealed class AdditionalInfoPane : Border
         // One line per tile (name · state, or the text), as high as the strip; the full text is in the tooltip.
         b.MaxWidth=340;b.Margin=new Thickness(0,0,6,0);b.VerticalAlignment=VerticalAlignment.Stretch;b.Padding=new Thickness(4,2,2,2);
         AppTheme.Bind(b,Border.BackgroundProperty,"Bg");AppTheme.Bind(b,Border.BorderBrushProperty,"Line");
-        var remove=MainWindow.IconButton("","Remove this entry");remove.Name="AddInfoRemove";remove.Width=remove.Height=24;remove.VerticalAlignment=VerticalAlignment.Center;remove.Margin=new Thickness(4,0,0,0);remove.Click+=(_,_)=>store.Remove(item);DockPanel.SetDock(remove,Dock.Right);row.Children.Add(remove);
+        var remove=MainWindow.IconButton("","Remove this entry");remove.Name="AddInfoRemove";remove.Width=remove.Height=24;remove.VerticalAlignment=VerticalAlignment.Center;remove.Margin=new Thickness(4,0,0,0);remove.Click+=(_,_)=>{int index=store.IndexOf(item);store.Remove(item);if(index>=0)Removed?.Invoke(item,index);};DockPanel.SetDock(remove,Dock.Right);row.Children.Add(remove);
         if(item.IsImage){
             var thumb=new Border{Width=42,Height=28,CornerRadius=new CornerRadius(3),BorderThickness=new Thickness(1),Margin=new Thickness(0,0,8,0),ClipToBounds=true,VerticalAlignment=VerticalAlignment.Center};AppTheme.Bind(thumb,Border.BorderBrushProperty,"Line");
             try{var image=new BitmapImage();image.BeginInit();image.CacheOption=BitmapCacheOption.OnLoad;image.DecodePixelWidth=120;image.StreamSource=new MemoryStream(item.Png!);image.EndInit();image.Freeze();thumb.Background=new ImageBrush(image){Stretch=Stretch.UniformToFill,AlignmentY=AlignmentY.Top};}catch(Exception fault){Faults.Note("image preview",fault);}

@@ -21,7 +21,7 @@ internal sealed partial class MainWindow
     internal void ShowDictationIcon(bool on){
         DictationIconShown=on;
         try{
-            if(on){var logo=Iconography.Logo(AppTheme.Scheme,dictating:true);Icon=WithDot(Iconography.Bitmap(logo,256));tray?.ShowDictation(WithDot(Iconography.Bitmap(logo,32)));}
+            if(on){var logo=Iconography.Logo(AppTheme.Scheme,dictating:true,dark:AppTheme.TaskbarDark);Icon=WithDot(Iconography.Bitmap(logo,256));tray?.ShowDictation(WithDot(Iconography.Bitmap(logo,32)));}
             else{Icon=capturing?RecordingIcon():SchemeIcon();tray?.ShowDictation(null);}
         }catch(Exception fault){Faults.Note("dictation icon",fault);}
     }
@@ -37,6 +37,8 @@ internal sealed partial class MainWindow
     // Settings › Apply: the shortcuts may have changed.
     void DictationSettingsChanged(){try{dictation?.Apply();}catch(Exception ex){SetStatus("Dictation: "+ex.Message);}if(dictation!=null)ApplyMeetingDetection();}
     internal void OpenDictationHistory(){
+        // In the sheet as a page of its own; from the open settings as a window, so nothing typed there is lost.
+        if(SheetLayout&&IsVisible&&WindowState!=WindowState.Minimized&&settingsWindow==null){OpenDictationPage();Activate();return;}
         if(historyWindow is {IsVisible:true}){historyWindow.Reload();historyWindow.Activate();return;}
         var d=dictation;
         historyWindow=new DictationHistoryWindow(settings,AppTheme.Mode(this),d==null?null:(p,t,partial)=>d.RewriteText(p,t,partial));

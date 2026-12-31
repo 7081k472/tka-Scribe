@@ -34,6 +34,8 @@ internal static class Acceleration
         string choice=Compute.Backend(backend);
         // Qwen3-ASR runs on the CPU in the llama.cpp runtime of the summary (no GPU variant there): no calibration.
         if(Models.IsQwenAsr(Models.IdFor(model)))return new("cpu",requestedThreads>0?requestedThreads:Math.Clamp(Environment.ProcessorCount/2,4,8)&~1);
+        // TinyASR is made for the CPU and has no GPU variant; four threads were enough for about 40-110 times real time.
+        if(Models.IsTinyAsr(Models.IdFor(model)))return new("cpu",requestedThreads>0?requestedThreads:4);
         string? forced=Environment.GetEnvironmentVariable("LIVE_TRANSCRIPT_FORCE_BACKEND");if(forced is "cpu" or "vulkan")return new(forced,Models.IsWhisper(Models.IdFor(model))?Math.Max(4,requestedThreads):requestedThreads);
         // Cohere Transcribe 2 (transcribe.cpp): no calibration, loading 2.4 GB for every candidate would take too long. Auto takes the GPU when there
         // is one; a GPU start that fails is repeated on the CPU (Engine.Launch).

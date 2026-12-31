@@ -1,0 +1,94 @@
+v0.15.6.0 2026-12-31 12:00 CET
+
+- Neu: Fensteraufbau in den Einstellungen wählbar: Mosaik mit Karten (Standard) oder Blatt mit Seitenleiste und einer Seite; Modelle, Last und Status stehen unter der Seite
+- Neu: Farbschemata A Orange / Blau (Standard), B Schwarz / Grau, C Petrol / Amber; die eigene Wahl bleibt
+- Neu: Transkriptionsmodell TinyASR: 74 Sprachen, sehr klein und schnell; nur die gewählten Sprachen werden geladen
+- Neu: Erster Start: Wahl zwischen Parakeet Ultra und TinyASR
+- Neu: Rückgängig für entfernte zusätzliche Informationen (Statuszeile oder Strg+Z)
+- Neu: F1 öffnet das Handbuch, Strg+Komma die Einstellungen
+- Neu: Info-Fenster mit Version, Ordnern, Tastenkürzeln und Lizenzen
+- Neu: Diagnose kopieren (Einstellungen › Allgemein) für Fehlerberichte, ohne Transkripte und Namen
+- Neu: Fenster folgen der in Windows eingestellten Textgröße
+- Neu: Änderungsprotokoll auf Deutsch
+- Geändert: Modelllisten: das verwendete Modell oben, dann empfohlene, dann weitere geladene; nicht geladene in Grau
+- Geändert: Einstellungen: die offene Seite in einem Rahmen, Allgemein klarer geordnet
+- Geändert: Englische Überschriften einheitlich groß geschrieben; gesperrte Schaltflächen besser lesbar
+- Geändert: Eine neue Kopie startet in der Sprache von Windows und mit kompakten Abständen; bestehende Einstellungen bleiben
+- Behoben: Beschriftungen von Schaltflächen sind unten nicht mehr abgeschnitten
+
+
+v0.15.5.0 2026-12-29 13:09 CET
+
+- Änderung: Modelllisten in den Einstellungen und im Hauptfenster: verwendetes Modell oben, dann die geladenen (Empfehlung zuerst), dann die übrigen
+- Änderung: Automatische Suche nach Updates ist standardmäßig aus (Einstellungen › Allgemein); die eigene Wahl bleibt
+- Änderung: Das Update-Fenster zeigt nur die Änderungen, übersichtlich gegliedert, für alle Versionen seit der installierten
+- Änderung: Balken hinter der Stimmlinie besser sichtbar
+- Änderung: Modellkarten sagen klarer, wofür jedes Modell gut ist
+- Änderung: Neuere Bibliothek für die Spracherkennung
+- Behoben: Deutsche Ansicht: Schaltfläche „Verwenden“, Größen mit Dezimalkomma
+- Behoben: Weißer Streifen hinter der Bildlaufleiste in den Einstellungen
+- Interne Verbesserungen an Build und Dokumentation
+
+
+v0.15.4.0 2026-12-25 03:42 CET
+
+- Neu: Suche über alle gespeicherten Besprechungen (Lupe in der erweiterten Ansicht, Strg+F): Transkripte, Übersetzungen, Zusammenfassungen, Bildschirmtext, Themen
+- Neu: Glossar auch in Besprechungen und Dateien, mit jedem Modell; Schalter „Glossar verwenden“ in Einstellungen › Glossar
+- Neu: Hinweis, wenn kein Transkript ankommt, mit „Erkennung neu starten“
+- Neu: Nach einem Absturz während einer Aufnahme startet die App neu und nimmt weiter auf
+- Neu: Hinweis, wenn das Laufwerk fast voll ist
+- Neu: Der PC bleibt beim Aufnehmen und beim Transkribieren von Dateien wach (Einstellungen › Aufnahme)
+- Änderung: Quellenkarten schrumpfen während der Aufnahme auf eine Zeile: mehr Platz für das Transkript
+- Änderung: „Zum Neuesten“ erscheint nur, wenn nach oben geblättert wurde
+- Änderung: Eigenes Symbol für den Ordner mit allen Aufnahmen
+- Änderung: Schnellere Besprechungszusammenfassung; weniger Speicher für Bildschirmtext und Übersetzung
+- Änderung: 44 MB ungenutzte Dateien weggelassen
+- Behoben: Die Erkennung konnte nach einem automatischen Neustart ganz stehen bleiben
+- Behoben: Ein fehlgeschlagenes Update lässt die installierte Version unverändert
+- Behoben: Aufnahmen im Ausweichordner werden ebenfalls wiederhergestellt
+- Behoben: Diktat: Abbrechen wirkt sofort, auch wenn die Erkennung hängt
+- Behoben: Diktat: kopierte Bilder, Dateien und formatierter Text kommen in die Zwischenablage zurück
+- Behoben: Deutsche Einstellungen: letzte englische und falsche Texte berichtigt, „Besprechungszusammenfassung“ in einer Zeile
+
+
+v0.15.3.0 2026-12-23 17:32 CET
+
+- Diktatfenster: feine Stimmlinie über blassen Balken, in der Mitte am höchsten; neue Wörter blenden sanft ein; dahinter wandert ein blasses Licht
+- Mikrofon und Computerton: dieselbe Stimmlinie anstelle der Balken
+- Diktatfenster: immer gleich groß, ohne Rahmen, zeigt die neuesten Wörter
+- Parakeet: keine doppelten oder verlorenen Wörter mehr an den Nahtstellen (Diktat und Besprechungen)
+- Diktat: das nächste startet, ohne das Modell neu zu laden; das Mikrofon bleibt 5 Minuten offen (Einstellungen › Diktat, 0 bis 30 Minuten)
+- Diktat mit Parakeet auf der Grafikkarte: nach dem Stopp wird das ganze Diktat noch einmal erkannt, weniger wiederholte Wörter
+- Diktat: Glossarbegriffe werden nach der Erkennung mit jedem Modell berichtigt
+- Computerton: nach dem Sperren des PCs wieder die richtige Zeit
+- Deutsch: Aufnahme starten, Tray-Menü, Taskleistenmenü und Dialoge nicht mehr auf Englisch
+- Bildschirmnummern in der Mitte jedes Bildschirms, auch bei unterschiedlicher Skalierung
+- Behoben: Absturz beim Wechsel der Programmsprache
+- Aktualisiert: llama.cpp 1.2.0, NAudio 3.4.0
+
+
+v0.15.2.0 2026-12-15 09:53 CET
+
+- Tastenkürzel für Diktat: Strg+Leertaste diktiert, Strg+Alt+Leertaste diktiert mit Prompt; das frühere Standardpaar wechselt einmal, eigene Kürzel bleiben
+- Modelllisten: Modelle mit mehreren Aufgaben sagen das
+- Deutsch: verbliebene englische Texte übersetzt (Status, Fehler, Update, Tastenkürzel, Modellbeschreibungen, Überschriften der Zusammenfassung)
+- Bildschirmsymbole: kleiner, nebeneinander, nummeriert; beim Zeigen erscheint die Nummer in der Mitte des Bildschirms
+- Bildschirmtext im Transkript zu seiner Zeit (Kasten, Transkriptdatei, Kopien)
+- Ergänzter Text, Screenshots und Bildschirmtext sind als nicht gesprochen gekennzeichnet, mit ihrer Quelle
+
+
+v0.15.1.1 2026-12-13 17:12 CET
+
+- Erste Version auf GitHub: Installationsprogramm und portable ZIP
+- Live-Transkript von Mikrofon und Computerton mit Zeit, Quelle und Sprecher
+- Besprechungszusammenfassung im gewählten Abstand, in der eigenen Sprache und mit eigenen Anweisungen
+- Übersetzung jedes fertigen Absatzes in einer zweiten Spalte
+- Sprecher werden unterschieden; benannte Sprecher werden in späteren Besprechungen nach Bestätigung wiedererkannt
+- Diktat in jedem Programm, wie gesprochen oder durch einen Prompt umformuliert, mit Verlauf
+- Audio- und Videodateien transkribieren, mit Sprechern und Zusammenfassung
+- Bildschirmbilder mit Texterkennung; Notizen, Zahlen und Screenshots kommen ins Transkript
+- Modelle: Parakeet, Nemotron, Whisper, Qwen3-ASR, Cohere Transcribe 2 und 2 Nano; Qwen3.5/3.6 und Ternary Bonsai für Zusammenfassungen; TranslateGemma für die Übersetzung; alle laufen auf diesem PC, auf dem Prozessor oder der Grafikkarte
+- Der erste Start bietet an, die enthaltenen Modelle zu laden, geprüft mit SHA-256
+- Englisch und Deutsch; zwei Farbschemata, hell und dunkel; Handbuch und Scribe Helper eingebaut
+- Installationsprogramm: C:\Program Files\tka-Scribe, Setup auf Englisch oder Deutsch; Einstellungen, Glossar, Aufnahmen und Modelle bleiben in %LOCALAPPDATA%\tka-Scribe
+- Updates direkt aus der App

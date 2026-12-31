@@ -6,7 +6,7 @@ using System.Windows.Markup;
 namespace TkaScribe;
 internal sealed class ChangelogWindow : Window
 {
-    internal static string Read(){using var input=Assembly.GetExecutingAssembly().GetManifestResourceStream("TkaScribe.Changelog.txt")!;using var reader=new StreamReader(input);return System.Text.RegularExpressions.Regex.Replace(reader.ReadToEnd(),@"(?m)^V(?=\d)","v");}
+    internal static string Read(bool? german=null){using var input=Assembly.GetExecutingAssembly().GetManifestResourceStream(german??Localization.IsGerman?"TkaScribe.Changelog.de.txt":"TkaScribe.Changelog.txt")!;using var reader=new StreamReader(input);return System.Text.RegularExpressions.Regex.Replace(reader.ReadToEnd(),@"(?m)^V(?=\d)","v");}
     internal ChangelogWindow(string theme){
         Title="Changelog · tka-Scribe";Width=Math.Min(600,SystemParameters.WorkArea.Width*.9);Height=Math.Min(640,SystemParameters.WorkArea.Height*.9);WindowStartupLocation=WindowStartupLocation.CenterOwner;
         Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse(MainWindow.Styles));AppTheme.Apply(this,theme);

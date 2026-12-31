@@ -16,13 +16,14 @@ if($LASTEXITCODE -ne 0){throw 'Offline restore failed'}
 & $Dotnet publish "$root/src/TkaScribe.csproj" -c Release -r win-x64 --self-contained true -o $program --no-restore
 if($LASTEXITCODE -ne 0){throw 'Publish failed'}
 $csc="$env:WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
-# 0.12.9.16: scheme A (blue/orange) is the default icon of both EXE files; B is added as the second icon (add-icon-variant.ps1).
+# The default scheme of the app (blue/orange) is the first icon of both EXE files; ink (static version) and petrol/amber follow as the second and third (add-icon-variant.ps1).
 $icon=Join-Path $root 'src\assets\tka-Scribe-classic.ico'
 $launcher=Join-Path $root 'launcher\Launcher.cs'
 $output=Join-Path $destination 'tka-Scribe.exe'
 & $csc /nologo /target:winexe /reference:System.Windows.Forms.dll /optimize+ /platform:x64 "/win32icon:$icon" "/out:$output" $launcher
 if($LASTEXITCODE -ne 0){throw 'Launcher build failed'}
-& "$root/scripts/add-icon-variant.ps1" -Exe $output,(Join-Path $program 'tka-Scribe.exe') -Icon (Join-Path $root 'src\assets\tka-Scribe.ico')
+& "$root/scripts/add-icon-variant.ps1" -Exe $output,(Join-Path $program 'tka-Scribe.exe') -Icon (Join-Path $root 'src\assets\tka-Scribe-ink-static.ico')
+& "$root/scripts/add-icon-variant.ps1" -Exe $output,(Join-Path $program 'tka-Scribe.exe') -Icon (Join-Path $root 'src\assets\tka-Scribe.ico') -Group 32514 -FirstId 201
 $native="$root/runtime/nemo/nemo-speech-0.4.0-windows-x86_64-cpu"
 # Since NeMo-Speech.cpp 0.3 the C library (nemo_speech_asr_c-3.dll since 0.4.0) imports the speech-LLM and llama DLLs; they must be present although they are not used.
 Get-ChildItem "$native/bin/*.dll" | Where-Object Name -NotMatch 'nmt|tts' | Copy-Item -Destination $program -Force
@@ -47,6 +48,10 @@ if(!(Test-Path "$transcribeRuntime/transcribe.dll")){throw 'Restore the pinned t
 New-Item -ItemType Directory -Force "$program/Transcribe" | Out-Null
 Copy-Item "$transcribeRuntime/*.dll","$transcribeRuntime/contract.json" "$program/Transcribe" -Force
 Copy-Item "$transcribeRuntime/licenses" "$program/Transcribe" -Recurse -Force
+# TinyASR (CPU): one DLL without dependencies of its own, built from vendor/tinyasr (scripts/build-tinyasr.ps1).
+if(!(Test-Path "$root/runtime/tinyasr/tinyasr.dll")){throw 'Build the TinyASR runtime with scripts/build-tinyasr.ps1.'}
+New-Item -ItemType Directory -Force "$program/TinyAsr" | Out-Null
+Copy-Item "$root/runtime/tinyasr/tinyasr.dll","$root/native/tinyasr/LICENSE.txt","$root/native/tinyasr/provenance.json","$root/models/silero-LICENSE.txt" "$program/TinyAsr" -Force
 # Screen text (OCR): PP-OCRv5 detection + Latin recognition models (Apache-2.0) for Microsoft.ML.OnnxRuntime.
 $ocrDirectory=Join-Path $root 'runtime/ocr'
 foreach($ocrFile in 'ppocrv5-mobile-det.onnx','ppocrv5-mobile-det.yml','latin-ppocrv5-mobile-rec.onnx','latin-ppocrv5-mobile-rec.yml'){if(!(Test-Path "$ocrDirectory/$ocrFile")){throw "Restore the pinned OCR models with bootstrap.ps1 -Download: $ocrFile"}}
@@ -66,7 +71,7 @@ Copy-Item "$root/.tools/dotnet/ThirdPartyNotices.txt" "$program/licenses/DOTNET-
 Copy-Item "$root/native/NAUDIO-LICENSE.txt" "$program/licenses/naudio-LICENSE.txt" -Force
 # Model documentation, licences and pinned manifests ship for every catalog model.
 # Only the default weights are bundled; all other models are optional in-app downloads.
-foreach($doc in 'MODEL-COMPARISON.md','manifest.json','parakeet.manifest.json','parakeet-MODEL-CARD.md','parakeet-ultra.manifest.json','parakeet-ultra-MODEL-CARD.md','parakeet-ultra-LICENSE.txt','summary-balanced.manifest.json','summary-medium.manifest.json','summary-fast.manifest.json','summary-high.manifest.json','summary-bonsai25.manifest.json','summary-MODEL-CARD.md','summary-LICENSE.txt','whisper.manifest.json','whisper-MODEL-CARD.md','whisper-base.manifest.json','whisper-base-MODEL-CARD.md','qwen3-asr-MODEL-CARD.md','qwen3-asr.manifest.json','qwen3-asr-mmproj.manifest.json','cohere-2.manifest.json','cohere-2-MODEL-CARD.md','translategemma-4b.manifest.json','translategemma-4b-MODEL-CARD.md','translategemma-12b.manifest.json','whisper-vad.manifest.json','whisper-vad-MODEL-CARD.md','silero-LICENSE.txt','speaker.manifest.json','speaker-MODEL-CARD.md'){Copy-Item "$root/models/$doc" "$destination/models" -Force}
+foreach($doc in 'MODEL-COMPARISON.md','manifest.json','parakeet.manifest.json','parakeet-MODEL-CARD.md','parakeet-ultra.manifest.json','parakeet-ultra-MODEL-CARD.md','parakeet-ultra-LICENSE.txt','summary-balanced.manifest.json','summary-medium.manifest.json','summary-fast.manifest.json','summary-high.manifest.json','summary-bonsai25.manifest.json','summary-MODEL-CARD.md','summary-LICENSE.txt','whisper.manifest.json','whisper-MODEL-CARD.md','whisper-base.manifest.json','whisper-base-MODEL-CARD.md','qwen3-asr-MODEL-CARD.md','qwen3-asr.manifest.json','qwen3-asr-mmproj.manifest.json','cohere-2.manifest.json','cohere-2-MODEL-CARD.md','tinyasr.manifest.json','tinyasr-MODEL-CARD.md','translategemma-4b.manifest.json','translategemma-4b-MODEL-CARD.md','translategemma-12b.manifest.json','whisper-vad.manifest.json','whisper-vad-MODEL-CARD.md','silero-LICENSE.txt','speaker.manifest.json','speaker-MODEL-CARD.md'){Copy-Item "$root/models/$doc" "$destination/models" -Force}
 Copy-Item "$root/models/MODEL-CARD-verified.md" "$destination/models/MODEL-CARD.md" -Force
 foreach($manifest in 'parakeet-ultra','summary-fast','translategemma-4b','whisper-vad','speaker'){
  $model=Get-Content "$root/models/$manifest.manifest.json" -Raw|ConvertFrom-Json;$target=Join-Path "$destination/models" $model.file
@@ -80,7 +85,7 @@ foreach($manifest in 'parakeet-ultra','summary-fast','translategemma-4b','whispe
  }
  if((Get-Item -LiteralPath $target).Length -ne $model.bytes){throw "Bundled model has an unexpected size: $($model.file)"}
 }
-Copy-Item "$root/CHANGELOG.txt" "$program/docs/CHANGELOG.txt" -Force
+Copy-Item "$root/CHANGELOG.txt","$root/CHANGELOG.de.txt" "$program/docs" -Force
 Copy-Item "$root/PORTABLE-README.md" "$program/docs/README.md" -Force
 Copy-Item "$root/DEPENDENCIES.md" "$program/docs/DEPENDENCIES.md" -Force
 Copy-Item "$root/scripts/download-model.ps1" $program -Force
@@ -93,7 +98,7 @@ foreach($pair in @(@('whisper-vulkan','WhisperVulkan'),@('nemo-vulkan/nemo-speec
 }
 Copy-Item "$root/runtime/whisper-vulkan/licenses" "$program/WhisperVulkan/licenses" -Recurse -Force
 Copy-Item "$root/runtime/nemo-vulkan/nemo-speech-0.4.0-windows-x86_64-vulkan/share/licenses" "$program/AsrVulkan/licenses" -Recurse -Force
-$factory='{"Language":"auto","Theme":"system","Recognition":{"SelectedModel":"parakeet-ultra","Nemotron":{"RightContextFrames":1,"EndpointSilenceMs":800},"Parakeet":{"WindowSeconds":4,"LeftContextSeconds":2,"RightContextSeconds":1},"Acceleration":"automatic","Whisper":{"SpeechDetection":"Silero VAD v6.2.0 (automatic)","WindowSeconds":6,"EndpointSilenceMs":1000,"CpuThreads":0},"WhisperBase":{"SpeechDetection":"Silero VAD v6.2.0 (automatic)","WindowSeconds":4,"EndpointSilenceMs":600,"CpuThreads":0}},"Summary":{"Enabled":false,"Instructions":"","OverallOnStop":false,"Language":"German","IntervalMinutes":2,"Model":"Qwen3.5-2B-Q4_K_M.gguf","ContextTokens":8192,"CpuThreads":4,"ReasoningTokens":384},"SaveText":true,"SaveAudio":true,"RecordingSegmentSeconds":1800,"StartWithWindows":false,"MicrophoneFilter":false,"FontSize":16,"DataFolder":"Transcripts","Screenshots":{"Enabled":false,"IntervalSeconds":15,"JpegQuality":50,"Video":true,"VideoQuality":26,"Ocr":true,"SummaryText":true,"SummaryTextChars":3000},"ColorScheme":"classic","UiMode":"Simple","DefaultsVersion":2}'
+$factory='{"Language":"auto","Theme":"system","Recognition":{"SelectedModel":"parakeet-ultra","Nemotron":{"RightContextFrames":1,"EndpointSilenceMs":800},"Parakeet":{"WindowSeconds":4,"LeftContextSeconds":2,"RightContextSeconds":1},"Acceleration":"automatic","Whisper":{"SpeechDetection":"Silero VAD v6.2.0 (automatic)","WindowSeconds":6,"EndpointSilenceMs":1000,"CpuThreads":0},"WhisperBase":{"SpeechDetection":"Silero VAD v6.2.0 (automatic)","WindowSeconds":4,"EndpointSilenceMs":600,"CpuThreads":0}},"Summary":{"Enabled":false,"Instructions":"","OverallOnStop":false,"Language":"German","IntervalMinutes":2,"Model":"Qwen3.5-2B-Q4_K_M.gguf","ContextTokens":8192,"CpuThreads":4,"ReasoningTokens":384},"SaveText":true,"SaveAudio":true,"RecordingSegmentSeconds":1800,"StartWithWindows":false,"MicrophoneFilter":false,"FontSize":16,"DataFolder":"Transcripts","Screenshots":{"Enabled":false,"IntervalSeconds":15,"JpegQuality":50,"Video":true,"VideoQuality":26,"Ocr":true,"SummaryText":true,"SummaryTextChars":3000},"ColorScheme":"classic","UiMode":"Simple","DefaultsVersion":2,"FirstStart":true}'
 if(!(Test-Path "$destination/tka-Scribe.json")){
  if(Test-Path "$destination/settings.json"){Copy-Item "$destination/settings.json" "$destination/tka-Scribe.json"}else{$factory|Set-Content "$destination/tka-Scribe.json" -Encoding utf8}
 }

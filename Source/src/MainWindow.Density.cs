@@ -27,13 +27,14 @@ internal sealed partial class MainWindow
             s.Line.Margin=new Thickness(0,0,0,fold?0:4);
             s.Card.Padding=fold?CompactLayout?new Thickness(12,4,12,4):new Thickness(16,6,16,6):CompactLayout?new Thickness(12,8,12,8):new Thickness(16);
         }
+        Flatten();
     }
     // The transcript frame's padding; the translation shade reaches to the frame edge through it.
-    internal double ShellPadding=>CompactLayout?CompactShell:NormalShell;
+    internal double ShellPadding=>SheetLayout?0:CompactLayout?CompactShell:NormalShell;
     internal const double NormalShell=16,CompactShell=8;
     internal void ApplyDensity(bool? compact=null){
         compactLayout=compact??settings.Layout=="Compact";Spacing.Set(CompactLayout);
         foreach(var (element,padding,normal,small) in spacing)Set(element,padding,CompactLayout?small:normal);FoldSources();
-        summaryPane.Density(CompactLayout);addInfoPane.Side=ShellPadding;addInfoPane.FieldHeight=CompactLayout?AdditionalInfoPane.CompactField:AdditionalInfoPane.NormalField;placeShade?.Invoke();
+        summaryPane.Density(CompactLayout,SheetLayout);addInfoPane.Side=ShellPadding;addInfoPane.FieldHeight=CompactLayout?AdditionalInfoPane.CompactField:AdditionalInfoPane.NormalField;Flatten();placeShade?.Invoke();
     }
 }

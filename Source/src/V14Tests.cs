@@ -50,7 +50,7 @@ internal static class V14Tests
         // Recommended and included (user decision 2026-12-09): summary 9B recommended, 2B included; transcription Parakeet Ultra; translation 4B.
         foreach(var kind in new[]{ModelStore.Recognition,ModelStore.Summary,ModelStore.Translation}){
             var infos=ModelStore.Of(kind).Select(p=>ModelCards.Of(p.Id)).ToArray();
-            Check(infos.Count(i=>i.Recommended)==1&&infos.Count(i=>i.Bundled)==1,kind+": exactly one recommended and one included model");
+            Check(infos.Count(i=>i.Recommended)==(kind==ModelStore.Recognition?2:1)&&infos.Count(i=>i.Bundled)==1,kind+": one recommended model (transcription: Parakeet Ultra and TinyASR) and one included model");
         }
         Check(ModelCards.Of("qwen3.5-9b-q4").Recommended&&!ModelCards.Of("qwen3.5-9b-q4").Bundled&&ModelCards.Of("qwen3.5-2b-q4").Bundled&&!ModelCards.Of("qwen3.5-2b-q4").Recommended,"Summary: Qwen3.5 9B recommended, Qwen3.5 2B included");
         Check(ModelCards.Of("parakeet-ultra").Recommended&&ModelCards.Of("parakeet-ultra").Bundled&&ModelCards.Of(ModelStore.TranslationPackage).Recommended&&ModelCards.Of(ModelStore.TranslationPackage).Bundled,"Transcription: Parakeet Ultra and translation: TranslateGemma 4B are recommended and included");
@@ -198,11 +198,11 @@ internal static class V14Tests
             var statusLine=MainWindow.Visuals(window).OfType<TextBlock>().First(t=>t.Name=="StatusLine");var dot=MainWindow.Visuals(window.RecognitionMenu).OfType<Border>().First(b=>b.Width==8&&b.Height==8);
             double statusX=statusLine.TranslatePoint(new Point(0,0),window).X,dotX=dot.TranslatePoint(new Point(0,0),window).X;Check(Math.Abs(statusX-dotX)<1.5,$"The footer status starts in line with the dot of the model chip ({statusX:0.#} / {dotX:0.#})");
             foreach(string kind in new[]{ModelStore.Recognition,ModelStore.Summary,ModelStore.Translation}){
-                var ids=ModelStore.Of(kind).Select(p=>p.Id).ToArray();var have=new HashSet<string>{ids[^1]};var sorted=ModelCards.Sorted(ids,have.Contains).ToArray();var names=sorted.Skip(1).Select(id=>ModelCards.Of(id).Name).ToArray();
+                var ids=ModelStore.Of(kind).Select(p=>p.Id).ToArray();var have=new HashSet<string>{ids[^1]};var sorted=ModelCards.Sorted(ids,"",have.Contains).ToArray();var names=sorted.Skip(1).Where(id=>!ModelCards.Of(id).Recommended).Select(id=>ModelCards.Of(id).Name).ToArray();
                 Check(sorted[0]==ids[^1]&&names.SequenceEqual(names.Order(StringComparer.OrdinalIgnoreCase))&&sorted.Length==ids.Length,"Settings list the downloaded models first, then by name: "+kind);
                 foreach(string id in ids){var said=ModelCards.Of(id).Purpose.Split(" · ");Check(said.Distinct(StringComparer.OrdinalIgnoreCase).Count()==said.Length,"0.15.4.2: a model card says nothing twice: "+string.Join(" · ",said));}
-                string best=ids.First(id=>ModelCards.Of(id).Recommended),used=ids.First(id=>id!=best);var all=ModelCards.Sorted(ids,_=>true,used).ToArray();var two=ModelCards.Sorted(ids,id=>id==used||id==best,best).ToArray();
-                Check(all[0]==used&&all[1]==best&&two[0]==best&&two[1]==used&&all.Order().SequenceEqual(ids.Order()),"0.15.4.1: Settings list the model in use on top, then the recommended one among the downloaded models: "+kind);
+                string best=ids.First(id=>ModelCards.Of(id).Recommended),used=ids.First(id=>!ModelCards.Of(id).Recommended);var all=ModelCards.Sorted(ids,used,_=>true).ToArray();var two=ModelCards.MenuOrder(ids,id=>id==used||id==best,used);
+                Check(all[0]==used&&ModelCards.Of(all[1]).Recommended&&two.Have.SequenceEqual([used,best])&&two.Missing.Length==ids.Length-2&&all.Order().SequenceEqual(ids.Order()),"Design spec 1.10.0, 14.3: the model in use leads, then the recommended one, then the other downloaded ones, then those to download: "+kind);
             }
             { var box=new DictationOverlay(new AppSettings().Theme);var handle=new System.Windows.Interop.WindowInteropHelper(box).EnsureHandle();DictationOverlay.EnableWindow(handle,false);Check(DictationOverlay.IsWindowEnabled(handle),"The dictation window stays usable while a dialog disables the other windows");box.Close(); }
             // Dictation stays available while Settings is open; only a focused shortcut box releases the shortcuts.

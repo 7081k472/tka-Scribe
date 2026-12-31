@@ -25,7 +25,7 @@ internal sealed class ParakeetOptions
 
 }
 
-internal sealed class WhisperOptions
+internal class WhisperOptions
 
 {
 
@@ -35,6 +35,13 @@ internal sealed class WhisperOptions
 
     public int CpuThreads {get;set;}=0;
 
+}
+
+// 0.15.6.0: TinyASR; the languages spoken in the meetings decide which packages are downloaded and loaded.
+internal sealed class TinyAsrOptions : WhisperOptions
+{
+    public TinyAsrOptions(){WindowSeconds=10;EndpointSilenceMs=600;}
+    public string[] Languages {get;set;}=[..TinyAsr.DefaultLanguages];
 }
 
 internal sealed class ModelOptions
@@ -69,7 +76,9 @@ internal sealed class ModelOptions
     // 0.15.0.2: Cohere Transcribe 2 Nano has its own parameters (same runtime, same defaults).
     public WhisperOptions CohereNano {get;set;}=new(){WindowSeconds=10,EndpointSilenceMs=1000};
 
-    [System.Text.Json.Serialization.JsonIgnore] public WhisperOptions TranslationOptions=>SelectedModel=="whisper-base"?WhisperBase:SelectedModel=="qwen3-asr"?QwenAsr:SelectedModel=="cohere-2"?Cohere:SelectedModel=="cohere-nano"?CohereNano:SelectedModel=="whisper-large-v3"?WhisperLarge:Whisper;
+    public TinyAsrOptions Tiny {get;set;}=new();
+
+    [System.Text.Json.Serialization.JsonIgnore] public WhisperOptions TranslationOptions=>SelectedModel==TinyAsr.Id?Tiny:SelectedModel=="whisper-base"?WhisperBase:SelectedModel=="qwen3-asr"?QwenAsr:SelectedModel=="cohere-2"?Cohere:SelectedModel=="cohere-nano"?CohereNano:SelectedModel=="whisper-large-v3"?WhisperLarge:Whisper;
 
     // The header selector deliberately changes only the selected ID. All model
     // option instances and values are retained; parameter editing lives in Settings.
@@ -80,15 +89,15 @@ internal sealed class ModelOptions
 
     // Repair only invalid fields from hand-edited/older settings; retain valid preferences.
     public void Normalize(){
-        Nemotron??=new();Parakeet??=new();Whisper??=new();WhisperBase??=new(){WindowSeconds=4,EndpointSilenceMs=600};QwenAsr??=new(){WindowSeconds=10,EndpointSilenceMs=1000};Cohere??=new(){WindowSeconds=10,EndpointSilenceMs=1000};CohereNano??=new(){WindowSeconds=10,EndpointSilenceMs=1000};WhisperLarge??=new(){WindowSeconds=10,EndpointSilenceMs=1000};Backend=Compute.Backend(Backend);if(!NativeMemory.Choices.Contains(SchedulerNodes))SchedulerNodes=NativeMemory.DefaultNodes;
+        Tiny??=new();Tiny.Languages=TinyAsr.Normalize(Tiny.Languages);Nemotron??=new();Parakeet??=new();Whisper??=new();WhisperBase??=new(){WindowSeconds=4,EndpointSilenceMs=600};QwenAsr??=new(){WindowSeconds=10,EndpointSilenceMs=1000};Cohere??=new(){WindowSeconds=10,EndpointSilenceMs=1000};CohereNano??=new(){WindowSeconds=10,EndpointSilenceMs=1000};WhisperLarge??=new(){WindowSeconds=10,EndpointSilenceMs=1000};Backend=Compute.Backend(Backend);if(!NativeMemory.Choices.Contains(SchedulerNodes))SchedulerNodes=NativeMemory.DefaultNodes;
         if(!new[]{0,1,3,6,13}.Contains(Nemotron.RightContextFrames))Nemotron.RightContextFrames=1;
         if(!new[]{400,800,1200,2000}.Contains(Nemotron.EndpointSilenceMs))Nemotron.EndpointSilenceMs=800;
         if(!new[]{2,4,6,8}.Contains(Parakeet.WindowSeconds))Parakeet.WindowSeconds=4;
         if(!new[]{0,1,2}.Contains(Parakeet.LeftContextSeconds))Parakeet.LeftContextSeconds=2;
         if(!new[]{0d,.5,1}.Contains(Parakeet.RightContextSeconds))Parakeet.RightContextSeconds=1;
-        foreach(var options in new[]{Whisper,WhisperBase,QwenAsr,WhisperLarge,Cohere,CohereNano}){
-            if(!new[]{4,6,8,10,15,20,30}.Contains(options.WindowSeconds))options.WindowSeconds=ReferenceEquals(options,WhisperBase)?4:ReferenceEquals(options,QwenAsr)||ReferenceEquals(options,Cohere)||ReferenceEquals(options,CohereNano)||ReferenceEquals(options,WhisperLarge)?10:6;
-            if(!new[]{600,1000,1600}.Contains(options.EndpointSilenceMs))options.EndpointSilenceMs=ReferenceEquals(options,WhisperBase)?600:1000;
+        foreach(var options in new[]{Whisper,WhisperBase,QwenAsr,WhisperLarge,Cohere,CohereNano,Tiny}){
+            if(!new[]{4,6,8,10,15,20,30}.Contains(options.WindowSeconds))options.WindowSeconds=ReferenceEquals(options,WhisperBase)?4:ReferenceEquals(options,QwenAsr)||ReferenceEquals(options,Cohere)||ReferenceEquals(options,CohereNano)||ReferenceEquals(options,WhisperLarge)||ReferenceEquals(options,Tiny)?10:6;
+            if(!new[]{600,1000,1600}.Contains(options.EndpointSilenceMs))options.EndpointSilenceMs=ReferenceEquals(options,WhisperBase)||ReferenceEquals(options,Tiny)?600:1000;
             if(!new[]{0,2,4,6,8}.Contains(options.CpuThreads))options.CpuThreads=0;
         }
     }
@@ -96,10 +105,10 @@ internal sealed class ModelOptions
 
         if(!Models.Known(SelectedModel))throw new InvalidDataException("Unknown transcription model.");
 
-        if(Nemotron==null||Parakeet==null||Whisper==null||WhisperBase==null||QwenAsr==null||WhisperLarge==null||Cohere==null||CohereNano==null)throw new InvalidDataException("Missing model parameters.");
+        if(Nemotron==null||Parakeet==null||Whisper==null||WhisperBase==null||QwenAsr==null||WhisperLarge==null||Cohere==null||CohereNano==null||Tiny==null)throw new InvalidDataException("Missing model parameters.");
         if(!NativeMemory.Choices.Contains(SchedulerNodes))throw new InvalidDataException("Invalid number of calculation steps.");
 
-        foreach(var options in new[]{Whisper,WhisperBase,QwenAsr,WhisperLarge,Cohere,CohereNano})if(!new[]{4,6,8,10,15,20,30}.Contains(options.WindowSeconds)||!new[]{600,1000,1600}.Contains(options.EndpointSilenceMs)||!new[]{0,2,4,6,8}.Contains(options.CpuThreads))throw new InvalidDataException("Invalid Whisper window, silence or CPU setting.");
+        foreach(var options in new[]{Whisper,WhisperBase,QwenAsr,WhisperLarge,Cohere,CohereNano,Tiny})if(!new[]{4,6,8,10,15,20,30}.Contains(options.WindowSeconds)||!new[]{600,1000,1600}.Contains(options.EndpointSilenceMs)||!new[]{0,2,4,6,8}.Contains(options.CpuThreads))throw new InvalidDataException("Invalid Whisper window, silence or CPU setting.");
 
         if(!new[]{0,1,3,6,13}.Contains(Nemotron.RightContextFrames)||!new[]{400,800,1200,2000}.Contains(Nemotron.EndpointSilenceMs))throw new InvalidDataException("Invalid Nemotron context or endpoint setting.");
 
@@ -124,14 +133,17 @@ internal static class Models
     public static bool IsCohere(string id)=>id is "cohere-2" or "cohere-nano"; // 0.15.0.2: Nano (450M) uses the same runtime
 
     // Models that transcribe whole chunks in a helper process and are fed through the disk spool (Whisper, Qwen3-ASR, Cohere).
-    public static bool IsChunked(string id)=>IsWhisper(id)||IsQwenAsr(id)||IsCohere(id);
+    public static bool IsChunked(string id)=>IsWhisper(id)||IsQwenAsr(id)||IsCohere(id)||IsTinyAsr(id);
+
+    // 0.15.6.0: TinyASR runs inside the worker process (TinyAsr.cs), chunk by chunk, in original language, with word times.
+    public static bool IsTinyAsr(string id)=>id==TinyAsr.Id;
 
     // Parakeet Ultra keeps the Parakeet TDT v3 architecture, tokenizer and window parameters.
     public static bool IsParakeet(string id)=>id is "parakeet" or "parakeet-ultra";
 
-    public static bool Known(string? id)=>id is "parakeet-ultra" or "nemotron" or "parakeet" or "whisper" or "whisper-base" or "whisper-large-v3" or "qwen3-asr" or "cohere-2" or "cohere-nano";
+    public static bool Known(string? id)=>id is "parakeet-ultra" or "nemotron" or "parakeet" or "whisper" or "whisper-base" or "whisper-large-v3" or "qwen3-asr" or "cohere-2" or "cohere-nano" or TinyAsr.Id;
 
-    public static string Name(string id)=>id switch{"whisper-base"=>"Whisper Base · English translation","whisper"=>"Whisper Medium · English translation","parakeet"=>"Parakeet TDT 0.6B v3","parakeet-ultra"=>"Parakeet Ultra","qwen3-asr"=>"Qwen3-ASR 1.7B","cohere-2"=>"Cohere Transcribe 2","cohere-nano"=>"Cohere Transcribe 2 Nano","whisper-large-v3"=>"Whisper Large v3",_=>"Nemotron 3.5 Streaming 0.6B"};
+    public static string Name(string id)=>id switch{"whisper-base"=>"Whisper Base · English translation","whisper"=>"Whisper Medium · English translation","parakeet"=>"Parakeet TDT 0.6B v3","parakeet-ultra"=>"Parakeet Ultra","qwen3-asr"=>"Qwen3-ASR 1.7B","cohere-2"=>"Cohere Transcribe 2","cohere-nano"=>"Cohere Transcribe 2 Nano","whisper-large-v3"=>"Whisper Large v3",TinyAsr.Id=>"TinyASR",_=>"Nemotron 3.5 Streaming 0.6B"};
 
     public static string FileName(string id)=>(ModelStore.Find(id)??ModelStore.Get("nemotron")).Files[0].Name;
 

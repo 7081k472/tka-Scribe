@@ -60,8 +60,8 @@ partial class MainWindow
     // Once a day, 15 s after the start, unless switched off (Settings › General) or no update source is set.
     // 0.15.0.3: the GitHub package has no models; the first start offers to download the included ones.
     internal void OfferModelSetup(){
-        var missing=ModelSetupWindow.Missing();if(missing.Length==0)return;
-        var window=new ModelSetupWindow(AppTheme.Mode(this),missing){Owner=this};
+        var missing=ModelSetupWindow.Missing(settings);if(missing.Length==0)return;
+        var window=new ModelSetupWindow(AppTheme.Mode(this),missing,settings,RefreshOutputMode){Owner=this};
         if(ModelSetupShown!=null){ModelSetupShown(window);return;}
         window.Show();
     }

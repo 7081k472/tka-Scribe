@@ -40,6 +40,8 @@ internal static class ModelStore
         new("cohere-2",Recognition,"Cohere Transcribe 2","Cohere Transcribe 2.0 · 2.1B · Q8_0 · 14 languages · original language",false,"Apache-2.0",[new("cohere-transcribe-2.0-Q8_0.gguf",2352361856,"5541edf296d1c2eac72aa299d653ad750dc1161c8986e1a3df560c3f1507d9ca","https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf/resolve/c5ee570b152bafdede71a08da15a10526d889209/cohere-transcribe-2.0-Q8_0.gguf"),Vad]),
         // 0.15.0.2 (user request 2026-12-12): Cohere Transcribe 2 Nano, 450M, Q8_0 GGUF by handy-computer (same transcribe.cpp runtime)
         new("cohere-nano",Recognition,"Cohere Transcribe 2 Nano","Cohere Transcribe 2.0 Nano · 450M · Q8_0 · 14 languages · original language",false,"Apache-2.0",[new("cohere-transcribe-2.0-nano-Q8_0.gguf",527797280,"2afb16bce03e75f2c25aefc3dbc0eaba8734a98a6ddb3bba50147d6b6fcbcd89","https://huggingface.co/handy-computer/cohere-transcribe-2.0-nano-gguf/resolve/e964315c3683c5c767418452ccce0819f455ac11/cohere-transcribe-2.0-nano-Q8_0.gguf"),Vad]),
+        // 0.15.6.0 (user request 2026-12-31): TinyASR; its files depend on the languages chosen for the meetings (Current).
+        new(TinyAsr.Id,Recognition,"TinyASR","TinyASR · INT4 · one small package per group of languages · original language",false,"Apache-2.0",[TinyAsr.Lid,TinyAsr.Vad]),
         new("qwen3.5-2b-q4",Summary,"Qwen3.5 2B · Q4_K_M","Fast and small · included · text only",true,"Apache-2.0",[new(DefaultSummary,1280835840,"aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223","https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/Qwen3.5-2B-Q4_K_M.gguf")]),
         new("qwen3.5-4b-q4",Summary,"Qwen3.5 4B · Q4_K_M","Between fast and balanced · good for dictation prompts · text only",false,"Apache-2.0",[new("Qwen3.5-4B-Q4_K_M.gguf",2740937888,"00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4","https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q4_K_M.gguf")]),
         new("qwen3.5-9b-q4",Summary,"Qwen3.5 9B · Q4_K_M","Balanced quality and speed · recommended · text only",false,"Apache-2.0",[new("Qwen3.5-9B-Q4_K_M.gguf",5680522464,"03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8","https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/resolve/3885219b6810b007914f3a7950a8d1b469d598a5/Qwen3.5-9B-Q4_K_M.gguf")]),
@@ -49,13 +51,14 @@ internal static class ModelStore
         new("bonsai-2.5-27b-q2",Summary,"Ternary Bonsai 2.5 27B · Q2_0","Ternary 27B model (Qwen3.8 27B base) · optional · about 9 GB RAM · slow on the CPU · text only",false,"Apache-2.0",[new("Ternary-Bonsai-2.5-27B-Q2_0.gguf",7673194848,"84496171ca79d4d33fb45612a2afd8303ec494baf916281023b7dc9cb3b3b9fa","https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF/resolve/28a7093cc25bc151cc2b284c5570f12ce343fdcf/Ternary-Bonsai-2.5-27B-Q2_0.gguf")])
     ];
     internal static string Folder=>Environment.GetEnvironmentVariable("LIVE_TRANSCRIPT_MODELS_ROOT") is {Length:>0} overridden?overridden:Path.Combine(PortablePaths.Root,"models");
-    internal static ModelPackage Get(string id)=>All.First(x=>x.Id==id);
-    internal static ModelPackage? Find(string id)=>All.FirstOrDefault(x=>x.Id==id);
-    internal static IEnumerable<ModelPackage> Of(string kind)=>All.Where(x=>x.Kind==kind);
+    static ModelPackage Current(ModelPackage package)=>package.Id==TinyAsr.Id?package with{Files=TinyAsr.FilesFor(TinyAsr.Chosen)}:package;
+    internal static ModelPackage Get(string id)=>Current(All.First(x=>x.Id==id));
+    internal static ModelPackage? Find(string id)=>All.FirstOrDefault(x=>x.Id==id) is {} found?Current(found):null;
+    internal static IEnumerable<ModelPackage> Of(string kind)=>All.Where(x=>x.Kind==kind).Select(Current);
     // Summary settings store the weight file name (compatible with earlier releases).
     internal static ModelPackage? SummaryFor(string file)=>Of(Summary).FirstOrDefault(x=>x.Files[0].Name.Equals(file,StringComparison.OrdinalIgnoreCase));
     internal static string PathOf(ModelFile file)=>Path.Combine(Folder,file.Name);
-    static bool Present(ModelFile file){try{var info=new FileInfo(PathOf(file));return info.Exists&&info.Length==file.Bytes;}catch(Exception ex) when(ex is IOException or UnauthorizedAccessException){return false;}}
+    internal static bool Present(ModelFile file){try{var info=new FileInfo(PathOf(file));return info.Exists&&info.Length==file.Bytes;}catch(Exception ex) when(ex is IOException or UnauthorizedAccessException){return false;}}
     internal static bool Installed(string id)=>Find(id) is {} package&&package.Files.All(Present);
     internal static string Size(long bytes)=>bytes>=1000_000_000?$"{bytes/1e9:0.0} GB":$"{Math.Max(1,bytes/1e6):0} MB";
 
@@ -122,7 +125,7 @@ internal static class ModelStore
     internal static void Delete(string id){
         var package=Get(id);if(Downloading(id))throw new InvalidOperationException("Stop the download first.");
         var shared=All.Where(x=>x.Id!=id&&Installed(x.Id)).SelectMany(x=>x.Files).Select(f=>f.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        foreach(var file in package.Files){if(shared.Contains(file.Name))continue;foreach(string path in new[]{PathOf(file),PathOf(file)+".partial"})if(File.Exists(path))File.Delete(path);}
+        foreach(var file in id==TinyAsr.Id?TinyAsr.AllFiles:package.Files){if(shared.Contains(file.Name))continue;foreach(string path in new[]{PathOf(file),PathOf(file)+".partial"})if(File.Exists(path))File.Delete(path);}
         lock(gate)failures.Remove(id);Notify();
     }
 }

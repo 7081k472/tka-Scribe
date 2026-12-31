@@ -4,13 +4,20 @@ internal sealed class AppSettings
 {
     public string Language {get;set;}="auto";
     public string Theme {get;set;}="system";
-    // tka design system colour scheme: "classic" = A Orange/Blue (default since tka 1.6.1), "quiet" = B Petrol/Amber.
+    // tka design system colour scheme: "classic" = A Orange/Blue (default), "ink" = B Black/Grey, "quiet" = C Teal/Amber.
     public string ColorScheme {get;set;}=AppTheme.DefaultScheme;
     // 0.14.0.0: "Normal" or "Compact" (less spacing, more room for the transcript; MainWindow.Density).
     public string Layout {get;set;}="Normal";
+    // Window layout (0.15.5.2): "mosaic" (header and cards, default) or "sheet" (sidebar and one page), see MainWindow.Sheet.
+    public string WindowLayout {get;set;}=MainWindow.Mosaic;
     // 0.14.0.0: when the text of screenshots pasted into "Additional information" is read: "AfterRecording" (default; after Stop, before
     // the final summary) or "WhileRecording" (at once).
  public string UiLanguage {get;set;}="English";
+    // Written only into the settings file of a new copy: the first start takes the language of Windows (German, otherwise English) and the
+    // compact spacing (design spec 1.9.0, 10.1 and 5.1); afterwards only the saved choice counts. A settings file without it is an existing one.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public bool FirstStart {get;set;}
+    internal static Func<string> WindowsLanguage=()=>System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+    internal AppSettings Begin(){FirstStart=false;Layout="Compact";UiLanguage=WindowsLanguage()=="de"?Localization.German:Localization.English;return this;}
  // 0.15.0.1 (user request 2026-12-12): the "Additional information" card starts folded; it opens again only if it was open when last used.
  public bool AddInfoOpen {get;set;}
     // 0.15.0.2: updates from GitHub Releases. UpdateRepository (owner/name) overrides Updates.DefaultRepository; the automatic check runs once a day.
@@ -78,7 +85,7 @@ internal sealed class AppSettings
             // Settings written before 0.10 could only name the former defaults. Adopt the new
             // defaults once, and only when their weights are installed; every other choice stays.
             bool former,hasViewMode;int storedVersion=0;using(var document=JsonDocument.Parse(json)){hasViewMode=document.RootElement.TryGetProperty(nameof(UiMode),out _);former=!document.RootElement.TryGetProperty(nameof(DefaultsVersion),out var version);if(!former&&version.ValueKind==JsonValueKind.Number)storedVersion=version.GetInt32();}
-            settings.Summary??=new();settings.Recognition??=new();if(!hasViewMode)settings.UiMode="Extended";
+            if(settings.FirstStart)settings.Begin();settings.Summary??=new();settings.Recognition??=new();if(!hasViewMode)settings.UiMode="Extended";
             if(former)AdoptDefaults(settings,ModelStore.Installed);
             settings.Screenshots??=new();
             // Defaults version 2 (0.10.0.3): the former 10-second screenshot default became 15 seconds. Other intervals are deliberate choices and stay.
@@ -96,7 +103,7 @@ internal sealed class AppSettings
             // Save() (which writes defaults) cannot silently destroy the user's settings.
             if(ex is not (FileNotFoundException or DirectoryNotFoundException)&&File.Exists(path))PreserveUnreadable(path);
         }
-        return new();
+        var first=new AppSettings();if(candidates==null&&!Candidates.Any(File.Exists)){first.Begin();ProgramLanguage.Set(first.UiLanguage);}return first;
     }
     // Set when a settings file existed but could not be read; MainWindow shows it once in the status line.
     internal static string? LoadWarning {get;set;}
@@ -118,11 +125,11 @@ internal sealed class AppSettings
     internal void Normalize(){
         Screenshots??=new();Screenshots.Normalize();Translation??=new();Translation.Normalize();
         if(!double.IsFinite(FontSize)||FontSize<10||FontSize>32)FontSize=16;
-        if(Theme is not ("system" or "light" or "dark"))Theme="system";ColorScheme=AppTheme.Normalize(ColorScheme);if(Layout is not ("Normal" or "Compact"))Layout="Normal";UiLanguage=ProgramLanguage.Normalize(UiLanguage);ProgramLanguage.Set(UiLanguage);
+        if(Theme is not ("system" or "light" or "dark"))Theme="system";ColorScheme=AppTheme.Normalize(ColorScheme);if(Layout is not ("Normal" or "Compact"))Layout="Normal";if(Array.IndexOf(MainWindow.WindowLayouts,WindowLayout)<0)WindowLayout=MainWindow.Mosaic;UiLanguage=ProgramLanguage.Normalize(UiLanguage);ProgramLanguage.Set(UiLanguage);
         if(UiMode is not ("Simple" or "Extended"))UiMode="Simple";
         if(string.IsNullOrWhiteSpace(DataFolder))DataFolder="Transcripts";
         try{_ = PortablePaths.Resolve(DataFolder);}catch(ArgumentException){DataFolder="Transcripts";}catch(NotSupportedException){DataFolder="Transcripts";}
-        Recognition??=new();Recognition.Normalize();
+        Recognition??=new();Recognition.Normalize();TinyAsr.Use(Recognition.Tiny.Languages);
     }
     public void Save(){DataFolder=PortablePaths.Store(DataFolder);var options=new JsonSerializerOptions{WriteIndented=true,TypeInfoResolver=new System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver{Modifiers={info=>{if(info.Type==typeof(AppSettings)){var prop=info.Properties.FirstOrDefault(p=>p.Name==nameof(GlossaryTerms));if(prop!=null)info.Properties.Remove(prop);}}}}};string json=JsonSerializer.Serialize(this,options);Write(SettingsPath,json);}
     static void Write(string path,string json){Directory.CreateDirectory(Path.GetDirectoryName(path)!);File.WriteAllText(path+".tmp",json);File.Move(path+".tmp",path,true);}

@@ -15,7 +15,7 @@ internal static class Worker
         using var reader=new BinaryReader(client,Encoding.UTF8,true);
         using var writer=new StreamWriter(client,new UTF8Encoding(false),4096,true){AutoFlush=true};
         try {
-            configuration??=new(){SelectedModel=Models.IdFor(model)};configuration.Validate();if(Models.IsWhisper(configuration.SelectedModel)){RunWhisper(reader,writer,model,configuration.TranslationOptions,Models.Translates(configuration.SelectedModel));return;}if(Models.IsQwenAsr(configuration.SelectedModel)){RunQwenAsr(reader,writer,model,configuration.TranslationOptions,configuration.Backend);return;}if(Models.IsCohere(configuration.SelectedModel)){RunCohere(reader,writer,model,configuration.TranslationOptions);return;}bool parakeet=Models.IsParakeet(configuration.SelectedModel);
+            configuration??=new(){SelectedModel=Models.IdFor(model)};configuration.Validate();if(Models.IsWhisper(configuration.SelectedModel)){RunWhisper(reader,writer,model,configuration.TranslationOptions,Models.Translates(configuration.SelectedModel));return;}if(Models.IsQwenAsr(configuration.SelectedModel)){RunQwenAsr(reader,writer,model,configuration.TranslationOptions,configuration.Backend);return;}if(Models.IsCohere(configuration.SelectedModel)){RunCohere(reader,writer,model,configuration.TranslationOptions);return;}if(Models.IsTinyAsr(configuration.SelectedModel)){RunTinyAsr(reader,writer,configuration.Tiny);return;}bool parakeet=Models.IsParakeet(configuration.SelectedModel);
             NativeRuntime.Configure();using var recognizer=new Recognizer(model,cpuThreads,configuration:configuration);
             writer.WriteLine("READY"); var states=new Dictionary<int,State>();
             var session=new Guid(reader.ReadBytes(16));
@@ -111,6 +111,18 @@ internal static class Worker
     static void RunCohere(BinaryReader reader,StreamWriter writer,string model,WhisperOptions options){
         using var transcriber=new CohereTranscription(model,options,Acceleration.CurrentBackend=="vulkan");writer.WriteLine("READY");var session=new Guid(reader.ReadBytes(16));long origin=reader.ReadInt64();reader.ReadString();var windows=new Dictionary<int,WhisperWindow>();
         WhisperWindow Window(int stream,long start,long segment)=>new(session,stream,(start-origin)/1e6,options,_=>[],e=>writer.WriteLine(JsonSerializer.Serialize(e)),segment,null){Chunks=transcriber.Transcribe};
+        try{while(true){int stream=reader.ReadInt32();if(stream<0)break;long sequence=reader.ReadInt64(),start=reader.ReadInt64();int flags=reader.ReadInt32(),count=reader.ReadInt32();if(stream>1||count<0||count>16000)throw new InvalidDataException("Invalid audio frame");var raw=reader.ReadBytes(count*4);if(raw.Length!=count*4)throw new EndOfStreamException();var samples=new float[count];Buffer.BlockCopy(raw,0,samples,0,raw.Length);long tick=Clock.Ns;
+            if(!windows.TryGetValue(stream,out var window))windows[stream]=window=Window(stream,start,0);
+            if((flags&1)!=0){window.Finish();windows[stream]=window=Window(stream,start,window.NextSegment);}
+            if(count>0)window.Push(samples);if((flags&2)!=0)window.Finish();
+            if(count>0)writer.WriteLine(JsonSerializer.Serialize(new{type="ack",streamId=stream,sequence,audioEndNs=start+(long)(count/16000.0*1e9),processingMs=(Clock.Ns-tick)/1e6}));
+        }}finally{foreach(var window in windows.Values)window.Finish();}
+    }
+    static void RunTinyAsr(BinaryReader reader,StreamWriter writer,TinyAsrOptions options){
+        using var transcriber=new TinyAsrTranscription(options.Languages,options.CpuThreads);writer.WriteLine("READY");var session=new Guid(reader.ReadBytes(16));long origin=reader.ReadInt64();reader.ReadString();var windows=new Dictionary<int,WhisperWindow>();var spoken=new Dictionary<int,string?>();
+        // The language heard last is remembered per source: microphone and computer audio may speak different languages.
+        List<SpeechChunk> Transcribe(int stream,float[] audio){string? before=spoken.GetValueOrDefault(stream);var chunks=transcriber.Transcribe(audio,ref before);spoken[stream]=before;return chunks;}
+        WhisperWindow Window(int stream,long start,long segment)=>new(session,stream,(start-origin)/1e6,options,_=>[],e=>writer.WriteLine(JsonSerializer.Serialize(e)),segment,null){Chunks=audio=>Transcribe(stream,audio)};
         try{while(true){int stream=reader.ReadInt32();if(stream<0)break;long sequence=reader.ReadInt64(),start=reader.ReadInt64();int flags=reader.ReadInt32(),count=reader.ReadInt32();if(stream>1||count<0||count>16000)throw new InvalidDataException("Invalid audio frame");var raw=reader.ReadBytes(count*4);if(raw.Length!=count*4)throw new EndOfStreamException();var samples=new float[count];Buffer.BlockCopy(raw,0,samples,0,raw.Length);long tick=Clock.Ns;
             if(!windows.TryGetValue(stream,out var window))windows[stream]=window=Window(stream,start,0);
             if((flags&1)!=0){window.Finish();windows[stream]=window=Window(stream,start,window.NextSegment);}

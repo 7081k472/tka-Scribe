@@ -24,7 +24,7 @@ internal sealed class ManualWindow : Window
     internal int ImageCount=>images.Count;
     internal string PlainText=>new TextRange(viewer.Document.ContentStart,viewer.Document.ContentEnd).Text;
     // 0.12.7: opens near the button it was opened from, on the monitor of the main window.
-    internal static void ShowFor(Window owner,FrameworkElement? anchor=null){var existing=owner.OwnedWindows.OfType<ManualWindow>().FirstOrDefault();if(existing!=null){if(existing.WindowState==WindowState.Minimized)existing.WindowState=WindowState.Normal;existing.Activate();return;}var window=new ManualWindow(AppTheme.Mode(owner)){Owner=owner};WindowPlacement.PlaceNear(window,owner,anchor);window.Show();}
+    internal static void ShowFor(Window owner,FrameworkElement? anchor=null){if(owner is MainWindow{SheetLayout:true} main){main.OpenManual();return;}var existing=owner.OwnedWindows.OfType<ManualWindow>().FirstOrDefault();if(existing!=null){if(existing.WindowState==WindowState.Minimized)existing.WindowState=WindowState.Normal;existing.Activate();return;}var window=new ManualWindow(AppTheme.Mode(owner)){Owner=owner};WindowPlacement.PlaceNear(window,owner,anchor);window.Show();}
     static Stream Embedded(string file)=>Assembly.GetExecutingAssembly().GetManifestResourceStream("TkaScribe.Manual."+Path.GetFileName(file))??throw new FileNotFoundException("Embedded manual asset missing",file);
     internal ManualWindow(string theme,bool forceEmbedded=false){
         Title="Introduction & Manual · tka-Scribe";Width=Math.Min(960,SystemParameters.WorkArea.Width*.92);Height=SystemParameters.WorkArea.Height*.9;MinWidth=Math.Min(420,Width);MinHeight=Math.Min(320,Height);WindowStartupLocation=WindowStartupLocation.CenterOwner;
@@ -36,16 +36,19 @@ internal sealed class ManualWindow : Window
         // 0.15.0.1: an older build without the German manual falls back to the English one
         if(manual==null){using var input=Assembly.GetExecutingAssembly().GetManifestResourceStream("TkaScribe.Manual."+ProgramLanguage.ManualFile)??Embedded("manual.json");manual=JsonSerializer.Deserialize<Manual>(input,Json)??throw new InvalidDataException("Missing manual contents");}
         if(manual.Build!=BuildInfo.Display)throw new InvalidDataException("Manual and application build identities differ");
-        var root=new DockPanel{Margin=new Thickness(16)};AppTheme.Bind(root,Panel.BackgroundProperty,"Bg");Content=root;
-        var heading=new DockPanel{Margin=new Thickness(0,0,0,12)};DockPanel.SetDock(heading,Dock.Top);root.Children.Add(heading);
+        var root=new DockPanel{Margin=new Thickness(16)};AppTheme.Bind(root,Panel.BackgroundProperty,"Bg");Content=Page=root;
+        var heading=headingRow=new DockPanel{Margin=new Thickness(0,0,0,12)};DockPanel.SetDock(heading,Dock.Top);root.Children.Add(heading);
         var close=new Button{Content="Close",IsCancel=true,ToolTip="Close Introduction & Manual",Padding=new Thickness(12,4,12,4)};System.Windows.Automation.AutomationProperties.SetName(close,"Close Introduction & Manual");DockPanel.SetDock(close,Dock.Right);heading.Children.Add(close);close.Click+=(_,_)=>Close();
         heading.Children.Add(new TextBlock{Text="tka-Scribe · "+BuildInfo.Display,FontSize=20,FontWeight=FontWeights.SemiBold,VerticalAlignment=VerticalAlignment.Center,TextWrapping=TextWrapping.Wrap});
         var document=new FlowDocument{PagePadding=new Thickness(0),FontFamily=AppTheme.UiFont,FontSize=14,ColumnWidth=double.PositiveInfinity};document.SetResourceReference(TextElement.ForegroundProperty,"Ink");viewer.SetResourceReference(Control.BackgroundProperty,"Card");viewer.SetResourceReference(Control.ForegroundProperty,"Ink");document.SetResourceReference(TextElement.BackgroundProperty,"Card");viewer.Document=document;
         foreach(var block in Blocks(manual.Body))document.Blocks.Add(block);
-        var card=new Border{Child=viewer,Padding=new Thickness(16),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(6)};AppTheme.Bind(card,Border.BackgroundProperty,"Card");AppTheme.Bind(card,Border.BorderBrushProperty,"Line");root.Children.Add(card);
+        var card=frame=new Border{Child=viewer,Padding=new Thickness(16),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(6)};AppTheme.Bind(card,Border.BackgroundProperty,"Card");AppTheme.Bind(card,Border.BorderBrushProperty,"Line");root.Children.Add(card);
         viewer.SizeChanged+=(_,_)=>{foreach(var image in images)image.Width=Math.Min(ShownWidth(image),Math.Max(100,viewer.ActualWidth-28));};
         PreviewKeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Escape){Close();e.Handled=true;}};
     }
+    // The window layout "Sheet" shows the content on its page: without the heading, the frame and the margins of the window.
+    internal DockPanel Page {get;private set;}=null!;DockPanel headingRow=null!;Border frame=null!;
+    internal void Embed(){Content=null;Page.Margin=new Thickness(0);AppTheme.Bind(Page,Panel.BackgroundProperty,"Clear");headingRow.Visibility=Visibility.Collapsed;frame.BorderThickness=new Thickness(0);frame.Padding=new Thickness(0);}
     // Original size (DIP) at most: 420 for pictures, 900 for wide diagrams. The captures are 192 DPI, so they stay sharp at 200 % scaling.
     double ShownWidth(Image image)=>Math.Min(image.MaxWidth,wide.Contains(image)?900:420);
     internal bool ImagesInOriginalSize=>images.All(i=>i.Source is BitmapSource b&&i.MaxWidth<=b.Width+.5&&i.Width<=i.MaxWidth&&i.StretchDirection==StretchDirection.DownOnly);

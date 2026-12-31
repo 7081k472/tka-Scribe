@@ -142,7 +142,7 @@ internal sealed class TrayController : IDisposable
         using var bitmap=new Drawing.Bitmap(memory);IntPtr handle=bitmap.GetHicon();using var created=Drawing.Icon.FromHandle(handle);var copy=(Drawing.Icon)created.Clone();DestroyIcon(handle);icon.Icon=copy;dictating?.Dispose();dictating=copy;
     }
     internal void Status(string text){if(disposed||lastStatus==text)return;lastStatus=text;state.Tag=text;Translate();}
-    internal static string TrayIconFile(string scheme)=>scheme=="quiet"?"tka-Scribe.ico":"tka-Scribe-classic.ico";
+    internal static string TrayIconFile(string scheme,bool? dark=null)=>AppTheme.LogoFile(scheme,dark??AppTheme.TaskbarDark)+".ico";
     public void Dispose(){if(disposed)return;disposed=true;Localization.Changed-=Translate;icon.Visible=false;icon.Dispose();menu.Dispose();image.Dispose();dotted?.Dispose();}
     sealed class FlatColors(Drawing.Color surface,Drawing.Color hover,Drawing.Color line):Forms.ProfessionalColorTable
     {

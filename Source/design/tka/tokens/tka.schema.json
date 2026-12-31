@@ -7,6 +7,8 @@
     "version",
     "format",
     "defaults",
+    "schemes",
+    "layouts",
     "palettes",
     "space",
     "radius",
@@ -14,8 +16,8 @@
     "typography",
     "geometry",
     "motion",
-    "logo",
-    "contrastContract"
+    "contrastContract",
+    "appIcon"
   ],
   "properties": {
     "format": {
@@ -24,6 +26,8 @@
     "palettes": {
       "type": "object",
       "required": [
+        "ink-light",
+        "ink-dark",
         "classic-light",
         "classic-dark",
         "quiet-light",

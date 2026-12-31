@@ -200,6 +200,9 @@ internal static class UpdateTests
             Check(setup!=null&&ModelSetupWindow.Missing().Select(p=>p.Id).SequenceEqual(ModelStore.All.Where(p=>p.Bundled).Select(p=>p.Id)),"Without models the first start offers every included model");
             setup!.Opacity=0;setup.ShowInTaskbar=false;setup.ShowActivated=false;setup.Show();await Idle();
             Check(setup.DownloadButton.IsEnabled&&(string)setup.DownloadButton.Content=="Download now"&&setup.StateText.Contains("Settings"),"The model window offers Download now and names Settings › Models");
+            // 0.15.5.2: Parakeet Ultra or TinyASR for the transcription
+            Check(setup.Choices.Count==2&&setup.Transcription=="parakeet-ultra"&&setup.Wanted.Contains("parakeet-ultra")&&!setup.Wanted.Contains(TinyAsr.Id),"The first start offers two transcription models, Parakeet Ultra chosen");
+            setup.Choices[TinyAsr.Id].RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));Check(setup.Transcription==TinyAsr.Id&&setup.Wanted.Contains(TinyAsr.Id)&&!setup.Wanted.Contains("parakeet-ultra")&&setup.Wanted.Count==ModelStore.All.Count(p=>p.Bundled),"With TinyASR chosen Parakeet Ultra is not downloaded");
             setup.Close();setup=null;
             Environment.SetEnvironmentVariable("LIVE_TRANSCRIPT_MODELS_ROOT",before);
             if(ModelSetupWindow.Missing().Length==0){window.OfferModelSetup();Check(setup==null,"With the models present nothing is offered");}

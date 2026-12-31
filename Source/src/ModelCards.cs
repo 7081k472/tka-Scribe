@@ -21,7 +21,7 @@ internal static class ModelCards
         var package=ModelStore.Get(id);
         if(package.Kind==ModelStore.Recognition){
             var p=ModelCatalog.Get(id);
-            return new(id,package.Kind,p.ShortName,p.HeaderLanguages+" · "+(p.Translates?"English translation":"original language")+" · "+FirstClause(p),p.Accuracy,p.Speed,package.Size,id==new ModelOptions().SelectedModel,package.Bundled,p.Identity);
+            return new(id,package.Kind,p.ShortName,p.HeaderLanguages+" · "+(p.Translates?"English translation":"original language")+" · "+FirstClause(p),p.Accuracy,p.Speed,package.Size,ModelCatalog.Recommended(id),package.Bundled,p.Identity);
         }
         if(package.Kind==ModelStore.Summary){
             var r=SummaryRatings.Of(id);
@@ -30,15 +30,15 @@ internal static class ModelCards
         bool large=id==ModelStore.TranslationLarge;
         return new(id,package.Kind,package.Title.Split(" · ")[0],large?"More accurate translation · 55 languages · slower, needs more memory":"Translates the transcript · 55 languages",large?5:4,large?2:3,package.Size,id==ModelStore.TranslationPackage,package.Bundled,package.Title+"\n"+package.Detail);
     }
-    // Settings: the model in use first, then the downloaded ones (the recommended one before the others), then those still to download; otherwise by
-    // the name shown (0.15.4.1, user request 2026-12-29).
-    internal static IEnumerable<string> Sorted(IEnumerable<string> ids,Func<string,bool>? installed=null,string? chosen=null){
+    // Design spec 1.10.0, 14.3 (user decision 2026-12-31): the downloaded models, then those still to download; in each group the model in use
+    // first, then the recommended ones, then the others by the name shown.
+    internal static IEnumerable<string> Sorted(IEnumerable<string> ids,string active,Func<string,bool>? installed=null){
         installed??=id=>ModelStore.Installed(id)&&!ModelStore.Downloading(id);
-        return ids.OrderByDescending(id=>id==chosen).ThenByDescending(installed).ThenByDescending(id=>installed(id)&&Of(id).Recommended).ThenBy(id=>Of(id).Name,StringComparer.OrdinalIgnoreCase);
+        return ids.OrderByDescending(installed).ThenByDescending(id=>id==active).ThenByDescending(id=>Of(id).Recommended).ThenBy(id=>Of(id).Name,StringComparer.OrdinalIgnoreCase);
     }
     // The menus of the chips (0.15.4.2): the same order; the downloaded models above a thin line, the others below it.
-    internal static (string[] Have,string[] Missing) MenuOrder(IEnumerable<string> ids,Func<string,bool> installed,string? chosen){
-        var sorted=Sorted(ids,installed,chosen!=null&&installed(chosen)?chosen:null).ToArray();return (sorted.Where(installed).ToArray(),sorted.Where(id=>!installed(id)).ToArray());
+    internal static (string[] Have,string[] Missing) MenuOrder(IEnumerable<string> ids,Func<string,bool> installed,string active){
+        var sorted=Sorted(ids,active,installed).ToArray();return (sorted.Where(installed).ToArray(),sorted.Where(id=>!installed(id)).ToArray());
     }
     internal static Border MenuLine(){var line=new Border{Height=1,Margin=new Thickness(8,4,8,7),IsHitTestVisible=false};AppTheme.Bind(line,Border.BackgroundProperty,"Line");AutomationProperties.SetName(line,"Models not downloaded yet");return line;}
     // 0.14.0.0 (user request 2026-12-09): in every model list a downloaded model keeps the light surface, one still to download is
@@ -125,11 +125,11 @@ internal static class ModelCards
     internal static void StyleChip(Button button){
         var t=new ControlTemplate(typeof(Button));var border=new FrameworkElementFactory(typeof(Border),"Back");border.SetValue(Border.CornerRadiusProperty,new CornerRadius(ChipRadius));border.SetValue(Border.BorderThicknessProperty,new Thickness(1));border.SetValue(Border.PaddingProperty,new Thickness(10,2,10,2));
         // 0.12.9 (design variant D): a tinted chip without outline; the outline appears on hover and focus.
-        border.SetResourceReference(Border.BackgroundProperty,"Selection");border.SetValue(Border.BorderBrushProperty,Brushes.Transparent);
+        border.SetResourceReference(Border.BackgroundProperty,"ChipSurface");border.SetValue(Border.BorderBrushProperty,Brushes.Transparent);
         var presenter=new FrameworkElementFactory(typeof(ContentPresenter));presenter.SetValue(ContentPresenter.VerticalAlignmentProperty,VerticalAlignment.Center);border.AppendChild(presenter);t.VisualTree=border;
         var hover=new Trigger{Property=UIElement.IsMouseOverProperty,Value=true};hover.Setters.Add(new Setter(Border.BorderBrushProperty,new DynamicResourceExtension("Accent"),"Back"));t.Triggers.Add(hover);
         var focus=new Trigger{Property=UIElement.IsKeyboardFocusedProperty,Value=true};focus.Setters.Add(new Setter(Border.BorderBrushProperty,new DynamicResourceExtension("Accent"),"Back"));t.Triggers.Add(focus);
-        var off=new Trigger{Property=UIElement.IsEnabledProperty,Value=false};off.Setters.Add(new Setter(UIElement.OpacityProperty,.55));t.Triggers.Add(off);
+        var off=new Trigger{Property=UIElement.IsEnabledProperty,Value=false};off.Setters.Add(new Setter(UIElement.OpacityProperty,.7));t.Triggers.Add(off);
         button.Template=t;button.Height=ChipHeight;button.MinHeight=0;button.Cursor=System.Windows.Input.Cursors.Hand;button.SetResourceReference(Control.ForegroundProperty,"Ink");
     }
     // ---- the card ----
@@ -139,7 +139,7 @@ internal static class ModelCards
         internal readonly WrapPanel Badges=new(){VerticalAlignment=VerticalAlignment.Center};
         internal readonly TextBlock Uses=new(){Name="ModelUsedFor",FontSize=12,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(2,0,0,0)};
         internal readonly TextBlock State=new(){FontSize=12,FontWeight=FontWeights.SemiBold,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,3,0,0),Visibility=Visibility.Collapsed};
-        internal readonly Info Model;
+        internal readonly Info Model;readonly TextBlock size;
         internal Card(Info info,bool trashSpace=true){
             Model=info;if(!trashSpace)Root.Margin=new Thickness(0);
             var text=new StackPanel();Root.Children.Add(text);
@@ -147,7 +147,7 @@ internal static class ModelCards
             if(UsedFor(info.Kind) is {} uses){Uses.Text=uses;AppTheme.Bind(Uses,TextBlock.ForegroundProperty,"Secondary");title.Children.Add(Uses);}
             text.Children.Add(title);
             var purpose=new TextBlock{Text=info.Purpose,FontSize=12,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,2,0,3)};AppTheme.Bind(purpose,TextBlock.ForegroundProperty,"Muted");text.Children.Add(purpose);
-            var meters=new WrapPanel();meters.Children.Add(Meter("Quality",info.Quality));meters.Children.Add(Meter("Speed",info.Speed));var size=new TextBlock{Text=info.Size,FontSize=12,VerticalAlignment=VerticalAlignment.Center};AppTheme.Bind(size,TextBlock.ForegroundProperty,"Muted");meters.Children.Add(size);text.Children.Add(meters);
+            var meters=new WrapPanel();meters.Children.Add(Meter("Quality",info.Quality));meters.Children.Add(Meter("Speed",info.Speed));size=new TextBlock{Text=info.Size,FontSize=12,VerticalAlignment=VerticalAlignment.Center};AppTheme.Bind(size,TextBlock.ForegroundProperty,"Muted");meters.Children.Add(size);text.Children.Add(meters);
             // 0.12.5: a note when the model is large for the memory of this PC (an estimate, see MemoryCheck).
             if(MemoryNote(info) is {} note){var memory=new TextBlock{Text=note,FontSize=12,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,3,0,0)};AppTheme.Bind(memory,TextBlock.ForegroundProperty,"AttentionText");text.Children.Add(memory);}
             AppTheme.Bind(State,TextBlock.ForegroundProperty,"AttentionText");text.Children.Add(State);
@@ -162,8 +162,8 @@ internal static class ModelCards
         }
         // The download line: progress, error or the size to download; hidden when installed.
         internal void ShowState(bool installed){
-            var progress=ModelStore.Progress(Model.Id);
-            State.Text=installed?"":ModelStore.Downloading(Model.Id)&&progress!=null?$"Downloading {progress.Percent} % · {ModelStore.Size(progress.Done)} of {Model.Size} · click to pause":progress?.Error is {} error?error+" · click to continue":$"Not installed · click to download {Model.Size}";
+            var progress=ModelStore.Progress(Model.Id);string bytes=ModelStore.Get(Model.Id).Size;size.Text=bytes; // TinyASR: the size follows the chosen languages
+            State.Text=installed?"":ModelStore.Downloading(Model.Id)&&progress!=null?$"Downloading {progress.Percent} % · {ModelStore.Size(progress.Done)} of {bytes} · click to pause":progress?.Error is {} error?error+" · click to continue":$"Not installed · click to download {bytes}";
             State.Visibility=installed?Visibility.Collapsed:Visibility.Visible;
         }
     }

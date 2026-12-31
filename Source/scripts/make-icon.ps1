@@ -41,6 +41,7 @@ public static class LiveIcon {
 }
 '@
 [LiveIcon]::Write([IO.Path]::GetFullPath((Join-Path $output 'tka-Scribe.svg')),[IO.Path]::GetFullPath((Join-Path $output 'tka-Scribe.ico')))
-# Static exports (EXE, shortcuts, tray) use scheme B; scheme A is applied to the window icon at runtime.
+# Ink (scheme A of the design spec 1.9.0) has a light, a dark and a static version, because ink is only visible on the opposite surface.
+foreach($ink in 'tka-Scribe-ink','tka-Scribe-ink-dark','tka-Scribe-ink-static'){[LiveIcon]::Write([IO.Path]::GetFullPath((Join-Path $output "$ink.svg")),[IO.Path]::GetFullPath((Join-Path $output "$ink.ico")))}
 [LiveIcon]::Write([IO.Path]::GetFullPath((Join-Path $output 'tka-Scribe-classic.svg')),[IO.Path]::GetFullPath((Join-Path $output 'tka-Scribe-classic.ico')))
 

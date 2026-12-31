@@ -1,16 +1,74 @@
 {
   "$schema": "./tka.schema.json",
   "name": "tka Precision Carbon",
-  "version": "1.6.8",
-  "date": "2026-12-07",
+  "version": "1.10.1",
+  "date": "2026-12-31",
   "format": "tka-semantic-tokens-v1",
   "description": "Eigener einfacher Tokenvertrag; kein Anspruch auf DTCG-Austauschformat. Farben sRGB-Hex, Maße logische Einheiten.",
   "defaults": {
     "variant": "classic",
+    "layout": "mosaic",
     "theme": "system",
     "density": "compact"
   },
+  "schemes": {
+    "order": [ "classic", "ink", "quiet" ]
+  },
+  "layouts": {
+    "order": [ "mosaic", "sheet" ],
+    "description": "Fensteraufbau, in jedem Farbschema wählbar: mosaic = Header, Reiter und Karten (6.1), sheet = Seitenleiste und ein Blatt (6.6)."
+  },
   "palettes": {
+    "ink-light": {
+      "bg-base": "#F7F7F7",
+      "bg-surface": "#FFFFFF",
+      "bg-elevated": "#F1F1F1",
+      "bg-active": "#E8E8E8",
+      "border-default": "#E0E0E0",
+      "text-primary": "#1C1C1C",
+      "text-muted": "#5C5C5C",
+      "border-control": "#7A7A7A",
+      "action-primary": "#262626",
+      "action-hover": "#444444",
+      "text-on-action": "#FFFFFF",
+      "accent": "#262626",
+      "accent-muted": "#E9E9E9",
+      "accent-text": "#262626",
+      "attention": "#86591D",
+      "attention-muted": "#F3ECE1",
+      "attention-text": "#7A5019",
+      "success": "#3F7D5A",
+      "success-text": "#2F6447",
+      "error": "#C0443A",
+      "error-text": "#A8322A",
+      "header-bg": "#FFFFFF",
+      "header-text": "#1C1C1C"
+    },
+    "ink-dark": {
+      "bg-base": "#161616",
+      "bg-surface": "#1E1E1E",
+      "bg-elevated": "#272727",
+      "bg-active": "#313131",
+      "border-default": "#383838",
+      "text-primary": "#EDEDED",
+      "text-muted": "#A8A8A8",
+      "border-control": "#8A8A8A",
+      "action-primary": "#EDEDED",
+      "action-hover": "#CFCFCF",
+      "text-on-action": "#161616",
+      "accent": "#EDEDED",
+      "accent-muted": "#333333",
+      "accent-text": "#EDEDED",
+      "attention": "#D3B07C",
+      "attention-muted": "#352D20",
+      "attention-text": "#D3B07C",
+      "success": "#8CC3A2",
+      "success-text": "#8CC3A2",
+      "error": "#E07A70",
+      "error-text": "#EFA39B",
+      "header-bg": "#1E1E1E",
+      "header-text": "#EDEDED"
+    },
     "classic-light": {
       "bg-base": "#F5F5F5",
       "bg-surface": "#FFFFFF",
@@ -162,18 +220,11 @@
     "icon": 16,
     "iconLarge": 20,
     "toolbar": 48,
-    "brandHeader": 60
+    "brandHeader": 48
   },
   "motion": {
     "fast": 100,
     "normal": 150
-  },
-  "logo": {
-    "container": "#1A1A1A",
-    "border": "#333333",
-    "primary": "#026FA9",
-    "secondary": "#55B5E7",
-    "focus": "#D9530F"
   },
   "contrastContract": {
     "textMinimum": 4.5,
@@ -181,10 +232,16 @@
     "scope": "Nur ausgewiesene Paarungen; vollständige App-Prüfung zusätzlich erforderlich."
   },
   "appIcon": {
-    "description": "Programm- und App-Icon seit 1.6.0: transparenter Hintergrund, genau zwei Farben (Grundfarbe + Akzent), gleiche Farben in App, Taskleiste und Desktop, Eckradius = radius.md (6, Radius der Fenster/Panels in der App) auf dem 256er Raster.",
+    "description": "Programm- und App-Icon: transparenter Hintergrund, genau zwei Farben (Grundfarbe + Akzent), Eckradius = radius.md (6) auf dem 256er Raster. A und C zeigen überall dieselben Werte. B (ink) hat eine helle und eine dunkle Fassung, weil Schwarz und Weiß nur auf der jeweils anderen Fläche sichtbar sind; statische Symbole (EXE, Verknüpfung) verwenden static.",
     "grid": 256,
     "radius": 6,
     "background": "transparent",
+    "ink": {
+      "primary": "#262626",
+      "accent": "#7A7A7A",
+      "dark": { "primary": "#EDEDED", "accent": "#8A8A8A" },
+      "static": { "primary": "#6E6E6E", "accent": "#8C8C8C" }
+    },
     "classic": {
       "primary": "#026FA9",
       "accent": "#D9530F"
@@ -199,30 +256,15 @@
       "#1A1A1A",
       "#121212"
     ],
-    "darkTaskbarNote": "Dunkle Windows-Taskleiste #202020: Grundfarben 2,99:1 (A und B), Akzent >= 3. Dokumentierte Ausnahme EX-012; Grundfarben sind Schemaentscheidung.",
+    "darkTaskbarNote": "Dunkle Windows-Taskleiste #202020: Grundfarben A und C 2,99:1, Akzent >= 3; B >= 3 mit dunkler bzw. statischer Fassung. Für A und C je App als Ausnahme führen.",
     "minimumContrast": 3,
-    "windowsDualIcon": {
+    "windowsMultiIcon": {
       "order": [
         "classic",
+        "ink",
         "quiet"
       ],
       "default": "classic"
-    }
-  },
-  "logoVariants": {
-    "classic": {
-      "container": "#1A1A1A",
-      "border": "#333333",
-      "primary": "#026FA9",
-      "secondary": "#55B5E7",
-      "focus": "#D9530F"
-    },
-    "quiet": {
-      "container": "#1A1A1A",
-      "border": "#333333",
-      "primary": "#3E7273",
-      "secondary": "#82B8B8",
-      "focus": "#D5AC70"
     }
   }
 }

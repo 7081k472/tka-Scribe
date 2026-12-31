@@ -65,7 +65,7 @@ internal sealed class DictationOverlay : Window
     internal event Action? PromptsChosen;
     internal Button PromptsButton=>prompts;
     // 0.12.3: progress while the summary model writes: the share of the expected length and the estimated time left.
-    readonly System.Windows.Controls.ProgressBar progress=new(){Name="DictationProgress",Height=4,Minimum=0,Maximum=1,Margin=new Thickness(0,6,0,0),Visibility=Visibility.Collapsed};
+    readonly System.Windows.Controls.ProgressBar progress=new(){Name="DictationProgress",Height=6,Minimum=0,Maximum=1,Margin=new Thickness(0,6,0,0),Visibility=Visibility.Collapsed};
     internal System.Windows.Controls.ProgressBar ProgressBar=>progress;
     Action<int>? chosen;
     // ✕ or Esc: the controller cancels the dictation.

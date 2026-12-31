@@ -19,16 +19,37 @@ internal static class DesignTests
             Spacing.Set(false);Check(card.Padding.Left==16&&box.Margin.Top==20&&(double)window.Resources["RowMin"]==30,"Normal restores the gaps");
         }finally{Spacing.Set(was);}
     }
+    // Design spec 1.9.0, 13.2: both changelogs name the same versions with the same number of points.
+    static void Changelogs(){
+        static (string Head,int Points)[] Blocks(bool german)=>ChangelogWindow.Read(german).Replace("\r","").TrimEnd('\n').Split("\n\n\n").Select(b=>b.Split('\n')).Select(l=>(l[0],l.Count(x=>x.StartsWith("- ")))).ToArray();
+        var en=Blocks(false);var de=Blocks(true);
+        Check(en.SequenceEqual(de),"CHANGELOG.de.txt has the versions and the number of points of CHANGELOG.txt: "+string.Join(" | ",en.Except(de).Concat(de.Except(en))));
+        foreach(var line in ChangelogWindow.Read(true).Replace("\r","").Split('\n'))Check(line.Length==0||line.StartsWith("- ")||System.Text.RegularExpressions.Regex.IsMatch(line,@"^v\d+(\.\d+){3} \d{4}-\d\d-\d\d \d\d:\d\d CES?T$"),"German changelog: "+line);
+    }
+    // Design spec 1.9.0, 10.1 and 5.1: a new copy starts in the language of Windows and compact; an existing profile keeps what it has.
+    static void FirstStart(){
+        string folder=Path.Combine(Path.GetTempPath(),"tka-first-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(folder);var windows=AppSettings.WindowsLanguage;bool german=Localization.IsGerman;
+        try{
+            string fresh=Path.Combine(folder,"new.json"),known=Path.Combine(folder,"known.json");File.WriteAllText(fresh,"{\"FirstStart\":true,\"UiMode\":\"Simple\"}");File.WriteAllText(known,"{\"UiMode\":\"Simple\"}");
+            AppSettings.WindowsLanguage=()=>"de";var a=AppSettings.Load([fresh]);Check(a.UiLanguage==Localization.German&&a.Layout=="Compact"&&!a.FirstStart&&!JsonSerializer.Serialize(a).Contains("FirstStart"),"The first start on a German Windows is German and compact, and is a first start only once");
+            AppSettings.WindowsLanguage=()=>"fr";Check(AppSettings.Load([fresh]).UiLanguage==Localization.English,"On any other Windows the first start is English");
+            AppSettings.WindowsLanguage=()=>"de";var b=AppSettings.Load([known]);Check(b.UiLanguage==Localization.English&&b.Layout=="Normal","An existing profile keeps its language and spacing");
+            string log=Path.Combine(folder,Faults.FileName);File.WriteAllText(log,"line "+Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)+@"\x"+"\n");
+            string report=AboutWindow.Report(b,folder);Check(report.Contains(BuildInfo.Display)&&report.Contains(@"line %USERPROFILE%\x")&&!report.Contains(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),StringComparison.OrdinalIgnoreCase),"Copied diagnostics never name the user folder");
+        }finally{AppSettings.WindowsLanguage=windows;Localization.Set(german?Localization.German:Localization.English);Directory.Delete(folder,true);}
+    }
     internal static void Run(){
         Spacings();
-        Check(AppTheme.DefaultScheme=="classic"&&new AppSettings().ColorScheme=="classic","tka 1.6.1: default colour scheme is A · Orange/Blue");
+        Check(AppTheme.DefaultScheme=="classic"&&new AppSettings().ColorScheme=="classic","Orange/Blue stays the default colour scheme (user decision 2026-12-31)");
+        Check(AppTheme.Schemes.SequenceEqual(["classic","ink","quiet"])&&AppTheme.SchemeName("classic")=="A · Orange / Blue"&&AppTheme.SchemeName("ink")=="B · Black / Grey"&&AppTheme.SchemeName("quiet")=="C · Teal / Amber","Design spec 1.10.0, 2.1: three schemes in the order of the spec, internal names unchanged");
+        Changelogs();FirstStart();WindowLayoutTests.Unit();
         // 0.12.9.16 (user request 2026-12-07): the EXE shows A (blue/orange) as its icon and carries B as a second, selectable icon; the tray follows the scheme.
-        Check(TrayController.TrayIconFile("classic")=="tka-Scribe-classic.ico"&&TrayController.TrayIconFile("quiet")=="tka-Scribe.ico","0.12.9.16: the tray icon follows the colour scheme");
+        Check(TrayController.TrayIconFile("classic")=="tka-Scribe-classic.ico"&&TrayController.TrayIconFile("quiet")=="tka-Scribe.ico"&&TrayController.TrayIconFile("ink",true)=="tka-Scribe-ink-dark.ico"&&TrayController.TrayIconFile("ink",false)=="tka-Scribe-ink.ico","0.12.9.16: the tray icon follows the colour scheme, ink also the taskbar");
         if(Environment.ProcessPath is {} exe&&Path.GetFileName(exe)=="tka-Scribe.exe"){
-            uint icons=ExtractIconEx(exe,-1,null,null,0);Check(icons==2,$"0.12.9.16: the EXE carries two icons, A first and B second (found {icons})");
+            uint icons=ExtractIconEx(exe,-1,null,null,0);Check(icons==3,$"The EXE carries three icons: blue/orange, ink, petrol/amber (found {icons})");
             System.Drawing.Color First(int index){var large=new IntPtr[1];ExtractIconEx(exe,index,large,null,1);try{using var icon=System.Drawing.Icon.FromHandle(large[0]);using var bitmap=icon.ToBitmap();return Enumerable.Range(0,bitmap.Width*bitmap.Height).Select(i=>bitmap.GetPixel(i%bitmap.Width,i/bitmap.Width)).First(c=>c.A==255);}finally{DestroyIcon(large[0]);}}
-            var a=First(0);var b=First(1);
-            Check(a.B>a.G&&a.B>a.R&&(b.G>=b.R&&Math.Abs(b.G-b.B)<20),$"0.12.9.16: the first EXE icon is scheme A (blue {a}), the second scheme B (petrol {b})");
+            var a=First(0);var ink=First(1);var b=First(2);
+            Check(a.B>a.G&&a.B>a.R&&(b.G>b.R&&Math.Abs(b.G-b.B)<20)&&ink.R==ink.G&&ink.G==ink.B,$"The first EXE icon is blue/orange ({a}), the second ink ({ink}), the third petrol/amber ({b})");
         }
         Check(AppTheme.Normalize(null)=="classic"&&AppTheme.Normalize("")=="classic"&&AppTheme.Normalize("purple")=="classic"&&AppTheme.Normalize("classic")=="classic"&&AppTheme.Normalize("quiet")=="quiet","Missing or invalid scheme falls back to A; a stored B stays B");
         string folder=Path.Combine(Path.GetTempPath(),"tka-design-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(folder);
@@ -40,7 +61,7 @@ internal static class DesignTests
             string stored=Path.Combine(folder,"classic.json");File.WriteAllText(stored,JsonSerializer.Serialize(new AppSettings{ColorScheme="classic",Theme="light"}));var back=AppSettings.Load([stored]);Check(back.ColorScheme=="classic"&&back.Theme=="light","A valid scheme choice is restored independently of the appearance");
         }finally{Directory.Delete(folder,true);}
         Check(AppTheme.Palettes.Values.All(p=>p.Count==23&&!new[]{"border-subtle","border-strong","text-secondary","border-brand","chart-primary","chart-secondary","chart-attention","overlay"}.Any(p.ContainsKey)),"tka 1.5.0: every palette has the 23 merged roles, the removed duplicates are gone");
-        Check(AppTheme.Palettes.Count==4&&new[]{"classic-light","classic-dark","quiet-light","quiet-dark"}.All(AppTheme.Palettes.ContainsKey),"All four token palettes are available");
+        Check(AppTheme.Palettes.Count==6&&new[]{"ink-light","ink-dark","classic-light","classic-dark","quiet-light","quiet-dark"}.All(AppTheme.Palettes.ContainsKey),"All six token palettes are available");
         // Measured pairs: text roles 4.5:1, required control borders and indicators 3:1 (docs/DESIGN-GUIDELINE.md §5).
         foreach(var scheme in AppTheme.Schemes)foreach(bool dark in new[]{false,true}){
             var p=AppTheme.Palette(scheme,dark);string name=scheme+(dark?"-dark":"-light");
@@ -52,8 +73,8 @@ internal static class DesignTests
             }
             Text("text-on-action","action-primary");Text("text-on-action","action-hover");Text("header-text","header-bg");Text("text-primary","bg-active");Text("accent-text","accent-muted");Text("attention-text","attention-muted");
         }
-        foreach(bool dark in new[]{false,true})Check(AppTheme.Palette("classic",dark)["header-bg"]==AppTheme.Palette("classic",dark)["bg-surface"]&&AppTheme.Palette("classic",dark)["header-bg"]==AppTheme.Palette("quiet",dark)["header-bg"]&&AppTheme.Palette("classic",dark)["header-text"]==AppTheme.Palette("classic",dark)["text-primary"],"tka 1.6.0: Scheme A has the same neutral header as B (no orange header)");
+        foreach(bool dark in new[]{false,true})Check(AppTheme.Palette("classic",dark)["header-bg"]==AppTheme.Palette("classic",dark)["bg-surface"]&&AppTheme.Palette("classic",dark)["header-bg"]==AppTheme.Palette("quiet",dark)["header-bg"]&&AppTheme.Palette("classic",dark)["header-text"]==AppTheme.Palette("classic",dark)["text-primary"]&&AppTheme.Schemes.All(s=>AppTheme.Palette(s,dark)["header-bg"]==AppTheme.Palette(s,dark)["bg-surface"]),"tka 1.6.0: every scheme has the neutral header (no orange header)");
         Check(AppTheme.Palette("quiet",false)["header-bg"]!=Color.FromRgb(217,83,15)&&AppTheme.Palette("quiet",true)["header-bg"]!=Color.FromRgb(217,83,15),"Scheme B uses a neutral header");
-        Console.WriteLine("PASS: design tokens, default scheme B, stored/invalid scheme handling and measured contrast of every released text pair in both schemes and modes");
+        Console.WriteLine("PASS: design tokens, three schemes, stored/invalid scheme handling, first start, both changelogs and measured contrast of every released text pair");
     }
 }

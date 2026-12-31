@@ -7,18 +7,18 @@ using System.Runtime.InteropServices;
 using System.Windows.Interop;
 namespace TkaScribe;
 // tka design system 1.5.0 (app spec, 2026-12-07; base 1.3.0): colours come from the token file design/tka/tokens/tka.tokens.json (embedded as
-// TkaScribe.Tokens.json). Two independent choices: colour scheme (classic = A Orange/Blue, the default since 1.6.1,
-// or quiet = B Petrol/Amber) and appearance (system, light, dark). Windows only load brushes; they never
+// TkaScribe.Tokens.json). Two independent choices: colour scheme (design spec 1.10.0: classic = A Orange/Blue, the default,
+// ink = B Black/Grey, quiet = C Teal/Amber) and appearance (system, light, dark). Windows only load brushes; they never
 // guess the active mode from a background colour.
 internal static class AppTheme
 {
     public const string Version=BuildInfo.Version;
     public static readonly FontFamily UiFont=new("Segoe UI Variable Text, Segoe UI");
-    // tka 1.6.1 (user decision 2026-12-07): A · Orange/Blue is the default scheme; a saved choice (A or B) is kept.
+    // Orange/Blue is the default (user decisions 2026-12-07 and 2026-12-31); a saved choice is kept.
     public const string DefaultScheme="classic";
-    internal static readonly string[] Schemes=["classic","quiet"]; // default first: the settings list marks entry 0 with "(default)"
-    internal static string SchemeName(string scheme)=>scheme=="classic"?"A · Orange / Blue":"B · Petrol / Amber";
-    internal static string Normalize(string? scheme)=>scheme is "classic" or "quiet"?scheme:DefaultScheme;
+    internal static readonly string[] Schemes=["classic","ink","quiet"]; // order A, B, C of the design spec; the settings list marks DefaultScheme with "(default)"
+    internal static string SchemeName(string scheme)=>scheme switch{"ink"=>"B · Black / Grey","classic"=>"A · Orange / Blue",_=>"C · Teal / Amber"};
+    internal static string Normalize(string? scheme)=>scheme!=null&&Array.IndexOf(Schemes,scheme)>=0?scheme:DefaultScheme;
     static string scheme=DefaultScheme;
     // The colour scheme used by every window created or re-themed from now on.
     public static string Scheme {get=>scheme;set=>scheme=Normalize(value);}
@@ -57,19 +57,31 @@ internal static class AppTheme
     public static bool Dark(string mode)=>mode=="dark"||(mode!="light"&&SystemUsesDark());
     static bool SystemUsesDark()=>(int?)Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize","AppsUseLightTheme",1)==0;
     public static void Bind(FrameworkElement element,DependencyProperty property,string key)=>element.SetResourceReference(property,key);
-    public static string Mode(Window window)=>((SolidColorBrush)window.FindResource("Bg")).Color==Color.FromRgb(18,18,18)?"dark":"light";
-    public static System.Windows.Controls.TextBlock Section(System.Windows.Controls.TextBlock block){block.FontSize=14;block.FontWeight=FontWeights.SemiBold;Bind(block,System.Windows.Controls.TextBlock.ForegroundProperty,"Ink");return block;}
+    // The mode a window was given; never read back from a colour (every scheme has its own background).
+    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Window,string> modes=new();
+    public static string Mode(Window window)=>modes.TryGetValue(window,out var mode)?mode:"light";
+    // The appearance applied last (the logo in ink has a light and a dark version).
+    internal static bool IsDark {get;private set;}
+    // Windows draws the taskbar in its own light or dark setting, independent of the apps.
+    internal static bool TaskbarDark=>(int?)Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize","SystemUsesLightTheme",1)==0;
+    // File name (without extension) of the logo of a scheme; dark: the surface it stands on is dark.
+    internal static string LogoFile(string? scheme,bool dark)=>Normalize(scheme) switch{"ink"=>dark?"tka-Scribe-ink-dark":"tka-Scribe-ink","quiet"=>"tka-Scribe",_=>"tka-Scribe-classic"};
+    public static System.Windows.Controls.TextBlock Section(System.Windows.Controls.TextBlock block){block.FontSize=14;block.FontWeight=FontWeights.SemiBold;Bind(block,System.Windows.Controls.TextBlock.ForegroundProperty,"Ink");return Titles.Mark(block);}
     static SolidColorBrush Brush(Color color)=>new(color);
     public static void Apply(Window window,string mode){
-        bool dark=Dark(mode);var p=Palette(scheme,dark);
+        bool dark=Dark(mode);var p=Palette(scheme,dark);modes.AddOrUpdate(window,dark?"dark":"light");IsDark=dark;
         foreach(var (key,token) in Map)window.Resources[key]=Brush(p[token]);
         // Derived roles: marker/tick colour that is legible on the accent, and tints for header controls.
         var headerText=p["header-text"];
         window.Resources["OnAccent"]=Brush(OnColor(p["accent"],Color.FromRgb(18,18,18),Color.FromRgb(255,255,255)));
         window.Resources["HeaderHover"]=Brush(Alpha(headerText,.14));window.Resources["HeaderPressed"]=Brush(Alpha(headerText,.26));window.Resources["HeaderTrack"]=Brush(Alpha(headerText,.35));
+        // Design spec 1.9.0, 7.1: whatever cannot be used is written in the muted text colour at 70 %.
+        window.Resources["Disabled"]=Brush(Alpha(p["text-muted"],.7));
         // 0.12.9 (design variants A+C+D): tool groups and borderless icon buttons use tints of the text colour, so they read the same on every surface.
         // tka 1.5.0: tool tints are the solid grey steps (bar = bg-elevated, hover = bg-active, pressed = border-default) instead of alpha tints, so they look the same on every surface.
         window.Resources["ToolGroup"]=Brush(p["bg-elevated"]);window.Resources["ToolHover"]=Brush(p["bg-active"]);window.Resources["ToolPressed"]=Brush(p["border-default"]);window.Resources["HeaderGroup"]=Brush(Alpha(headerText,.07));window.Resources["HeaderInk"]=Brush(headerText);window.Resources["Clear"]=Brushes.Transparent;
+        // Roles of their own for what differs in the window layout "Sheet" (MainWindow.Sheet overrides them inside the sheet).
+        window.Resources["FieldSurface"]=window.Resources["ToolGroup"];window.Resources["ChipSurface"]=window.Resources["Selection"];window.Resources["FieldLine"]=window.Resources["ControlLine"];window.Resources["ButtonInk"]=window.Resources["Ink"];
         // tka 1.6.0 (user decision 2026-12-07): A · Orange/Blue no longer has an orange header; both schemes use the neutral header (white / dark grey)
         // with the same tools and the grey header line. Orange stays the accent of A.
         window.Resources["HeaderLine"]=Brush(p["border-default"]);
@@ -77,12 +89,12 @@ internal static class AppTheme
         // amber (attention) in B · Petrol/Amber, blue (accent) in A · Orange/Blue, where orange is already the brand colour.
         // 0.12.9.17 (user request 2026-12-08): in A · Orange/Blue the dot is orange (attention) beside the blue primary colour, like amber in B.
         window.Resources["Signal"]=Brush(p["attention"]);
-        window.Resources["UiFont"]=UiFont;Spacing.Attach(window);
+        window.Resources["UiFont"]=UiFont;Spacing.Attach(window);TextSize.Attach(window);(window as MainWindow)?.ThemeApplied();
         var shared=new[]{MainWindow.Bg,MainWindow.Card,MainWindow.Line,MainWindow.Ink,MainWindow.Muted,MainWindow.Accent};
         string[] sharedKeys=["Bg","Card","Line","Ink","Muted","Accent"];
         for(int i=0;i<shared.Length;i++)((SolidColorBrush)shared[i]).Color=((SolidColorBrush)window.Resources[sharedKeys[i]]).Color;
         Bind(window,Window.BackgroundProperty,"Bg");Bind(window,Window.ForegroundProperty,"Ink");window.FontFamily=UiFont;window.FontSize=14;window.UseLayoutRounding=true;window.SnapsToDevicePixels=true;
-        void Caption(){var handle=new WindowInteropHelper(window).Handle;int value=dark?1:0;DwmSetWindowAttribute(handle,20,ref value,sizeof(int));foreach(var item in new[]{(34,"Line"),(35,"HeaderBg"),(36,"HeaderText")}){var c=((SolidColorBrush)window.Resources[item.Item2]).Color;value=c.R|(c.G<<8)|(c.B<<16);DwmSetWindowAttribute(handle,item.Item1,ref value,sizeof(int));}value=3;DwmSetWindowAttribute(handle,33,ref value,sizeof(int));}
+        void Caption(){var handle=new WindowInteropHelper(window).Handle;int value=dark?1:0;DwmSetWindowAttribute(handle,20,ref value,sizeof(int));foreach(var item in new[]{(34,"Line"),(35,window is MainWindow{SheetLayout:true}?"Bg":"HeaderBg"),(36,"HeaderText")}){var c=((SolidColorBrush)window.Resources[item.Item2]).Color;value=c.R|(c.G<<8)|(c.B<<16);DwmSetWindowAttribute(handle,item.Item1,ref value,sizeof(int));}value=3;DwmSetWindowAttribute(handle,33,ref value,sizeof(int));}
         if(new WindowInteropHelper(window).Handle!=IntPtr.Zero)Caption();else window.SourceInitialized+=(_,_)=>Caption();
         if(new WindowInteropHelper(window).Handle!=IntPtr.Zero)HideCaptionIcon(window);else window.SourceInitialized+=(_,_)=>HideCaptionIcon(window);
     }

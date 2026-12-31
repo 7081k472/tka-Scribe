@@ -36,9 +36,9 @@ A scribe is a person who writes for others: in earlier times scribes copied text
 | **Screens** | Optionally records images of a shared display while you talk; text on slides is recognised and can feed the summary. Notes, numbers and screenshots can be added to the transcript at the moment they matter. |
 | **Search** | One search over all saved meetings (magnifier or <kbd>Ctrl+F</kbd>): transcripts, translations, summaries, screen text and topics, with the passages marked. |
 | **Glossary** | Your own names and terms: dictations, meetings and files spell them your way. One switch turns it off. |
-| **Models** | Parakeet, Nemotron, Whisper, Qwen3-ASR, Cohere Transcribe 2 and 2 Nano for speech; Qwen3.5/3.6 and Ternary Bonsai for summaries and prompts. All run locally; the app chooses between CPU and graphics card (Vulkan) by itself. |
+| **Models** | Parakeet, Nemotron, Whisper, Qwen3-ASR, Cohere Transcribe 2 and 2 Nano, TinyASR (74 languages in small packages, only the chosen ones are downloaded) for speech; Qwen3.5/3.6 and Ternary Bonsai for summaries and prompts. All run locally; the app chooses between CPU and graphics card (Vulkan) by itself. |
 
-The interface, the manual and the built-in help assistant (*Scribe Helper*) are available in English and German. It starts in the **Simple** view (transcribe and translate, nothing else); the **Extended** view adds everything else (see [below](#the-extended-view)). Colour scheme A · Orange/Blue or B · Petrol/Amber, each light, dark or following Windows.
+The interface, the manual and the built-in help assistant (*Scribe Helper*) are available in English and German. It starts in the **Simple** view (transcribe and translate, nothing else); the **Extended** view adds everything else (see [below](#the-extended-view)). Colour schemes A · Orange/Blue, B · Black/Grey and C · Teal/Amber, each light, dark or following Windows. Two window layouts: **Mosaic** with cards, or **Sheet** with a sidebar and one page.
 
 ## The Extended view
 
@@ -65,6 +65,8 @@ Click **Extended** at the top right when you need more than the transcript. The 
 </tr>
 </table>
 
+<p align="center"><img src="Source/src/assets/manual/images/main-sheet-light.png" width="760" alt="The window layout Sheet: sidebar on the left, one page beside it"><br><sub>The window layout <b>Sheet</b>: a sidebar and one page (Settings › General › Window layout)</sub></p>
+
 ## Getting started
 
 Every [release](../../releases/latest) offers two downloads; both contain the same program and update themselves.
@@ -74,14 +76,14 @@ Every [release](../../releases/latest) offers two downloads; both contain the sa
 
 Then:
 
-1. **First start:** the app offers the included models (about 4.5 GB from Hugging Face, every file checked by SHA-256). Click **Download now**; the app can be used meanwhile. Further models can be downloaded at any time in Settings › Models.
+1. **First start:** the app offers the default models (about 4.5 GB from Hugging Face, every file checked by SHA-256). For the transcription you choose Parakeet Ultra or the very small TinyASR, which loads only the languages you pick. Click **Download now**; the app can be used meanwhile. Further models can be downloaded at any time in Settings › Models.
 2. **Choose the sources:** **Microphone** for your voice, **Computer audio** for everyone you hear through the computer. Keep *Windows default device* or pick a device.
 3. **Record:** click **Start recording**. The very first time, the app loads the models and measures the speed of this PC once; this can take a few minutes.
 4. **Stop:** click **Stop** and wait until the status line shows “Ready”. Transcript, MP3, summary and translation are in one folder, named with date, time and your topic.
 
 The complete manual (English and German, with many screenshots) opens with the logo in the app and is in the `Manual` folder of the ZIP.
 
-**Requirements:** Windows 11 x64, 8 GB RAM (16 GB or more for the largest summary models), about 6 GB of free disk space for the included models. A graphics card is optional and used automatically.
+**Requirements:** Windows 11 x64, 8 GB RAM (16 GB or more for the largest summary models), about 6 GB of free disk space for the default models. A graphics card is optional and used automatically.
 
 > **Windows SmartScreen:** installer and program are not code-signed yet, so Windows may show *“Windows protected your PC”* once. Click **More info → Run anyway**. GitHub shows the SHA-256 checksum of every download in the release's file list.
 

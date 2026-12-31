@@ -28,7 +28,7 @@ internal sealed class ModelTrash
         Button.ToolTip=permanent?"Default model · cannot be deleted":reason!=null?reason:loading?"Not available while this model is downloading: pause the download first":"Delete "+package.Title+" ("+package.Size+") from the models folder";
         AutomationProperties.SetHelpText(Button,Button.IsEnabled?"":(string)Button.ToolTip);
     }
-    internal bool Delete(){
+    internal bool Delete(){ // Get: the size of TinyASR follows the chosen languages
         var package=ModelStore.Get(id);if(permanent||!ModelStore.Installed(id))return false;
         if(blocker() is {} reason){status(package.Title+" cannot be deleted now · "+reason);Update();return false;}
         if(!Confirm("Delete "+package.Title+" ("+package.Size+") from the models folder?\n\nFiles shared with another installed model stay. You can download it again later."))return false;

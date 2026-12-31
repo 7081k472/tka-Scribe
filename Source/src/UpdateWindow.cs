@@ -18,7 +18,7 @@ internal sealed class UpdateWindow : Window
         Title="Update · tka-Scribe";Width=Math.Min(560,SystemParameters.WorkArea.Width*.9);MaxHeight=Math.Min(560,SystemParameters.WorkArea.Height*.9);SizeToContent=SizeToContent.Height;WindowStartupLocation=WindowStartupLocation.CenterOwner;
         Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse(MainWindow.Styles));AppTheme.Apply(this,theme);
         var root=new DockPanel{Margin=new Thickness(16)};Content=root;AppTheme.Bind(root,Panel.BackgroundProperty,"Bg");
-        var heading=new TextBlock{Text="Update available",FontSize=20,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,8)};DockPanel.SetDock(heading,Dock.Top);root.Children.Add(heading);
+        var heading=new TextBlock{Text="Update Available",FontSize=20,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,8)};DockPanel.SetDock(heading,Dock.Top);root.Children.Add(heading);
         var summary=new TextBlock{Text=$"tka-Scribe v{info.Version} is available (this is v{BuildInfo.Version}). Download {Size(info.Bytes)}; settings, glossary, recordings, voice profiles and models stay as they are.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,12)};
         DockPanel.SetDock(summary,Dock.Top);root.Children.Add(summary);
         var buttons=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right,Margin=new Thickness(0,12,0,0)};DockPanel.SetDock(buttons,Dock.Bottom);

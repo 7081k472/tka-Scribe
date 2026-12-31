@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$Program,[string[]]$Folders=@('','Whisper','WhisperVulkan','Summary','AsrVulkan','Transcribe','Video'))
+param([Parameter(Mandatory=$true)][string]$Program,[string[]]$Folders=@('','Whisper','WhisperVulkan','Summary','AsrVulkan','Transcribe','TinyAsr','Video'))
 # Import check for every native executable and DLL in the application folders: each imported DLL must be next to the importing
 # file, a Windows system file (api-ms-win-*, ext-ms-*, or present in System32) or the optional Vulkan loader. A missing dependency
 # would only show up on a PC that lacks it, so the import tables are read here with the pinned llvm-mingw toolchain.

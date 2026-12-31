@@ -16,7 +16,7 @@ internal sealed class TopicPromptWindow : Window
     internal string? Result {get;private set;}
     internal string Text=>box.Text;internal string Question=>title.Text;internal string Hint=>hint.Text;
     internal TopicPromptWindow(string current,string theme,bool afterStop=false){
-        WindowStyle=WindowStyle.None;ResizeMode=ResizeMode.NoResize;ShowInTaskbar=false;Topmost=true;Width=380;SizeToContent=SizeToContent.Height;Title="Topic suffix · tka-Scribe";WindowStartupLocation=afterStop?WindowStartupLocation.CenterOwner:WindowStartupLocation.Manual;
+        WindowStyle=WindowStyle.None;ResizeMode=ResizeMode.NoResize;ShowInTaskbar=false;Topmost=true;Width=380;SizeToContent=SizeToContent.Height;Title="Topic Suffix · tka-Scribe";WindowStartupLocation=afterStop?WindowStartupLocation.CenterOwner:WindowStartupLocation.Manual;
         Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse(MainWindow.Styles));AppTheme.Apply(this,theme);
         var card=new Border{BorderThickness=new Thickness(1),Padding=new Thickness(14,12,14,12)};AppTheme.Bind(card,Border.BackgroundProperty,"Card");AppTheme.Bind(card,Border.BorderBrushProperty,"Accent");
         var panel=new StackPanel();card.Child=panel;Content=card;

@@ -19,6 +19,7 @@ internal static class Localization
     internal static bool IsGerman {get;private set;}
     internal static string Code=>IsGerman?"de":"en";
     static Dictionary<string,string> toGerman=new(StringComparer.Ordinal),toEnglish=new(StringComparer.Ordinal);
+    static readonly Dictionary<string,string> anyCase=new(StringComparer.OrdinalIgnoreCase); // headings are written in Title Case (Titles)
     static List<(Regex English,string German,Regex Back,string Forward)> patterns=new();
     static bool loaded,installed;
     // Texts shown in German without a translation (design review: --ui-preview … --german --missing <file>).
@@ -42,7 +43,7 @@ internal static class Localization
         try{
             using var stream=typeof(Localization).Assembly.GetManifestResourceStream("TkaScribe.i18n.de.json")!;
             var file=JsonSerializer.Deserialize<Dictionary<string,JsonElement>>(stream)!;
-            foreach(var p in file["texts"].EnumerateObject()){string de=p.Value.GetString()!;toGerman[p.Name]=de;toEnglish.TryAdd(de,p.Name);}
+            foreach(var p in file["texts"].EnumerateObject()){string de=p.Value.GetString()!;toGerman[p.Name]=de;toEnglish.TryAdd(de,p.Name);anyCase.TryAdd(p.Name,de);}
             if(file.TryGetValue("patterns",out var list))foreach(var item in list.EnumerateArray()){
                 string en=item[0].GetString()!,de=item[1].GetString()!;
                 patterns.Add((new Regex("^"+en+"$",RegexOptions.CultureInvariant),de,new Regex("^"+Reverse(en,de)+"$",RegexOptions.CultureInvariant),Forward(en)));
@@ -73,6 +74,7 @@ internal static class Localization
     static string? Translate(string text,bool german){
         var map=german?toGerman:toEnglish;
         if(map.TryGetValue(text,out var direct))return direct;
+        if(german&&anyCase.TryGetValue(text,out direct))return direct;
         // 0.15.1.3: "Show the help note: X" is split at ": " and its first part is stored with the colon; "· loading" is a state after a name
         if(map.TryGetValue(text+":",out var withColon)&&withColon.EndsWith(':'))return withColon[..^1];
         if(text.StartsWith("· ")&&text.Length>2&&Translate(text[2..],german) is {} afterDot)return "· "+afterDot;
@@ -106,7 +108,7 @@ internal static class Localization
     static string[] Sentences(Dictionary<string,string> map)=>map.Keys.Where(k=>k.Length>20&&k.EndsWith('.')&&!k.Contains('\n')).OrderByDescending(k=>k.Length).ToArray();
     // Numbers, sizes, times, shortcuts, model names: the same in both languages.
     static bool Neutral(string part)=>Regex.IsMatch(part,@"^[\d\s.,:%×x/+\-–()≈~<>=°]*(ms|s|GB|MB|KB|px|dB|Hz|kHz|%|×)?[\d\s.,:%×x/+\-–()≈~]*$")||KeepAsIs.Contains(part.Trim());
-    internal static readonly HashSet<string> KeepAsIs=new(StringComparer.Ordinal){"tka-Scribe","Parakeet","Whisper","Cohere","Vulkan","CUDA","CPU","GPU","SSD","RAM","NPU","MP3","MP4","JPEG","PNG","OCR","AC","OK","Ctrl","Alt","Shift","Win"};
+    internal static readonly HashSet<string> KeepAsIs=new(StringComparer.Ordinal){"tka-Scribe","TinyASR","Parakeet","Whisper","Cohere","Vulkan","CUDA","CPU","GPU","SSD","RAM","NPU","MP3","MP4","JPEG","PNG","OCR","AC","OK","Ctrl","Alt","Shift","Win"};
 
     // Installed once: every TextBlock and window is translated when it gets its size (before it is drawn) and whenever its text changes.
     // 0.15.2.2 (user report 2026-12-23: "Start recording" in the German program): this used Loaded until then, but WPF raises Loaded only in
@@ -123,13 +125,13 @@ internal static class Localization
             System.Windows.Data.BindingOperations.SetBinding(element,SeenProperty,new System.Windows.Data.Binding{Path=new PropertyPath(property),RelativeSource=System.Windows.Data.RelativeSource.Self,Mode=System.Windows.Data.BindingMode.OneWay});
     }
     static bool applying;
-    static void ApplyTitle(Window window){if(!loaded)return;string t=T(window.Title);if(t!=window.Title){applying=true;try{window.Title=t;}finally{applying=false;}}}
+    static void ApplyTitle(Window window){string t=IsGerman?T(window.Title):Titles.Case(T(window.Title));if(t!=window.Title){applying=true;try{window.Title=t;}finally{applying=false;}}}
     static void Apply(TextBlock text){
         if(!loaded||(bool)text.GetValue(KeepProperty))return;
         applying=true;
         try{
             if(text.Inlines.Count>1||text.Inlines.FirstInline is not (null or Run)){foreach(var run in Runs(text.Inlines).ToArray()){string t=T(run.Text); /* a copy: the new text changes the collection (crash 2026-12-14) */ if(t!=run.Text)run.Text=t;}}
-            else{string t=T(text.Text);if(t!=text.Text)text.SetCurrentValue(TextBlock.TextProperty,t);else if(IsGerman&&System.Text.RegularExpressions.Regex.IsMatch(t,"[A-Za-z]{3}")&&!toEnglish.ContainsKey(t))Missing.Add(t);}
+            else{string t=T(text.Text);if(!IsGerman&&Titles.Is(text))t=Titles.Case(t);if(t!=text.Text)text.SetCurrentValue(TextBlock.TextProperty,t);else if(IsGerman&&System.Text.RegularExpressions.Regex.IsMatch(t,"[A-Za-z]{3}")&&!toEnglish.ContainsKey(t))Missing.Add(t);}
         }finally{applying=false;}
     }
     static IEnumerable<Run> Runs(InlineCollection inlines){foreach(var inline in inlines){if(inline is Run run)yield return run;else if(inline is Span span)foreach(var inner in Runs(span.Inlines))yield return inner;}}

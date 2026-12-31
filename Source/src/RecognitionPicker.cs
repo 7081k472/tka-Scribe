@@ -26,6 +26,10 @@ internal sealed class RecognitionPicker : UserControl
     readonly StackPanel rowsPanel=new();readonly Dictionary<string,Grid> holders=new();string orderKey="";
     internal IReadOnlyList<string> VisualOrder=>rowsPanel.Children.OfType<FrameworkElement>().Select(c=>c is Grid g?holders.FirstOrDefault(p=>p.Value==g).Key??"":"|").ToArray();
     internal Button TrashOf(string id)=>trash[id].Button;
+    // 0.15.6.0: opens the language window of TinyASR (the owner saves the choice and starts the download); null = no language choice here.
+    Action? chooseLanguages;internal Action? ChooseLanguages{get=>chooseLanguages;set{chooseLanguages=value;RefreshLanguages();}}
+    internal Button LanguageButton {get;}=new(){Name="TinyAsrLanguages",HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(8,0,8,8),Visibility=Visibility.Collapsed};
+    void RefreshLanguages(){LanguageButton.Visibility=chooseLanguages==null?Visibility.Collapsed:Visibility.Visible;LanguageButton.IsEnabled=!Locked;LanguageButton.Content=TinyLanguageWindow.ButtonText();LanguageButton.ToolTip=Tip("Choose the languages spoken in your meetings. Only their packages are downloaded, and a package is loaded into memory when its language is heard for the first time.");}
     internal bool Locked {get;private set;}
     internal string SelectedId=>configuration().SelectedModel;
     internal string HeaderFacts=>facts.Text;
@@ -46,10 +50,11 @@ internal sealed class RecognitionPicker : UserControl
         foreach(var profile in ModelCatalog.All){
             var card=new ModelCards.Card(ModelCards.Of(profile.Id));cards[profile.Id]=card;var content=card.Root;
             var row=new Button{Name="Choose_"+profile.Id.Replace('-','_'),Content=content,Padding=new Thickness(8),Margin=new Thickness(0,0,0,3),HorizontalContentAlignment=HorizontalAlignment.Stretch,ToolTip=Tip(profile.Identity+"\n\n"+ModelCatalog.RatingNote)};
-            AutomationProperties.SetName(row,profile.ExactName+(profile.Id==new ModelOptions().SelectedModel?" (recommended)":"")+" · "+profile.Facts+" · Quality "+profile.Accuracy+" of 5 · Speed "+profile.Speed+" of 5");
+            AutomationProperties.SetName(row,profile.ExactName+(ModelCatalog.Recommended(profile.Id)?" (recommended)":"")+" · "+profile.Facts+" · Quality "+profile.Accuracy+" of 5 · Speed "+profile.Speed+" of 5");
             row.SetResourceReference(StyleProperty,"ModelMenuButton");row.Click+=(_,_)=>Choose(profile.Id);choices.Add(profile.Id,row);
             var profileId=profile.Id;var remove=new ModelTrash(profileId,()=>profileId==SelectedId?"In use: choose another model first to delete this one":Locked?"Not available while a recording or another action is running":null,this.report,()=>{Refresh();ModelStore.NotifyChanged();},ModelStore.Get(profileId).Bundled);trash[profileId]=remove;
             var holder=new Grid();holder.Children.Add(row);holder.Children.Add(remove.Button);holders[profileId]=holder;
+            if(profileId==TinyAsr.Id){holder.RowDefinitions.Add(new(){Height=GridLength.Auto});holder.RowDefinitions.Add(new(){Height=GridLength.Auto});Grid.SetRow(LanguageButton,1);holder.Children.Add(LanguageButton);LanguageButton.Click+=(_,_)=>{if(Locked)return;SetOpen(false);chooseLanguages?.Invoke();};}
         }
         Arrange();
         ToolTipService.SetShowOnDisabled(OpenButton,true);OpenButton.Click+=(_,_)=>SetOpen(!Menu.IsOpen);
@@ -90,7 +95,7 @@ internal sealed class RecognitionPicker : UserControl
         foreach(var id in missing)rowsPanel.Children.Add(holders[id]);
     }
     internal void RefreshAvailability(){
-        Arrange();foreach(var item in trash.Values)item.Update();
+        Arrange();RefreshLanguages();foreach(var item in trash.Values)item.Update();
         foreach(var pair in cards){bool present=installed(pair.Key);pair.Value.ShowState(present);pair.Value.Mark(pair.Key==SelectedId,present);}
         chip.Show(ModelCatalog.Get(SelectedId).ShortName,installed(SelectedId)?"ready":ModelStore.Downloading(SelectedId)?"downloading":"missing",SelectedId);
     }
@@ -102,6 +107,8 @@ internal sealed class RecognitionPicker : UserControl
     }
     internal bool Choose(string id){
         if(Locked)return false;
+        // The first download of TinyASR asks which languages are spoken.
+        if(id==TinyAsr.Id&&chooseLanguages!=null&&!installed(id)&&!ModelStore.Downloading(id)&&ModelStore.Progress(id)==null){SetOpen(false);chooseLanguages();return false;}
         if(!installed(id)){if(ModelStore.Downloading(id))ModelStore.Cancel(id);else download(id);RefreshAvailability();return false;}
         if(!select(id))return false;Refresh();SetOpen(false);OpenButton.Focus();return true;
     }

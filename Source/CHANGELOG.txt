@@ -1,3 +1,22 @@
+v0.15.6.0 2026-12-31 12:00 CET
+
+- New: Window layout to choose in Settings: Mosaic with cards (default) or Sheet with a sidebar and one page; models, load and status stand below the page
+- New: Color schemes A Orange / Blue (default), B Black / Grey, C Teal / Amber; your own choice is kept
+- New: Transcription model TinyASR: 74 languages, very small and fast; only the languages you choose are downloaded
+- New: First start: choice between Parakeet Ultra and TinyASR
+- New: Undo for removed additional information (status line or Ctrl+Z)
+- New: F1 opens the manual, Ctrl+comma the settings
+- New: Info window with version, folders, keyboard shortcuts and licenses
+- New: Copy diagnostics (Settings › General) for error reports, without transcripts or names
+- New: Windows follow the text size set in Windows
+- New: Changelog in German
+- Changed: Model lists: the model in use at the top, then recommended, then other downloaded models; not downloaded ones in grey
+- Changed: Settings: the open page in one frame, General in a clearer order
+- Changed: English headings in Title Case; locked buttons easier to read
+- Changed: A new copy starts in the language of Windows and with compact spacing; existing settings stay as they are
+- Fix: button labels are no longer cut off at the bottom
+
+
 v0.15.5.0 2026-12-29 13:09 CET
 
 - Change: Model lists in Settings and in the main window: model in use on top, then the downloaded ones (recommended first), then the others

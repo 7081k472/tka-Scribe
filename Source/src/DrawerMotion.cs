@@ -13,13 +13,14 @@ internal sealed class DrawerMotion
     [DllImport("user32.dll")]static extern IntPtr MonitorFromWindow(IntPtr window,uint flags);
     [DllImport("user32.dll",CharSet=CharSet.Auto)]static extern bool GetMonitorInfo(IntPtr monitor,ref MonitorInfo info);
     [DllImport("user32.dll",SetLastError=true)]static extern bool SetWindowPos(IntPtr window,IntPtr after,int x,int y,int width,int height,uint flags);
-    readonly IntPtr handle;readonly Rect bounds;readonly double dpi;readonly bool resize;
+    readonly IntPtr handle;readonly Rect bounds;readonly double dpi;readonly bool resize,both;readonly Rect work;
     public double Width=> (bounds.Right-bounds.Left)/dpi;
     public double AvailableWidth {get;}
-    public DrawerMotion(Window window){
+    // both: when the room on the left of the screen is used up, the window grows to the right (window layout "Sheet", which is wider).
+    public DrawerMotion(Window window,bool both=false){this.both=both;
         handle=new WindowInteropHelper(window).Handle;GetWindowRect(handle,out bounds);dpi=VisualTreeHelper.GetDpi(window).DpiScaleX;resize=window.WindowState==WindowState.Normal;
-        var monitor=new MonitorInfo{Size=Marshal.SizeOf<MonitorInfo>()};GetMonitorInfo(MonitorFromWindow(handle,2),ref monitor);AvailableWidth=resize?Math.Max(Width,(bounds.Right-monitor.Work.Left)/dpi):Width;
+        var monitor=new MonitorInfo{Size=Marshal.SizeOf<MonitorInfo>()};GetMonitorInfo(MonitorFromWindow(handle,2),ref monitor);work=monitor.Work;AvailableWidth=resize?Math.Max(Width,((both?work.Right:bounds.Right)-work.Left)/dpi):Width;
     }
-    public void Apply(double width){if(!resize||!IsWindow(handle))return;int pixels=(int)Math.Round(width*dpi);if(!SetWindowPos(handle,IntPtr.Zero,bounds.Right-pixels,bounds.Top,pixels,bounds.Bottom-bounds.Top,0x14))throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());}
+    public void Apply(double width){if(!resize||!IsWindow(handle))return;int pixels=(int)Math.Round(width*dpi);if(!SetWindowPos(handle,IntPtr.Zero,both?Math.Max(Math.Min(bounds.Left,work.Left),bounds.Right-pixels):bounds.Right-pixels,bounds.Top,pixels,bounds.Bottom-bounds.Top,0x14))throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());}
     internal static int Right(Window window){GetWindowRect(new WindowInteropHelper(window).Handle,out var rect);return rect.Right;}
 }

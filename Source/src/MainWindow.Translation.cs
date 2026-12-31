@@ -297,7 +297,7 @@ internal sealed partial class MainWindow
     // Opening widens the transcript by half of its opening width, to the left like the summary column; closing gives the width back.
     internal void ToggleTranslation(bool? open=null,bool animate=true){
         bool show=open??!translationOpen;if(show==translationOpen||translationAnimating||drawerAnimating)return;
-        translationMotion=new(this);translationFrom=translationMotion.Width;double extra=TranscriptColumnWidth/2,height=Height,top=Top;
+        translationMotion=new(this);translationFrom=translationMotion.Width;double extra=TranscriptColumnWidth/2*TextSize.Of(this),height=Height,top=Top;
         double growth=show?Math.Max(0,Math.Min(translationMotion.AvailableWidth,translationFrom+extra)-translationFrom):-Math.Min(translationGrowth,Math.Max(0,translationFrom-Math.Min(460,translationFrom)));
         translationGrowth=show?growth:0;translationTo=translationFrom+growth;
         // Do not let MinWidth enlarge the window before the first animation frame.

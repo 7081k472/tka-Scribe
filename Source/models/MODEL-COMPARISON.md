@@ -8,7 +8,9 @@ These are coarse editorial categories, not measured accuracy percentages or a un
 
 Accuracy: Parakeet Ultra 5/5, Parakeet 4/5 (high), Nemotron 3/5 (good streaming trade-off), Whisper Large v3 4/5, Whisper Medium 4/5 (high), Whisper Base 2/5 (basic). The same score does not imply equivalent tasks or identical accuracy. 5/5 means the best of these models on published figures, not perfect accuracy. Qwen3-ASR 1.7B (optional, original language) is rated 4/5 accuracy and 2/5 speed as an estimate from published figures; speed was measured once locally: about 3 times faster than real time on 6 CPU threads (short samples); accuracy is not measured. Cohere Transcribe 2 (optional, original language, 14 languages) is rated 5/5 accuracy from its published figures (word error rate FLEURS German 3.31 %) and 3/5 speed; measured once locally with short synthetic German speech: about 4 times faster than real time on 6 CPU threads, about 16 to 23 times on Intel Graphics; accuracy is not measured.
 
-Processing speed: Parakeet and Parakeet Ultra 5/5, Whisper Base 4/5, Nemotron 3/5, Cohere Transcribe 2 3/5, Qwen3-ASR 2/5, Whisper Medium 1/5, Whisper Large v3 1/5 (checked 2026-12-09: the order follows the local timings below; Large v3 has twice the parameters of Medium and is not faster). This means processing throughput, not the wait before the first visible words. Nemotron offers native streaming and the lowest first-text delay. Parakeet and Whisper wait for configured audio windows or pauses in this app. Settings and the PC can change the ranking.
+TinyASR (optional, original language, 74 languages, INT4) is rated 3/5 accuracy from its published figures, which are below those of Parakeet, and 5/5 speed; checked once locally with short synthetic German and English speech: about 8 to 60 times faster than real time on 4 CPU threads, both languages detected and transcribed correctly; accuracy is not measured.
+
+Processing speed: Parakeet and Parakeet Ultra 5/5, TinyASR 5/5, Whisper Base 4/5, Nemotron 3/5, Cohere Transcribe 2 3/5, Qwen3-ASR 2/5, Whisper Medium 1/5, Whisper Large v3 1/5 (checked 2026-12-09: the order follows the local timings below; Large v3 has twice the parameters of Medium and is not faster). This means processing throughput, not the wait before the first visible words. Nemotron offers native streaming and the lowest first-text delay. Parakeet and Whisper wait for configured audio windows or pauses in this app. Settings and the PC can change the ranking.
 
 ## Parakeet Ultra (added 2026-11-10)
 
@@ -32,7 +34,7 @@ The existing 2026-10-21 warm-inference calibration used a short 2.784-second syn
 
 ## Exact variants and capabilities
 
-Only Parakeet Ultra is included in the package. Parakeet v3, Nemotron, Whisper Large v3, Whisper Medium, Whisper Base, Qwen3-ASR and Cohere Transcribe 2 are optional downloads (Settings › Models, or a click on the entry in the model menu).
+Only Parakeet Ultra is included in the package. Parakeet v3, Nemotron, Whisper Large v3, Whisper Medium, Whisper Base, Qwen3-ASR, Cohere Transcribe 2, Cohere Transcribe 2 Nano and TinyASR are optional downloads (Settings › Models, or a click on the entry in the model menu).
 
 - Parakeet Ultra 0.6B, Q8_0. 25 European languages; original-language output; no glossary hints in this app. Moondream revision 73175eb7, converted for NeMo-Speech.cpp (see above).
 

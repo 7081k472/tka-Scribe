@@ -58,7 +58,7 @@ internal sealed partial class MainWindow
     // After a change of the program language: the taskbar list and the tips of the three buttons.
     void TranslateTaskbar(){SetUpTaskbar();string[] tips=["Start recording","Pause / resume","Stop recording"];if(TaskbarItemInfo is {} info)for(int i=0;i<Math.Min(tips.Length,info.ThumbButtonInfos.Count);i++)info.ThumbButtonInfos[i].Description=Localization.T(tips[i]);}
     void EnsureTaskbarInfo(){TaskbarItemInfo??=new System.Windows.Shell.TaskbarItemInfo();}
-    static System.Windows.Media.Imaging.BitmapSource SchemeIcon()=>System.Windows.Media.Imaging.BitmapDecoder.Create(new Uri("pack://application:,,,/assets/"+(AppTheme.Scheme=="classic"?"tka-Scribe-classic.ico":"tka-Scribe.ico")),System.Windows.Media.Imaging.BitmapCreateOptions.PreservePixelFormat,System.Windows.Media.Imaging.BitmapCacheOption.OnLoad).Frames.OrderByDescending(f=>f.PixelWidth).First();
+    static System.Windows.Media.Imaging.BitmapSource SchemeIcon()=>System.Windows.Media.Imaging.BitmapDecoder.Create(new Uri("pack://application:,,,/assets/"+TrayController.TrayIconFile(AppTheme.Scheme)),System.Windows.Media.Imaging.BitmapCreateOptions.PreservePixelFormat,System.Windows.Media.Imaging.BitmapCacheOption.OnLoad).Frames.OrderByDescending(f=>f.PixelWidth).First();
     // The programme icon with a dot in the accent colour at its lower right corner: shown on the taskbar button while a recording runs.
     System.Windows.Media.Imaging.BitmapSource RecordingIcon()=>WithDot(SchemeIcon());
     // 0.12.9.18 (user request 2026-12-08): the dictation icon (colours swapped) gets the same orange dot, like a running transcription.

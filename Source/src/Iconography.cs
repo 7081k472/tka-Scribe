@@ -7,10 +7,10 @@ using System.Globalization;
 namespace TkaScribe;
 internal static class Iconography
 {
-    // tka 1.6.21: the shared set of 73 symbols (assets/palette, unchanged files). At rest the outline, filled only while a toggle is on.
+    // tka 1.6.21: the shared set of 88 symbols (design spec 1.9.0) (assets/palette, unchanged files). At rest the outline, filled only while a toggle is on.
     // Finish / Enter (0.12.9.17, dictation window) is the app's own shape: a return arrow, down and to the left.
     const string Enter="",EnterShape="M 19 5 L 19 11 Q 19 14 16 14 L 5 14 M 9 10 L 5 14 L 9 18";
-    static readonly Dictionary<string,string> Palette=new(){["\uE81C"]="history",["\uE7F4"]="device-monitor",["\uE897"]="help",["\uE768"]="play",["\uE769"]="pause",["\uE71A"]="stop",["\uE8C8"]="copy",["\uE8B7"]="folder-open",["\uE8F1"]="database-folder",["\uE721"]="search",["\uE713"]="settings",["\uE711"]="close",["\uE76C"]="chevron-right",["\uE70D"]="chevron-down",["\uE73E"]="check",["\uE8A5"]="sidebar-summary",["\uE8AA"]="transcribe-files",["\uE8AB"]="speakers",["\uE8E7"]="font-size-down",["\uE8E8"]="font-size-up",["\uE712"]="more",["\uE164"]="translate",["\uE7E8"]="power-exit",["\uE74D"]="trash-clear",["\uE70F"]="edit"};
+    static readonly Dictionary<string,string> Palette=new(){["\uE720"]="microphone",["\uE765"]="keyboard",["\uE81C"]="history",["\uE7F4"]="device-monitor",["\uE897"]="help",["\uE768"]="play",["\uE769"]="pause",["\uE71A"]="stop",["\uE8C8"]="copy",["\uE8B7"]="folder-open",["\uE8F1"]="database-folder",["\uE721"]="search",["\uE713"]="settings",["\uE711"]="close",["\uE76C"]="chevron-right",["\uE70D"]="chevron-down",["\uE73E"]="check",["\uE8A5"]="sidebar-summary",["\uE8AA"]="transcribe-files",["\uE8AB"]="speakers",["\uE8E7"]="font-size-down",["\uE8E8"]="font-size-up",["\uE712"]="more",["\uE164"]="translate",["\uE7E8"]="power-exit",["\uE74D"]="trash-clear",["\uE70F"]="edit"};
     static readonly Dictionary<string,Geometry> loaded=new();
     static Geometry Load(string name,bool filled){
         string file=(filled?"filled/":"")+name;if(loaded.TryGetValue(file,out var known))return known;
@@ -32,11 +32,11 @@ internal static class Iconography
     // Filled while the toggle is on, outline while it is off (tka 1.6.21, chapter 8).
     internal static void Fill(FrameworkElement symbol,bool on){if(symbol is Viewbox{Tag:string name,Child:Canvas canvas}&&canvas.Children[0] is System.Windows.Shapes.Path path)path.Data=Load(name,on);}
     static System.Windows.Data.Binding Foreground()=>new("Foreground"){RelativeSource=new(System.Windows.Data.RelativeSourceMode.FindAncestor,typeof(Button),1)};
-    // The logo follows the colour scheme: same geometry, A = blue/orange, B = petrol/amber.
+    // The logo follows the colour scheme: same geometry, A = blue/orange, B = black/grey (light or dark version), C = petrol/amber.
     // tka 1.6.0 (user decision 2026-12-07): no container, transparent background, exactly two colours (primary + accent), radius 6 like the panels/windows inside the app.
     // dictating: the two colours swap (bars in the accent colour, accent square in the primary colour), so the running dictation stands out without new colours.
-    internal static DrawingImage Logo(string? scheme=null,bool dictating=false){
-        using var stream=Application.GetResourceStream(new Uri("pack://application:,,,/assets/"+(AppTheme.Normalize(scheme??AppTheme.Scheme)=="classic"?"tka-Scribe-classic.svg":"tka-Scribe.svg"))).Stream;
+    internal static DrawingImage Logo(string? scheme=null,bool dictating=false,bool? dark=null){
+        using var stream=Application.GetResourceStream(new Uri("pack://application:,,,/assets/"+AppTheme.LogoFile(scheme??AppTheme.Scheme,dark??AppTheme.IsDark)+".svg")).Stream;
         var svg=XDocument.Load(stream);var group=new DrawingGroup();
         var fills=svg.Root!.Elements().Select(e=>e.Attribute("fill")?.Value).Where(v=>v!=null).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         foreach(var e in svg.Root!.Elements()){

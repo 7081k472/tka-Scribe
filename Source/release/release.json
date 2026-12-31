@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "appName": "tka-Scribe",
-  "version": "0.15.5.0",
-  "buildUtc": "2026-12-29T12:09:46.1030767+00:00",
+  "version": "0.15.6.0",
+  "buildUtc": "2026-12-31T11:00:44.6528856+00:00",
   "timezone": "Europe/Berlin",
-  "buildLocal": "2026-12-29 13:09",
+  "buildLocal": "2026-12-31 12:00",
   "zone": "CET",
-  "buildId": "20261229-1309-CET",
-  "display": "v0.15.5.0 2026-12-29 13:09 CET",
-  "changeSize": "minor"
+  "buildId": "20261231-1200-CET",
+  "display": "v0.15.6.0 2026-12-31 12:00 CET",
+  "changeSize": "tiny"
 }

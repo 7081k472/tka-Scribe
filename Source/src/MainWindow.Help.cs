@@ -55,7 +55,7 @@ internal sealed partial class MainWindow
         return(Bottom((FrameworkElement)helperButton.Content),Bottom(status),summaryPane.StateBottom(this));
     }
     internal void AlignHelper(){
-        if(ReferenceEquals(helperButton?.Parent,headerTrail))return;
+        if(SheetLayout||ReferenceEquals(helperButton?.Parent,headerTrail))return;
         if(helperButton?.Content is not HelperBot||helperButton.Parent is not FrameworkElement row||versionButton is not {} anchor||!anchor.IsVisible||!row.IsVisible||anchor.ActualWidth<=0)return;
         try{
             double anchorRight=anchor.TranslatePoint(new Point(anchor.ActualWidth,0),row).X;double right=Math.Max(0,row.ActualWidth-anchorRight);
@@ -68,6 +68,11 @@ internal sealed partial class MainWindow
     void PlaceHelp(){
         if(helpPanel==null||helpPanel.Visibility!=Visibility.Visible||!helperButton.IsVisible)return;
         try{
+            // Sheet: the figure stands in the sidebar, the panel opens beside it, its lower edge level with the line the figure walks on.
+            if(SheetLayout){
+                double ground=sidebarLine!.TranslatePoint(new Point(),helpLayer).Y;helpPanel.Width=Math.Max(260,Math.Min(400,helpLayer.ActualWidth-16));helpPanel.Height=Math.Max(240,Math.Min(540,ground-8));
+                helpPanel.Margin=new Thickness(Math.Max(8,Math.Min(SidebarWidth+8,helpLayer.ActualWidth-helpPanel.Width-8)),Math.Max(8,ground-helpPanel.Height),0,0);return;
+            }
             var at=helperButton.TranslatePoint(new Point(),helpLayer);double top=Math.Max(8,at.Y+helperButton.ActualHeight+6);
             helpPanel.Width=Math.Max(260,Math.Min(400,helpLayer.ActualWidth-16));helpPanel.Height=Math.Max(240,Math.Min(540,helpLayer.ActualHeight-top-8));
             double left=Math.Max(8,Math.Min(at.X+helperButton.ActualWidth-helpPanel.Width,helpLayer.ActualWidth-helpPanel.Width-8));

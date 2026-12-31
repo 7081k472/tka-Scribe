@@ -111,7 +111,7 @@ internal sealed class WhisperWindow(Guid session,int stream,double originMs,Whis
     void Flush(){
         if(pending.Count==0)return;
         double at=originMs+start/16.0,limit=pending.Count/16.0;
-        if(Chunks!=null)foreach(var chunk in Chunks(pending.ToArray()))emit(new(1,session,stream,segment++,1,"final",at+Math.Max(0,chunk.Start),at+Math.Min(limit,chunk.End),chunk.Text,languageTag,timestampQuality:chunk.Words==null?"estimated":"model",words:chunk.Words?.Select(w=>w with{startMs=at+w.startMs,endMs=at+Math.Min(limit,w.endMs)}).ToArray()));
+        if(Chunks!=null)foreach(var chunk in Chunks(pending.ToArray()))emit(new(1,session,stream,segment++,1,"final",at+Math.Max(0,chunk.Start),at+Math.Min(limit,chunk.End),chunk.Text,languageTag??chunk.Language,timestampQuality:chunk.Words==null?"estimated":"model",words:chunk.Words?.Select(w=>w with{startMs=at+w.startMs,endMs=at+Math.Min(limit,w.endMs)}).ToArray()));
         else foreach(var word in recognize(pending.ToArray()))emit(new(1,session,stream,segment++,1,"final",originMs+start/16.0+Math.Max(0,word.Start),originMs+start/16.0+Math.Min(pending.Count/16.0,word.End),word.Text,languageTag,timestampQuality:"model"));
         pending.Clear();silence=0;
     }

@@ -226,7 +226,7 @@ internal sealed partial class MainWindow
             TranslatorFactory=()=>fake;fake.Disposed=false;ToggleTranslation(false,false);await Settle();Require(!translationOpen&&TranslationColumnWidth==0&&tlines.Values.All(l=>l.Cell.Blocks.Count==0)&&Math.Abs(Width-before)<2&&divider.Visibility==Visibility.Collapsed,"Closing hides the column, the dividing line and gives the width back");
             ToggleTranslation(true,false);await Until(()=>TranslationOf(id,0,4)=="[English>German] The next meeting is on Friday, and the whole team will be there.","Reopening the column tries the translation again");
             // Clear all.
-            await ClearAll();Require(tlines.Count==0&&tgroup!.Rows.Count==0&&translationOpen,"Clear all empties both columns");
+            await ClearAll();Require(tlines.Count==0&&!TranscriptRows.Any()&&sections.Count==1&&translationOpen,"Clear all empties both columns");
             Apply(new(1,Guid.NewGuid(),0,1,1,"final",0,1000,"Neuer Anfang nach dem Löschen der Ansicht und mit ausreichend vielen Wörtern."));await Settle();Require(tlines.Count==1&&tlines.Values.First().Cell.Blocks.Count==1,"New blocks after Clear all get both columns");
             ToggleTranslation(false,false);await Settle();Console.WriteLine("PASS: translation column opens beside the transcript, translates finished blocks, follows language changes, reports failures and releases the model");
         }finally{

@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 namespace TkaScribe;
 
-internal sealed record VulkanDevice(int Index,string Name,uint Driver,uint Vendor,uint Device);
+internal sealed record VulkanDevice(int Index,string Name,uint Driver,uint Vendor,uint Device,bool Separate=false);
 internal static class VulkanDevices
 {
     [StructLayout(LayoutKind.Sequential)]struct InstanceInfo{public int Type;public IntPtr Next;public uint Flags;public IntPtr App;public uint LayerCount;public IntPtr Layers;public uint ExtensionCount;public IntPtr Extensions;}
@@ -19,7 +19,7 @@ internal static class VulkanDevices
             for(int i=0;i<count;i++){
                 vkGetPhysicalDeviceProperties(Marshal.ReadIntPtr(devices,i*IntPtr.Size),properties);
                 int type=Marshal.ReadInt32(properties,16);if(type is not (1 or 2))continue;
-                var device=new VulkanDevice(i,Marshal.PtrToStringUTF8(properties+20)??"GPU",(uint)Marshal.ReadInt32(properties,4),(uint)Marshal.ReadInt32(properties,8),(uint)Marshal.ReadInt32(properties,12));
+                var device=new VulkanDevice(i,Marshal.PtrToStringUTF8(properties+20)??"GPU",(uint)Marshal.ReadInt32(properties,4),(uint)Marshal.ReadInt32(properties,8),(uint)Marshal.ReadInt32(properties,12),type==2);
                 if(!found.Any(d=>d.Name==device.Name&&d.Vendor==device.Vendor&&d.Device==device.Device&&d.Driver==device.Driver))found.Add(device);
             }
         }catch(Exception ex) when(ex is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException){}

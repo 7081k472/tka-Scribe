@@ -8,8 +8,6 @@ internal sealed class AppSettings
     public string ColorScheme {get;set;}=AppTheme.DefaultScheme;
     // 0.14.0.0: "Normal" or "Compact" (less spacing, more room for the transcript; MainWindow.Density).
     public string Layout {get;set;}="Normal";
-    // Window layout (0.15.5.2): "mosaic" (header and cards, default) or "sheet" (sidebar and one page), see MainWindow.Sheet.
-    public string WindowLayout {get;set;}=MainWindow.Mosaic;
     // 0.14.0.0: when the text of screenshots pasted into "Additional information" is read: "AfterRecording" (default; after Stop, before
     // the final summary) or "WhileRecording" (at once).
  public string UiLanguage {get;set;}="English";
@@ -125,7 +123,7 @@ internal sealed class AppSettings
     internal void Normalize(){
         Screenshots??=new();Screenshots.Normalize();Translation??=new();Translation.Normalize();
         if(!double.IsFinite(FontSize)||FontSize<10||FontSize>32)FontSize=16;
-        if(Theme is not ("system" or "light" or "dark"))Theme="system";ColorScheme=AppTheme.Normalize(ColorScheme);if(Layout is not ("Normal" or "Compact"))Layout="Normal";if(Array.IndexOf(MainWindow.WindowLayouts,WindowLayout)<0)WindowLayout=MainWindow.Mosaic;UiLanguage=ProgramLanguage.Normalize(UiLanguage);ProgramLanguage.Set(UiLanguage);
+        if(Theme is not ("system" or "light" or "dark"))Theme="system";ColorScheme=AppTheme.Normalize(ColorScheme);if(Layout is not ("Normal" or "Compact"))Layout="Normal";UiLanguage=ProgramLanguage.Normalize(UiLanguage);ProgramLanguage.Set(UiLanguage);
         if(UiMode is not ("Simple" or "Extended"))UiMode="Simple";
         if(string.IsNullOrWhiteSpace(DataFolder))DataFolder="Transcripts";
         try{_ = PortablePaths.Resolve(DataFolder);}catch(ArgumentException){DataFolder="Transcripts";}catch(NotSupportedException){DataFolder="Transcripts";}

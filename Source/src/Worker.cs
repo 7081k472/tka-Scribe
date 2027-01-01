@@ -1,4 +1,4 @@
-﻿using System.IO.Pipes;
+using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
@@ -6,7 +6,7 @@ using System.Text.Json;
 namespace TkaScribe;
 internal static class Worker
 {
-    sealed class State { public IntPtr Handle; public long Segment, StartNs; public int Revision; public double SegmentStart; public DraftWindow? Drafts; public ParakeetWindow? Window; }
+    sealed class State { public IntPtr Handle; public long Segment, StartNs; public int Revision; public double SegmentStart; public DraftWindow? Drafts; public ParakeetWindow? Window; public bool Paused; }
     public static void Run(string pipe,string model,int cpuThreads=0,string language="auto",bool drafts=false,ModelOptions? configuration=null)
     {
         // Both pipe handles belong to this user; no TCP listener and no audio files.
@@ -76,21 +76,23 @@ internal static class Worker
                     var samples=new float[count]; Buffer.BlockCopy(raw,0,samples,0,raw.Length);
                     if(parakeet){
                         if(!states.TryGetValue(stream,out var offline))states[stream]=offline=new State{Window=Window(stream,start,0)};
-                        if((flags&1)!=0){offline.Window!.Finish();offline.Window=Window(stream,start,offline.Window.NextSegment);}
+                        if((flags&1)!=0||count>0&&offline.Window!.Finished){offline.Window!.Finish();offline.Window=Window(stream,start,offline.Window.NextSegment);}
                         if(refine&&count>0){if(!audio.TryGetValue(stream,out var kept))audio[stream]=kept=new();kept.Add((start-origin)/1e6,samples);}
-                        if(count>0)offline.Window!.Push(samples);if((flags&2)!=0)offline.Window!.Finish();
+                        if(count>0)offline.Window!.Push(samples);if((flags&6)!=0)offline.Window!.Finish();
                         if(count>0)writer.WriteLine(JsonSerializer.Serialize(new{type="ack",streamId=stream,sequence=seq,audioEndNs=start+(long)(count/16000.0*1e9),processingMs=(Clock.Ns-processingStart)/1e6}));
                         continue;
                     }
                     if(!states.TryGetValue(stream,out var state)) states[stream]=state=new State{Handle=recognizer.Open(language),StartNs=start,Drafts=drafts?new(e=>writer.WriteLine(JsonSerializer.Serialize(e)),recognizer,language):null};
-                    if((flags&1)!=0) {
-                        N.Check(N.nemo_speech_asr_stream_finish(state.Handle));Drain(state,stream);
+                    // flags 4 (0.15.6.1): silence, the sentence is finished; the stream is opened again with the next audio.
+                    if((flags&4)!=0){if(!state.Paused){state.Paused=true;N.Check(N.nemo_speech_asr_stream_finish(state.Handle));Drain(state,stream);state.Drafts?.Flush();}continue;}
+                    if((flags&1)!=0||count>0&&state.Paused) {
+                        if(!state.Paused){N.Check(N.nemo_speech_asr_stream_finish(state.Handle));Drain(state,stream);}state.Paused=false;
                         state.Drafts?.Flush();state.Drafts=drafts?new(e=>writer.WriteLine(JsonSerializer.Serialize(e)),recognizer,language):null;
                         N.nemo_speech_asr_stream_close(state.Handle); state.Handle=recognizer.Open(language);
                         state.Segment++; state.Revision=0; state.StartNs=start; state.SegmentStart=0;
                     }
                     if(count>0){state.Drafts?.Audio(samples,(start-origin)/1e6);N.Check(N.nemo_speech_asr_stream_push_f32(state.Handle,samples,(nuint)count,16000));}
-                    if((flags&2)!=0) N.Check(N.nemo_speech_asr_stream_finish(state.Handle));
+                    if((flags&2)!=0&&!state.Paused) N.Check(N.nemo_speech_asr_stream_finish(state.Handle));
                     Drain(state,stream);
                     if((flags&2)!=0)state.Drafts?.Flush();
                     if(count>0)writer.WriteLine(JsonSerializer.Serialize(new{type="ack",streamId=stream,sequence=seq,audioEndNs=start+(long)(count/16000.0*1e9),processingMs=(Clock.Ns-processingStart)/1e6}));
@@ -103,8 +105,8 @@ internal static class Worker
         WhisperWindow Window(int stream,long start,long segment)=>new(session,stream,(start-origin)/1e6,options,transcriber.Translate,e=>writer.WriteLine(JsonSerializer.Serialize(e)),segment,null);
         try{while(true){int stream=reader.ReadInt32();if(stream<0)break;long sequence=reader.ReadInt64(),start=reader.ReadInt64();int flags=reader.ReadInt32(),count=reader.ReadInt32();if(stream>1||count<0||count>16000)throw new InvalidDataException("Invalid audio frame");var raw=reader.ReadBytes(count*4);if(raw.Length!=count*4)throw new EndOfStreamException();var samples=new float[count];Buffer.BlockCopy(raw,0,samples,0,raw.Length);long tick=Clock.Ns;
             if(!windows.TryGetValue(stream,out var window))windows[stream]=window=Window(stream,start,0);
-            if((flags&1)!=0){window.Finish();windows[stream]=window=Window(stream,start,window.NextSegment);}
-            if(count>0)window.Push(samples);if((flags&2)!=0)window.Finish();
+            if((flags&1)!=0||count>0&&window.Finished){window.Finish();windows[stream]=window=Window(stream,start,window.NextSegment);}
+            if(count>0)window.Push(samples);if((flags&6)!=0)window.Finish();
             if(count>0)writer.WriteLine(JsonSerializer.Serialize(new{type="ack",streamId=stream,sequence,audioEndNs=start+(long)(count/16000.0*1e9),processingMs=(Clock.Ns-tick)/1e6}));
         }}finally{foreach(var window in windows.Values)window.Finish();}
     }
@@ -113,8 +115,8 @@ internal static class Worker
         WhisperWindow Window(int stream,long start,long segment)=>new(session,stream,(start-origin)/1e6,options,_=>[],e=>writer.WriteLine(JsonSerializer.Serialize(e)),segment,null){Chunks=transcriber.Transcribe};
         try{while(true){int stream=reader.ReadInt32();if(stream<0)break;long sequence=reader.ReadInt64(),start=reader.ReadInt64();int flags=reader.ReadInt32(),count=reader.ReadInt32();if(stream>1||count<0||count>16000)throw new InvalidDataException("Invalid audio frame");var raw=reader.ReadBytes(count*4);if(raw.Length!=count*4)throw new EndOfStreamException();var samples=new float[count];Buffer.BlockCopy(raw,0,samples,0,raw.Length);long tick=Clock.Ns;
             if(!windows.TryGetValue(stream,out var window))windows[stream]=window=Window(stream,start,0);
-            if((flags&1)!=0){window.Finish();windows[stream]=window=Window(stream,start,window.NextSegment);}
-            if(count>0)window.Push(samples);if((flags&2)!=0)window.Finish();
+            if((flags&1)!=0||count>0&&window.Finished){window.Finish();windows[stream]=window=Window(stream,start,window.NextSegment);}
+            if(count>0)window.Push(samples);if((flags&6)!=0)window.Finish();
             if(count>0)writer.WriteLine(JsonSerializer.Serialize(new{type="ack",streamId=stream,sequence,audioEndNs=start+(long)(count/16000.0*1e9),processingMs=(Clock.Ns-tick)/1e6}));
         }}finally{foreach(var window in windows.Values)window.Finish();}
     }
@@ -125,8 +127,8 @@ internal static class Worker
         WhisperWindow Window(int stream,long start,long segment)=>new(session,stream,(start-origin)/1e6,options,_=>[],e=>writer.WriteLine(JsonSerializer.Serialize(e)),segment,null){Chunks=audio=>Transcribe(stream,audio)};
         try{while(true){int stream=reader.ReadInt32();if(stream<0)break;long sequence=reader.ReadInt64(),start=reader.ReadInt64();int flags=reader.ReadInt32(),count=reader.ReadInt32();if(stream>1||count<0||count>16000)throw new InvalidDataException("Invalid audio frame");var raw=reader.ReadBytes(count*4);if(raw.Length!=count*4)throw new EndOfStreamException();var samples=new float[count];Buffer.BlockCopy(raw,0,samples,0,raw.Length);long tick=Clock.Ns;
             if(!windows.TryGetValue(stream,out var window))windows[stream]=window=Window(stream,start,0);
-            if((flags&1)!=0){window.Finish();windows[stream]=window=Window(stream,start,window.NextSegment);}
-            if(count>0)window.Push(samples);if((flags&2)!=0)window.Finish();
+            if((flags&1)!=0||count>0&&window.Finished){window.Finish();windows[stream]=window=Window(stream,start,window.NextSegment);}
+            if(count>0)window.Push(samples);if((flags&6)!=0)window.Finish();
             if(count>0)writer.WriteLine(JsonSerializer.Serialize(new{type="ack",streamId=stream,sequence,audioEndNs=start+(long)(count/16000.0*1e9),processingMs=(Clock.Ns-tick)/1e6}));
         }}finally{foreach(var window in windows.Values)window.Finish();}
     }
@@ -135,8 +137,8 @@ internal static class Worker
         WhisperWindow Window(int stream,long start,long segment)=>new(session,stream,(start-origin)/1e6,options,translator.Translate,e=>writer.WriteLine(JsonSerializer.Serialize(e)),segment,translate?"en":null);
         try{while(true){int stream=reader.ReadInt32();if(stream<0)break;long sequence=reader.ReadInt64(),start=reader.ReadInt64();int flags=reader.ReadInt32(),count=reader.ReadInt32();if(stream>1||count<0||count>16000)throw new InvalidDataException("Invalid audio frame");var raw=reader.ReadBytes(count*4);if(raw.Length!=count*4)throw new EndOfStreamException();var samples=new float[count];Buffer.BlockCopy(raw,0,samples,0,raw.Length);long tick=Clock.Ns;
             if(!windows.TryGetValue(stream,out var window))windows[stream]=window=Window(stream,start,0);
-            if((flags&1)!=0){window.Finish();windows[stream]=window=Window(stream,start,window.NextSegment);}
-            if(count>0)window.Push(samples);if((flags&2)!=0)window.Finish();
+            if((flags&1)!=0||count>0&&window.Finished){window.Finish();windows[stream]=window=Window(stream,start,window.NextSegment);}
+            if(count>0)window.Push(samples);if((flags&6)!=0)window.Finish();
             if(count>0)writer.WriteLine(JsonSerializer.Serialize(new{type="ack",streamId=stream,sequence,audioEndNs=start+(long)(count/16000.0*1e9),processingMs=(Clock.Ns-tick)/1e6}));
         }}finally{foreach(var window in windows.Values)window.Finish();}
     }

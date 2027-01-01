@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
@@ -98,7 +98,7 @@ internal sealed class WhisperTranslation : IDisposable
 internal sealed class WhisperWindow(Guid session,int stream,double originMs,WhisperOptions options,Func<float[],List<(double Start,double End,string Text)>> recognize,Action<TranscriptEvent> emit,long firstSegment=0,string? languageTag="en")
 {
     readonly List<float> pending=new();long total,start,segment=firstSegment;int silence;bool finished;
-    public long NextSegment=>segment;
+    public long NextSegment=>segment;public bool Finished=>finished;
     // Recognizers that know word times (Cohere Transcribe 2) set this instead of the plain function above.
     internal Func<float[],List<SpeechChunk>>? Chunks {get;init;}
     public void Push(float[] audio){

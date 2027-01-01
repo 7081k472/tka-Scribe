@@ -7,7 +7,7 @@ public record WordTime(string text, double startMs, double endMs);
 public record TranscriptEvent(int schemaVersion, Guid sessionId, int streamId, long segmentId,
     int revision, string kind, double startMs, double endMs, string text,
     string? languageTag = null, string timestampQuality = "estimated", string? errorCode = null, WordTime[]? words = null);
-internal record Frame(int Stream, long Sequence, long StartNs, float[] Samples, bool Reset = false, bool Finish = false, long? GapStartNs = null);
+internal record Frame(int Stream, long Sequence, long StartNs, float[] Samples, bool Reset = false, bool Finish = false, long? GapStartNs = null, bool Pause = false);
 internal static class Clock
 {
     public static long Ns => (long)(Stopwatch.GetTimestamp() * (1_000_000_000.0 / Stopwatch.Frequency));

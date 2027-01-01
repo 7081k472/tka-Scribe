@@ -25,11 +25,12 @@ internal sealed partial class MainWindow
     }
     // Once a second.
     void WatchSafety(){
-        ProtectRecording();if(!capturing){safetySeconds=0;spaceWarning=false;return;}
-        if(engine is {} e)WarnWithoutTranscript(e.AudioOnly,e.SecondsWithoutAnswer);
-        if(safetySeconds++%30==0&&files?.Folder is {Length:>0} folder&&!checkingSpace){
+        // 0.15.6.1: the drive is checked from the moment Start is pressed, while the models are still loading.
+        ProtectRecording();if(!capturing&&!flow.Loading){safetySeconds=0;spaceWarning=false;return;}
+        if(capturing&&engine is {} e)WarnWithoutTranscript(e.AudioOnly,e.SecondsWithoutAnswer);
+        if(safetySeconds++%30==0&&RecordingDrive(files?.Folder is {Length:>0} open?open:settings.ArchiveFolder) is {} folder&&!checkingSpace){
             checkingSpace=true; // a network drive can take long to answer
-            Task.Run(()=>FreeSpace(folder)).ContinueWith(t=>Dispatcher.BeginInvoke(()=>{checkingSpace=false;if(capturing&&t.IsCompletedSuccessfully)WarnAboutSpace(t.Result);}));
+            Task.Run(()=>FreeSpace(folder)).ContinueWith(t=>Dispatcher.BeginInvoke(()=>{checkingSpace=false;if((capturing||flow.Loading)&&t.IsCompletedSuccessfully)WarnAboutSpace(t.Result);}));
         }
     }
     internal void WarnWithoutTranscript(bool stopped,double seconds){
@@ -51,6 +52,8 @@ internal sealed partial class MainWindow
     [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)] static extern bool GetDiskFreeSpaceExW(string folder,out ulong available,out ulong total,out ulong free);
     // Free bytes for this user (also on a network share); null when Windows does not say.
     internal static long? FreeSpace(string folder)=>GetDiskFreeSpaceExW(folder,out ulong available,out _,out _)?(long)Math.Min(available,long.MaxValue):null;
+    // The folder itself, or while it does not exist yet the nearest one above it (null for an unknown drive).
+    internal static string? RecordingDrive(string folder){for(string? f=folder;!string.IsNullOrEmpty(f);f=Path.GetDirectoryName(f))if(Directory.Exists(f))return f;return null;}
     internal void WarnAboutSpace(long? free){
         if(free is not {} bytes)return;if(bytes>=LowSpace){if(bytes>=LowSpace*3/2)spaceWarning=false;return;}
         if(spaceWarning)return;spaceWarning=true;Diagnostics.Mark("low_disk_space",ModelStore.Size(bytes));

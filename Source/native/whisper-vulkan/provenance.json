@@ -7,16 +7,17 @@
   "vulkanSdk": "1.4.363.0",
   "vulkanSdkArchiveSha256": "94a82d378f7a5e3e54c9db7d2fb7016af136e14ac0a18dbf0f2f67a36352d141",
   "localSourceChange": "none",
+  "compilerOptions": "-ffile-prefix-map: the folder of the build PC is not written into the libraries",
   "buildScript": "Source/scripts/build-whisper-vulkan.ps1",
   "outputs": {
-    "ggml-base.dll": "681097806f4c3e80fd483eb63400c339b626ae7bb693182596c6e45965ef8794",
-    "ggml-cpu.dll": "a2f490fb1b98f7453466a03a5b5022a4364e4e3e2842dbd43dd33e374d7822c2",
-    "ggml-vulkan.dll": "f7851966734608f52c84f3cc17e73b7a115f24123b18df4e97774fdb1c4eb667",
-    "ggml.dll": "17d4d964335ee309d67bf9af3559bc269bec40b84df3268ad69517c2c7cd6891",
+    "ggml-base.dll": "2fce7ab1dad7a468f495cf42b7a779d95200666c495f75a5ee48141e14329318",
+    "ggml-cpu.dll": "fce02d98d02f7b6568d179d950bcdbfd5e35db349e082b10facf2b49f2232aad",
+    "ggml-vulkan.dll": "f180f21822f369d1f19c7cce6d9b126febf5e476ce1d0a0fe0773da5bea167d6",
+    "ggml.dll": "4f88a012b5d73ee9ff4986d97bb18620c7e17c1860158f2d885a6aca12003993",
     "libc++.dll": "c3f26685c18e1b6da5e6be86bd934e51472404e7dea850788d73fec4e922fded",
     "libunwind.dll": "f170c420d203cfb6640b3f90ca46373fd886670adad08ce5f2fdde054db27976",
-    "libwhisper.dll": "267020003c708c60a4c9341eb7cc97536100cdb0ba0079ce58813b2aadb028a3",
-    "whisper-cli.exe": "2ba049728c98e2f2a89a5533e4dffd7ce979d9aa33d63be3a1286a7e778b323e",
-    "whisper-server.exe": "f8a6d1695f61ec5ebf9175a277665da8784ebdad74de32e9e2e87cb179f37794"
+    "libwhisper.dll": "26f37e50d65a4603f62d25ab20061c3b6ace0b940a8876c60d993cb3c7181062",
+    "whisper-cli.exe": "bdbd0bb2c2de292c44ca840850eac0a49536d590cb74931c689db2a91fd8378d",
+    "whisper-server.exe": "37343a3e61b8d72c5508a26b3adf88e6a9552205410324f1b7a5188c853ebb72"
   }
 }

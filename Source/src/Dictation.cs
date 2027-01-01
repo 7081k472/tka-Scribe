@@ -198,7 +198,7 @@ internal static class DictationHistory
         try{
             using(var writer=new NAudio.Wave.WaveFileWriter(wave,new NAudio.Wave.WaveFormat(16000,16,1)))foreach(float s in samples)writer.WriteSample(Math.Clamp(s,-1f,1f));
             // the same MP3 format as the recordings (Windows Media Foundation: 48 kHz stereo, 128 kbit/s)
-            try{NAudio.MediaFoundation.MediaFoundationApi.Startup();using(var input=new NAudio.Wave.WaveFileReader(wave))using(var resample=new NAudio.Wave.MediaFoundationResampler(input,new NAudio.Wave.WaveFormat(48000,16,2)))NAudio.Wave.MediaFoundationEncoder.EncodeToMp3(resample,record.AudioPath,128000);File.Delete(wave);return record.AudioPath;}
+            try{Mp3.Encode(wave,record.AudioPath,48000,2,128000);File.Delete(wave);return record.AudioPath;}
             catch(Exception fault){Faults.Note("dictation MP3",fault);try{File.Delete(record.AudioPath);}catch{}string kept=System.IO.Path.ChangeExtension(record.Path,".wav");File.Move(wave,kept,true);return kept;}
         }catch(Exception fault){Faults.Note("saving the dictation audio",fault);try{File.Delete(wave);}catch{}return null;}
     }

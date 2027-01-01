@@ -125,7 +125,7 @@ internal static class ModelCards
     internal static void StyleChip(Button button){
         var t=new ControlTemplate(typeof(Button));var border=new FrameworkElementFactory(typeof(Border),"Back");border.SetValue(Border.CornerRadiusProperty,new CornerRadius(ChipRadius));border.SetValue(Border.BorderThicknessProperty,new Thickness(1));border.SetValue(Border.PaddingProperty,new Thickness(10,2,10,2));
         // 0.12.9 (design variant D): a tinted chip without outline; the outline appears on hover and focus.
-        border.SetResourceReference(Border.BackgroundProperty,"ChipSurface");border.SetValue(Border.BorderBrushProperty,Brushes.Transparent);
+        border.SetResourceReference(Border.BackgroundProperty,"Selection");border.SetValue(Border.BorderBrushProperty,Brushes.Transparent);
         var presenter=new FrameworkElementFactory(typeof(ContentPresenter));presenter.SetValue(ContentPresenter.VerticalAlignmentProperty,VerticalAlignment.Center);border.AppendChild(presenter);t.VisualTree=border;
         var hover=new Trigger{Property=UIElement.IsMouseOverProperty,Value=true};hover.Setters.Add(new Setter(Border.BorderBrushProperty,new DynamicResourceExtension("Accent"),"Back"));t.Triggers.Add(hover);
         var focus=new Trigger{Property=UIElement.IsKeyboardFocusedProperty,Value=true};focus.Setters.Add(new Setter(Border.BorderBrushProperty,new DynamicResourceExtension("Accent"),"Back"));t.Triggers.Add(focus);

@@ -1,323 +1,568 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>tka-Scribe · Anleitung</title><style>
-:root{color-scheme:light dark;--base:#F5F5F5;--card:#FFFFFF;--elevated:#EBEBEB;--ink:#141414;--muted:#595959;--subtle:#595959;--border:#D4D4D4;--line:#E0E0E0;--accent:#026FA9;--accent-muted:#E0F2FE;--accent-text:#025E90;--amber:#D9530F;--amber-muted:#FFEDD5;--amber-text:#9A3412;--shadow:0 1px 2px #0000000f,0 4px 16px #0000000d}
-@media(prefers-color-scheme:dark){:root{--base:#121212;--card:#1A1A1A;--elevated:#242424;--ink:#F0F0F0;--muted:#A0A0A0;--subtle:#A0A0A0;--border:#333333;--line:#2E2E2E;--accent:#026FA9;--accent-muted:#0D2538;--accent-text:#55B5E7;--amber:#D9530F;--amber-muted:#2E160B;--amber-text:#F0AC82;--shadow:none}}
-*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:64px}body{margin:0;background:var(--base);color:var(--ink);font:16px/1.65 "Segoe UI Variable Text","Segoe UI",sans-serif}
-header{position:sticky;top:0;z-index:2;background:var(--card);border-bottom:1px solid var(--border);padding:10px max(24px,calc((100vw - 1080px)/2));font-weight:600;display:flex;gap:12px;align-items:center}header .logo{display:block;flex:none}.hero .logo{display:block;margin-bottom:10px}header span{color:var(--muted);font-weight:400}
-main{max-width:1080px;margin:auto;padding:0 24px 64px;counter-reset:chapter}
-.hero{margin:0 -24px 24px;padding:48px 24px 36px;background:linear-gradient(135deg,var(--accent-muted),var(--base) 70%);border-bottom:1px solid var(--line)}.hero h1{font-size:clamp(44px,8vw,76px);line-height:1;letter-spacing:-.045em;margin:10px 0 14px}.hero .lead{font-size:clamp(19px,2.4vw,23px);max-width:760px;margin:0 0 10px}.hero p{max-width:760px}
-.eyebrow{color:var(--accent-text);font-size:12px;font-weight:600}.build{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
-.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:24px 0 8px}.card{background:var(--card);border:1px solid var(--border);border-top:3px solid var(--accent);border-radius:8px;padding:16px 18px;box-shadow:var(--shadow)}.card h3{margin:0 0 4px;font-size:17px}.card p{margin:0;color:var(--muted);font-size:15px}
-a{color:var(--accent-text)}.button{display:inline-block;margin:6px 8px 0 0;padding:8px 16px;border-radius:6px;background:var(--accent);color:#fff;text-decoration:none;font-weight:600;font-size:15px}.button.ghost{background:transparent;color:var(--accent-text);border:1px solid var(--accent)}
-@media(prefers-color-scheme:dark){.button.ghost{color:var(--accent-text)}}
-nav{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 20px;padding:14px 16px;background:var(--card);border:1px solid var(--border);border-radius:8px}nav a{padding:4px 10px;border-radius:999px;background:var(--elevated);text-decoration:none;font-size:14px;color:var(--ink)}nav a:hover{background:var(--accent-muted);color:var(--accent-text)}
-section{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:28px 28px 20px;margin:18px 0;box-shadow:var(--shadow)}
-section>h2{counter-increment:chapter;font-size:25px;line-height:1.25;margin:0 0 6px;display:flex;gap:12px;align-items:baseline}section>h2::before{content:counter(chapter,decimal-leading-zero);font-size:13px;font-weight:600;color:var(--accent-text);background:var(--accent-muted);border-radius:4px;padding:2px 6px;position:relative;top:-3px}
-h3{font-size:17px;margin:22px 0 4px}.intro{color:var(--muted);font-size:17px;margin:0 0 16px}li{margin:6px 0}li::marker{color:var(--accent)}
-code{font-size:14px;background:var(--elevated);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}kbd{font-size:13px;border:1px solid var(--border);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--elevated)}
-ol.steps{list-style:none;counter-reset:step;padding:0}ol.steps>li{counter-increment:step;position:relative;padding-left:44px;margin:12px 0}ol.steps>li::before{content:counter(step);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--card);font-weight:700;display:grid;place-items:center;font-size:14px}
-.split{display:grid;grid-template-columns:1fr 360px;gap:28px;align-items:start}.pair{display:grid;grid-template-columns:1fr 1fr;gap:20px}.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-figure{margin:12px 0}figure img{max-width:min(100%,440px);height:auto;display:block;border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow);background:#fff}figure.wide{margin:16px 0 20px}figure.wide img{max-width:100%}.pair img,.trio img{max-width:100%}figcaption{font-size:13px;color:var(--subtle);margin-top:8px}
-table{border-collapse:collapse;width:100%;font-size:15px;margin:8px 0 12px}th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}th{background:var(--elevated);font-weight:600}tr:hover td{background:color-mix(in srgb,var(--accent-muted) 45%,transparent)}td:first-child{width:26%;font-weight:600}
-.note,.tip,.example{border-left:4px solid var(--amber);padding:10px 16px;background:var(--amber-muted);border-radius:0 8px 8px 0;margin:14px 0}.tip{border-color:var(--accent);background:var(--accent-muted)}.example h3{margin-top:4px}.note strong:first-child,.tip strong:first-child{color:var(--amber-text)}.tip strong:first-child{color:var(--accent-text)}
-footer{margin-top:32px;font-size:13px;color:var(--subtle)}
-@media(max-width:820px){main{padding:0 16px 48px}.hero{margin:0 -16px 20px;padding:32px 16px 24px}.split,.pair,.trio,.cards{grid-template-columns:1fr}section{padding:18px 16px 12px}table{display:block;overflow-x:auto}header{padding:10px 16px}header span{display:none}}
-@media print{header,nav,.button{display:none}section{break-inside:avoid;box-shadow:none}a{color:inherit}.hero{background:none}}
-</style></head><body><header><svg class="logo" viewBox="0 0 256 256" width="26" height="26" role="img" aria-label="tka-Scribe"><rect x="0" y="68" width="40" height="120" rx="6" fill="#026FA9"/><rect x="54" y="12" width="40" height="232" rx="6" fill="#026FA9"/><rect x="108" y="48" width="40" height="160" rx="6" fill="#026FA9"/><rect x="162" y="0" width="40" height="256" rx="6" fill="#026FA9"/><rect x="216" y="80" width="40" height="96" rx="6" fill="#026FA9"/><rect x="216" y="26" width="40" height="40" rx="6" fill="#D9530F"/></svg>tka-Scribe <span>· Kurzvorstellung &amp; Anleitung · funktioniert offline</span></header><main>
-
-<div class="hero"><svg class="logo" viewBox="0 0 256 256" width="72" height="72" role="img" aria-label="tka-Scribe"><rect x="0" y="68" width="40" height="120" rx="6" fill="#026FA9"/><rect x="54" y="12" width="40" height="232" rx="6" fill="#026FA9"/><rect x="108" y="48" width="40" height="160" rx="6" fill="#026FA9"/><rect x="162" y="0" width="40" height="256" rx="6" fill="#026FA9"/><rect x="216" y="80" width="40" height="96" rx="6" fill="#026FA9"/><rect x="216" y="26" width="40" height="40" rx="6" fill="#D9530F"/></svg><div class="eyebrow">Lokale Transkription · Windows · Portabel</div><h1>tka-Scribe</h1><div class="build">v0.15.6.0 2026-12-31 12:00 CET</div>
-<p class="lead">Gespräche transkribieren. Besprechungen zusammenfassen. Überall diktieren. Direkt auf Ihrem Computer.</p>
-<p>tka-Scribe hört Ihrem Mikrofon und dem Ton Ihres Computers zu, schreibt auf, was gesagt wird, und fasst die Besprechung auf Wunsch laufend zusammen und übersetzt sie. Mit einem Tastenkürzel diktieren Sie außerdem in jedes Programm. Alles läuft lokal: Audio, Text und Bilder verlassen Ihren Computer nie.</p>
-<p><a class="button" href="#start">In 5 Minuten loslegen</a><a class="button ghost" href="#workflow">So läuft eine Besprechung</a><a class="button ghost" href="#dictation">Diktat</a></p>
-<div class="cards"><div class="card"><h3>Besprechungen</h3><p>Live-Transkript von Mikrofon und Computer-Audio, mit Sprechern, laufender Zusammenfassung und Übersetzungsspalte.</p></div>
-<div class="card"><h3>Diktat</h3><p>Tastenkürzel in einem beliebigen Programm drücken, sprechen, und der Text erscheint am Cursor, wie gesprochen oder von einem Prompt umgeschrieben.</p></div>
-<div class="card"><h3>Dateien</h3><p>Vorhandene Aufnahmen und Videos transkribieren, mit Sprechern und optionaler Zusammenfassung.</p></div></div></div>
-
-<nav><a href="#name">Warum „Scribe“</a><a href="#workflow">So funktioniert es</a><a href="#start">Loslegen</a><a href="#views">Einfach / Erweitert</a><a href="#window">Das Fenster</a><a href="#accuracy">Genauigkeit</a><a href="#summary">Zusammenfassung</a><a href="#translation">Übersetzung</a><a href="#transcribe">Dateien transkribieren</a><a href="#dictation">Diktat</a><a href="#speakers">Sprecher</a><a href="#additional-info">Zusätzliche Informationen</a><a href="#screens">Bildschirme</a><a href="#models">Modelle</a><a href="#settings">Einstellungen</a><a href="#files">Dateien</a><a href="#faq">Hilfe</a><a href="#technical">Technik</a><a href="#helper">Helfer</a><a href="#terms">Begriffe</a><a href="#limits">Grenzen</a></nav>
-
-<section id="name"><h2>Warum „Scribe“?</h2>
-<p>Ein Scribe (Schreiber) schreibt für andere: Früher kopierten Schreiber Texte, führten Register, verfassten Briefe und hielten fest, was in Räten und Gerichten gesagt wurde. Viele Menschen konnten selbst nicht schreiben, also machte der Schreiber aus gesprochenen Worten bleibenden Text.</p>
-<p>tka-Scribe erledigt diese Aufgabe auf Ihrem Computer. Es schreibt das Transkript einer Besprechung, fasst sie laufend zusammen und übersetzt sie in eine zweite Sprache. Beim Diktat schreibt es in jedem Programm mit, was Sie sagen, bereinigt den Text und macht daraus eine E-Mail oder eine kurze Nachricht in Ihrem Stil. Wie ein guter Schreiber bleibt es diskret: Alles wird lokal geschrieben, nichts verlässt Ihren Computer.</p></section>
-
-<section id="workflow"><h2>So läuft eine Besprechung</h2>
-<p class="intro">Starten, laufen lassen, danach lesen. Die App arbeitet im Hintergrund; Sie müssen nicht mitschreiben.</p>
-<figure class="wide"><a href="images/diagram-meeting-de.png"><img class="shot wide" width="971" height="305" src="images/diagram-meeting-de.png" alt="Vom Ton zum Text: beide Quellen gehen an das lokale Transkriptionsmodell; das Transkript speist Zusammenfassung, Übersetzung und gespeicherte Dateien."></a><figcaption>Vom Ton zum Text: beide Quellen gehen an das lokale Transkriptionsmodell; das Transkript speist Zusammenfassung, Übersetzung und gespeicherte Dateien.</figcaption></figure>
-<ol class="steps"><li><strong>Quellen wählen:</strong> Mikrofon für Ihre Stimme, Computer-Audio für alle, die Sie über den Computer hören.</li>
-<li><strong>Aufnahme starten:</strong> Das Transkript wächst Absatz für Absatz, jeder mit Zeit, Quelle und Sprecher.</li>
-<li><strong>Mitlesen:</strong> Öffnen Sie jederzeit die Zusammenfassung links oder die Übersetzung rechts.</li>
-<li><strong>Stopp:</strong> Die App schließt die letzten Absätze ab, vergleicht die Stimmen noch einmal und speichert alles in einem Ordner.</li></ol>
-<div class="example"><h3>Beispiel</h3>
-<p>Sie nehmen an einer Videokonferenz zur Quartalsplanung teil, in der Folien gezeigt werden. Sie geben „Quartalsplanung“ als Thema ein, lassen Mikrofon und Computer-Audio angehakt, klicken auf das Monitor-Symbol des Bildschirms mit den Folien und drücken Aufnahme starten.</p>
-<p>Während des Gesprächs lesen Sie links die laufende Zusammenfassung, zum Beispiel was entschieden wurde und was noch offen ist. Danach öffnen Sie den Ordner: Er enthält die Aufnahme, das Transkript, die Zusammenfassung und ein Video der gezeigten Folien, alle mit Datum, Uhrzeit und „Quartalsplanung“ im Namen. Nichts wurde in eine Cloud hochgeladen.</p></div></section>
-
-<section id="start"><h2>In 5 Minuten loslegen</h2>
-<p class="intro">Keine Installation nötig; ein beschreibbarer Ordner genügt. Auf GitHub gibt es außerdem den Installer (<code>tka-Scribe-v…-Setup-x64.exe</code>, Setup auf Deutsch oder Englisch): Er installiert nach C:\Programme\tka-Scribe (Windows fragt einmal nach Administratorrechten) und legt Ihre Einstellungen, Glossar, Aufnahmen und Modelle in %LOCALAPPDATA%\tka-Scribe ab.</p>
-<div class="split"><div><ol class="steps">
-<li><strong>Entpacken:</strong> Entpacken Sie das ZIP vollständig in einen beschreibbaren Ordner. <code>Portable</code>, <code>Source</code> und <code>Manual</code> liegen nebeneinander. Den Ordner können Sie später verschieben.</li>
-<li><strong>Starten:</strong> Öffnen Sie <code>Portable/tka-Scribe.exe</code>. Python oder ein Entwickler-SDK werden nicht gebraucht. Beim Download von GitHub (Installer oder <code>…-Portable-x64.zip</code>, Programm ohne Modelle) bietet die App zuerst die mitgelieferten Modelle an: Klicken Sie auf <strong>Jetzt herunterladen</strong> (4,5 GB, per SHA-256 geprüft; die App ist währenddessen nutzbar).</li>
-<li><strong>Quellen wählen:</strong> <strong>Mikrofon</strong> für Ihre Stimme, <strong>Computer-Audio</strong> für alles, was der Computer abspielt (Konferenz, Video). Wählen Sie das Gerät in der Liste unter jeder Quelle oder behalten Sie <em>Windows-Standardgerät</em>.</li>
-<li><strong>Aufnehmen:</strong> Klicken Sie auf <strong>Aufnahme starten</strong>. Beim allerersten Start lädt die App die Modelle und misst einmal die Geschwindigkeit; das kann einige Minuten dauern.</li>
-<li><strong>Beenden:</strong> Klicken Sie auf <strong>Stopp</strong> und warten Sie, bis die Statuszeile „Bereit“ zeigt.</li></ol>
-<p>Ausgelegt für Windows 11 (x64). Die App wählt automatisch zwischen CPU und Grafikkarte (Vulkan). Die Modelle belegen mehrere GB Speicherplatz.</p>
-<p><strong>Sprache:</strong> Das Programm startet auf Englisch. Unter Settings › General › Program language wählen Sie <strong>Deutsch</strong>; alle Texte, Scribe Helper und diese Anleitung wechseln sofort.</p></div>
-<figure><a href="images/main-light-de.png"><img class="shot" width="900" height="640" src="images/main-light-de.png" alt="Die erweiterte Ansicht mit geöffneter Zusammenfassungsspalte (Beispieltext)."></a><figcaption>Die erweiterte Ansicht mit geöffneter Zusammenfassungsspalte (Beispieltext).</figcaption></figure></div></section>
-
-<section id="views"><h2>Einfache und erweiterte Ansicht</h2>
-<p class="intro">Das Programm startet in der <strong>einfachen</strong> Ansicht: transkribieren und übersetzen, sonst nichts. Umschalten mit den beiden Schaltflächen oben rechts im Kopfbereich.</p>
-<div class="split"><div><table><tr><th>Ansicht</th><th>Was Sie sehen</th></tr>
-<tr><td>Einfach</td><td>Die Schaltfläche <strong>Aufnahme starten</strong> (Pause und Stopp erscheinen während der Aufnahme), die beiden Quellen mit Geräteliste und Pegel, das Transkript mit seinen Werkzeugen (Übersetzung und Sprache, Schriftgröße, Kopieren, <strong>AC</strong>, Ordner), die Statusleiste mit den Modell-Chips und die Fußzeile. Sprecher heißen Sprecher 1, 2, 3 …</td></tr>
-<tr><td>Erweitert</td><td>Alles aus der einfachen Ansicht, dazu Zusammenfassung, Bildschirme, Themenzusatz, Dateitranskription, die Schnellwahl der Genauigkeit, Sprechernamen und alle Einstellungsseiten.</td></tr></table>
-<p>Das Umschalten ändert nur, was sichtbar ist; nichts Laufendes wird beendet. Eine laufende Zusammenfassung oder Bildschirmaufnahme wird in der Fußzeile der einfachen Ansicht genannt. Beide Ansichten haben dieselbe Mindestbreite, das Fenster wird beim Umschalten also nicht breiter. Das Programm merkt sich die Ansicht und ob die Übersetzung an war. Sprecher können nur in der erweiterten Ansicht benannt werden.</p></div>
-<figure><a href="images/main-simple-light-de.png"><img class="shot" width="618" height="640" src="images/main-simple-light-de.png" alt="Die einfache Ansicht (Beispieltext)."></a><figcaption>Die einfache Ansicht (Beispieltext).</figcaption></figure></div></section>
-
-<section id="window"><h2>Das Fenster im Überblick</h2>
-<p class="intro">Von oben nach unten. Jedes Symbol hat einen Tooltip; alles ist mit Tab und Leertaste bedienbar.</p>
-<table><tr><th>Bereich</th><th>Wofür</th></tr>
-<tr><td>Kopfbereich</td><td>Links das Logo: Es öffnet diese Anleitung (auch <kbd>F1</kbd>). Rechts: <strong>Einfach / Erweitert</strong>, direkt daneben der Ordner mit dem kleinen Stapel (öffnet den Transkriptordner mit allen Aufnahmen, in beiden Ansichten), die Lupe (<a href="#files">durchsucht alle Besprechungen</a>; Strg+F in beiden Ansichten), <strong>Dateien transkribieren</strong> (Audio- und Videodateien), <strong>Einstellungen</strong> und Beenden (Ein/Aus-Schaltfläche).</td></tr>
-<tr><td>Steuerzeile</td><td>Von links nach rechts: <strong>Zusammenfassung</strong> (ein- oder ausblenden), die <strong>Monitor-Symbole</strong> (eines pro angeschlossenem Bildschirm, höchstens vier, jeweils mit seiner Nummer; zeigt der Mauszeiger darauf, erscheint die Nummer in der Mitte dieses Bildschirms; ein Klick nimmt Bilder dieses Bildschirms auf, das Symbol wird blau und die Nummer des Bildschirms erscheint kurz darauf), <strong>Themenzusatz</strong> (ein Thema, das an alle Dateinamen angehängt wird; ✕ löscht es; einer ohne Zusatz beendeten Aufnahme wird danach einer angeboten), dann Aufnahme starten, Pause/Fortsetzen, Stopp und der Status.</td></tr>
-<tr><td>Quellen</td><td>Zwei Karten: Mikrofon und Computer-Audio, jede mit Gerätewahl und Pegelanzeige (eine feine Linie, die mit dem Ton schwingt und bei Stille flach liegt, vor blassen Balken, die in der Mitte am höchsten sind). Während einer Aufnahme mit geschlossener Zusammenfassungsspalte schrumpfen die Karten auf eine Zeile, und das Transkript bekommt den Platz; das Gerät lässt sich nach Stopp wieder ändern. Beide Quellen werden getrennt aufgenommen, daher sehen Sie, welche Seite gesprochen hat; wer genau gesprochen hat, zeigt die <a href="#speakers">Sprechererkennung</a>.</td></tr>
-<tr><td>Transkriptwerkzeuge</td><td><strong>A−/A+</strong> ändern die Schriftgröße, das Kopiersymbol kopiert alles (markierter Text wird ohne Zeitstempel kopiert), <strong>AC</strong> (all clear, wie beim Taschenrechner) beginnt eine neue Besprechung: Es beendet und speichert eine laufende Aufnahme und leert dann Transkript, Übersetzung und Zusammenfassung; gespeicherte Aufnahmen bleiben erhalten. Der geöffnete Ordner öffnet den Ordner des aktuellen Transkripts. Neuem Text folgt die Anzeige von selbst; <strong>Zum neuesten Eintrag</strong> erscheint nur, wenn Sie hochgescrollt haben.</td></tr>
-<tr><td>Zusammenfassungsspalte</td><td>Links vom Transkript, siehe <a href="#summary">Zusammenfassung</a>. Ziehen Sie den Trenner (oder verschieben Sie ihn mit den Pfeiltasten; Doppelklick setzt ihn zurück).</td></tr>
-<tr><td>Statusleiste und Fußzeile</td><td>Die Modell-Chips: <strong>Transkription</strong>, <strong>Übersetzung</strong> (nur bei eingeschalteter Übersetzung) und unten in der Zusammenfassungsspalte <strong>Zusammenfassung</strong>. Der Punkt im Chip zeigt, ob das Modell im Speicher ist: in der Hauptfarbe (Dunkelblau oder Dunkelpetrol) installiert, aber nicht geladen, in Orange oder Amber geladen, grau nicht installiert. In der erweiterten Ansicht zeigt das rechte Ende dieser Zeile die Auslastung dieses PCs: CPU, GPU, SSD und RAM, jeweils mit einer kurzen Kurve der letzten Minute; ein Klick öffnet den Windows-Task-Manager. Ist ein Modellname zu lang, wird er in der Mitte gekürzt (zum Beispiel Whisp…Turbo); zeigen Sie darauf, um den vollen Namen zu sehen. Die kleine Figur von <a href="#helper">Scribe Helper</a> läuft oben rechts vor dem Schalter Einfach/Erweitert. Darunter: was im Hintergrund läuft, mit einem drehenden Kreis bei laufender Arbeit, und die Version (ein Klick öffnet das Änderungsprotokoll) mit <strong>Nach Updates suchen</strong> daneben (siehe <a href="#files">Aktualisieren</a>).</td></tr></table>
-<h3>Zwei Fensteraufbauten</h3>
-<p>Unter Einstellungen › Allgemein bietet <strong>Fensteraufbau</strong> die Wahl zwischen <strong>Mosaik · Karten</strong> (Standard, oben beschrieben) und <strong>Blatt · eine Seite</strong>. Das Blatt hat links eine Seitenleiste mit Besprechung, Dateien, Suche, Diktaten, Einstellungen und dieser Anleitung, daneben eine einzige Seite; Modelle, Auslastung und Status stehen darunter auf dem Fensterhintergrund. Diese Bereiche öffnen in der Seite statt in einem eigenen Fenster, und <kbd>Esc</kbd> führt zurück zur Besprechung. Beide Aufbauten haben dieselben Funktionen und laufen mit jedem Farbschema. Sie können auch während einer Aufnahme wechseln; nichts wird beendet.</p>
-<figure class="wide"><a href="images/main-sheet-light-de.png"><img class="shot wide" width="1132" height="640" src="images/main-sheet-light-de.png" alt="Dasselbe Fenster im Aufbau „Blatt“ (Beispieltext)."></a><figcaption>Dasselbe Fenster im Aufbau „Blatt“ (Beispieltext).</figcaption></figure>
-<h3>Infobereich und Taskleiste</h3>
-<p>Ein Rechtsklick auf das Symbol der App im Infobereich oder auf ihre Taskleistenschaltfläche bietet <strong>Aufnahme starten</strong>, <strong>Aufnahme mit Bildschirmen starten</strong>, <strong>Aufnahme mit Bildschirmen und Zusammenfassung starten</strong>, <strong>Pause / fortsetzen</strong> und <strong>Aufnahme beenden</strong>; der Infobereich hat außerdem <strong>Bildschirme ein/aus</strong> (alle Bildschirme ein oder aus) und den <strong>Diktatverlauf</strong>. Eine dort gestartete Aufnahme fragt zuerst in einem kleinen Fenster neben der Taskleiste nach dem Themenzusatz: Enter fährt fort, ein leeres Feld bedeutet keinen Zusatz, Esc bricht ab. Während einer Aufnahme sitzt ein kleiner Amber-Punkt auf der Taskleistenschaltfläche und dem Symbol im Infobereich.</p>
-<h3>Fensterposition und Beenden</h3>
-<p>Das Fenster öffnet sich dort, wo Sie es geschlossen haben, in derselben Größe; fehlt dieser Bildschirm, auf dem Hauptbildschirm. Einstellungen, diese Anleitung, das Änderungsprotokoll, die Sprechernamen und die anderen Fenster der App öffnen sich neben der geklickten Schaltfläche, immer auf dem Bildschirm des Hauptfensters. Das <strong>X</strong> blendet die App in den Infobereich aus, eine laufende Aufnahme geht weiter; Doppelklick auf das Symbol holt sie zurück. Die Ein/Aus-Schaltfläche beendet die App, sobald offene Dateien fertig sind; <strong>Abbrechen &amp; beenden</strong> stoppt sofort und kann unfertige Ergebnisse verlieren.</p></section>
-
-<section id="accuracy"><h2>Transkriptionsgenauigkeit und Pegel</h2>
-<p class="intro">Einige Schalter bestimmen, wie sorgfältig die Sprache transkribiert wird.</p>
-<ul><li><strong>Schnell · Ausgewogen · Genau:</strong> Mit den Parakeet-Modellen hat die erweiterte Ansicht diese Schnellwahl über dem Transkript. Das Modell bleibt gleich, nur die Genauigkeit ändert sich. Genau transkribiert jeden fertigen Absatz noch einmal als Ganzes; der Text kann einige Sekunden nach seinem Erscheinen ersetzt werden. Gilt ab der nächsten Aufnahme.</li>
-<li><strong>Pegelanpassung</strong> (standardmäßig ein) hebt leise Quellen für die Transkription langsam an und senkt laute; das gespeicherte Audio bleibt unverändert.</li>
-<li><strong>Lautsprecherecho aus dem Mikrofon entfernen</strong> (standardmäßig ein) entfernt, was Ihre Lautsprecher abspielen, aus dem Mikrofon, damit die Gegenseite nicht ein zweites Mal als Ihre Sprache transkribiert wird. Wirkt, solange beide Quellen aufnehmen, braucht einige Sekunden zum Einstellen und ändert mit Kopfhörern nichts.</li>
-<li><strong>Aufnahme anbieten, wenn ein Anruf beginnt</strong> (standardmäßig ein): Beginnt Microsoft Teams, Zoom, Webex, Slack, Skype oder GoTo Meeting ein Mikrofon zu nutzen, bietet ein kleiner Hinweis unten rechts <em>Aufnahme starten</em> an (er fragt zuerst nach dem Thema). Endet der Anruf während einer Aufnahme, bietet ein Hinweis <em>Aufnahme beenden</em> an. Nichts startet oder endet von selbst, Anrufe im Webbrowser werden nicht erkannt. Sagen Sie den anderen Teilnehmern, dass Sie aufnehmen.</li>
-<li><strong>Sperren und Energiesparen:</strong> Während einer Aufnahme und beim Transkribieren von Dateien geht der PC nicht von selbst in den Ruhezustand (<em>Einstellungen › Aufnahme › PC während der Aufnahme wach halten</em>, standardmäßig ein). Der Bildschirm darf dunkel werden; im Akkubetrieb bleibt er an, weil Windows sonst nach einigen Minuten in den Ruhezustand geht. Zuklappen, Ein-/Ausschalter und Energie sparen im Startmenü versetzen den PC weiterhin in den Ruhezustand: Dann wird nichts aufgenommen, und die Aufnahme setzt danach von selbst fort. Sperren unterbricht eine Aufnahme nicht. Das Transkript zeigt für diese Spanne einen <em>Aufnahmehinweis</em>, zum Beispiel dass der PC von 10:21 bis 12:35 schlief. Für die Schlafphase werden keine stillen MP3-Teile geschrieben.</li>
-<li><strong>Kein Transkript:</strong> Antwortet die Erkennung längere Zeit nicht, zeigt das Fenster <em>● Kein Transkript</em> statt <em>● Live</em>, und ein Hinweis bietet <em>Erkennung neu starten</em> an. Der Ton wird die ganze Zeit aufgenommen; der fehlende Teil lässt sich später mit <em>Dateien transkribieren</em> aus der MP3 erzeugen.</li>
-<li><strong>Unerwartetes Ende:</strong> Endet die App während einer Aufnahme durch einen Fehler, startet sie von selbst neu, speichert die bisherige Aufnahme und nimmt mit denselben Quellen in einem neuen Ordner weiter auf. Ein Hinweis nennt es.</li>
-<li><strong>Wenig Speicherplatz:</strong> Ein Hinweis erscheint, wenn auf dem Laufwerk des Transkriptordners weniger als 1 GB frei ist.</li></ul>
-<p>In jedem Menü ist der Standard mit <em>(Standard)</em> gekennzeichnet.</p></section>
-
-<section id="summary"><h2>Besprechungszusammenfassung: die laufende Zusammenfassung</h2>
-<p class="intro">Ein lokales KI-Modell schreibt in regelmäßigen Abständen eine Zusammenfassung und berücksichtigt dabei den bisherigen Verlauf.</p>
-<div class="split"><div>
-<ol class="steps"><li>Klicken Sie auf <strong>Zusammenfassung</strong>: Links öffnen sich die <strong>Zusammenfassungsoptionen</strong> und darunter die Zusammenfassung.</li>
-<li>Schalten Sie <strong>Auto</strong> ein, wenn nach jedem Intervall automatisch ein Abschnitt geschrieben werden soll. Aus (Standard) heißt: nur auf Anforderung.</li>
-<li><strong>Alles neu erstellen</strong> fasst das gesamte bisherige Transkript neu zusammen und ersetzt die früheren Abschnitte, jederzeit und auch nach Stopp.</li>
-<li><strong>Abbrechen</strong> stoppt eine laufende Zusammenfassung; fertige Abschnitte bleiben.</li></ol></div>
-<figure><a href="images/summary-menu-light-de.png"><img class="shot" width="900" height="640" src="images/summary-menu-light-de.png" alt="Das Menü der Zusammenfassungsmodelle: heruntergeladene Modelle oben, noch nicht heruntergeladene darunter."></a><figcaption>Das Menü der Zusammenfassungsmodelle: heruntergeladene Modelle oben, noch nicht heruntergeladene darunter.</figcaption></figure></div>
-<table><tr><th>Option</th><th>Bedeutung</th></tr>
-<tr><td>Sprache</td><td><strong>Auto</strong> (Standard) schreibt in der Sprache, in der die Besprechung überwiegend geführt wurde; sie wird offline erkannt. Sie können auch eine feste Sprache wählen.</td></tr>
-<tr><td>Alle … Min.</td><td>Abstand zwischen den Zusammenfassungen, 0,5 bis 30 Minuten, plus Verarbeitungszeit.</td></tr>
-<tr><td>Modell</td><td>Der Chip unten in der Zusammenfassungsspalte. Vier Stufen: <strong>schnell</strong> (Qwen3.5 2B, 1,3 GB, enthalten), <strong>mittel</strong> (Qwen3.5 4B, 2,7 GB, gut für Diktat-Prompts), <strong>ausgewogen</strong> (Qwen3.5 9B, 5,7 GB, empfohlen) und <strong>hohe Qualität</strong> (Qwen3.6 35B-A3B, 17,7 GB, etwa 16 GB RAM); außerdem das große ternäre Modell <strong>Ternary Bonsai 2.5 27B</strong> (7,7 GB, langsam auf der CPU, besser mit GPU). Ein Klick auf ein nicht heruntergeladenes Modell startet den Download.</td></tr>
-<tr><td>Eigene Anweisung</td><td>Einstellungen › Besprechungszusammenfassung legt fest, wie die Zusammenfassung geschrieben wird, zum Beispiel „nur Stichpunkte“ oder „nur offene Fragen“.</td></tr></table>
-<p class="tip"><strong>Gemessen</strong> auf dem Entwicklungs-PC (16 Kerne, 4 Threads, ein deutsches Testgespräch): erstes Intervall 23 s (schnell), 84 s (ausgewogen), 85 s (hohe Qualität); maximaler RAM 1,7 / 5,8 / 15,5 GB. Qualitätsbewertungen sind Schätzungen.</p>
-<p>Wurde das Zusammenfassungsmodell gelöscht, zeigt die Spalte „Kein Modell ausgewählt · Zusammenfassung nicht möglich“, bis Sie eines herunterladen und wählen. Das Transkript ist davon nicht betroffen.</p></section>
-
-<section id="translation"><h2>Übersetzung: das Transkript in einer zweiten Sprache</h2>
-<p class="intro">Eine zweite Spalte neben dem Transkript zeigt jeden fertigen Block übersetzt in eine Sprache Ihrer Wahl.</p>
-<div class="split"><div>
-<ol class="steps"><li>Klicken Sie auf das <strong>Übersetzungssymbol</strong> (ein Schriftzeichen und ein A) über dem Transkript. Das Transkript wird breiter und zeigt zwei Spalten: links das Original, rechts die Übersetzung.</li>
-<li>Wählen Sie neben dem Symbol die <strong>Zielsprache</strong> (Englisch, Deutsch und zehn weitere). Ein Wechsel übersetzt alles bisher Gezeigte neu.</li>
-<li>Das Modell <strong>TranslateGemma 4B</strong> ist enthalten. Es lädt beim Start der Aufnahme (oder beim Öffnen der Spalte), und sein Chip erscheint in der Statusleiste. Das größere <strong>TranslateGemma 12B</strong> (7,3 GB, etwa 9 GB RAM) übersetzt genauer, aber langsamer: Klicken Sie auf den Chip, dann auf die 12B-Karte zum Herunterladen und noch einmal zum Verwenden (oder Einstellungen › Übersetzungsmodell).</li>
-<li>Ein erneuter Klick auf das Symbol schließt die Spalte; der Chip verschwindet.</li></ol></div>
-<figure><a href="images/main-simple-translation-de.png"><img class="shot" width="898" height="640" src="images/main-simple-translation-de.png" alt="Die einfache Ansicht mit Übersetzungsspalte."></a><figcaption>Die einfache Ansicht mit Übersetzungsspalte.</figcaption></figure></div>
-<ul><li>Ein Block wird übersetzt, wenn er fertig ist; die Sprache jedes Blocks wird automatisch erkannt, und ein Block, der schon in der Zielsprache ist, wird unverändert gezeigt.</li>
-<li>Alles läuft offline mit niedriger Priorität. Gemessen auf dem Entwicklungs-PC: etwa 2 bis 3 Sekunden für einen Satz, etwa 6,5 Sekunden für einen Absatz von 300 Zeichen. Ein langsamerer PC übersetzt später; die Fußzeile zeigt, wie viele Blöcke warten. Ein Block umfasst höchstens etwa drei Sätze, auch wenn eine Person lange spricht, sodass seine Übersetzung bald folgt; die Transkription hat immer Vorrang.</li>
-<li>Die Übersetzung wird in einer eigenen Textdatei neben dem Transkript gespeichert (<code>…translation-German.txt</code>); zusätzliche Informationen sind unübersetzt enthalten. Stopp übersetzt zuerst alles Wartende; AC überspringt das.</li>
-<li>Zwei dünne Balken unter dem Text zeigen, was wartet: Audio für die Transkription (links) und Blöcke für die Übersetzung (rechts).</li></ul></section>
-
-<section id="transcribe"><h2>Audio- und Videodateien transkribieren</h2>
-<p class="intro">Für vorhandene Aufnahmen: ein Sprachmemo, eine Konferenzaufnahme, ein Video.</p>
-<ol class="steps"><li>Klicken Sie im Kopfbereich auf <strong>Dateien transkribieren</strong> oder ziehen Sie Dateien ins Fenster. MP3, WAV, M4A, FLAC, OGG, MP4, MKV, MOV, WEBM und andere gängige Formate funktionieren.</li>
-<li>Wählen Sie das Transkriptionsmodell, ob Sprecher gekennzeichnet werden und ob eine Zusammenfassung geschrieben wird (mit ihrem Modell). Unter <strong>Transkripte speichern in</strong> wählen Sie den Transkriptordner (Standard), den Ordner der jeweiligen Originaldatei oder einen anderen Ordner; die Wahl bleibt erhalten.</li>
-<li>Klicken Sie auf <strong>Start</strong>. Das Fenster zeigt den Fortschritt pro Datei; <strong>Abbrechen</strong> stoppt. Jede Datei erhält einen eigenen Ordner, benannt wie eine Aufnahme, mit dem Transkript und, falls gewählt, der Zusammenfassung.</li></ol>
-<p>Die hier gewählten Modelle gelten nur für diesen Auftrag. Solange eine Aufnahme läuft oder das Fenster offen ist, kann keine zweite Aufnahme gestartet werden.</p></section>
-
-<section id="dictation"><h2>Überall diktieren</h2>
-<p class="intro">Sprechen statt tippen, in jedem Programm: Der Text erscheint dort, wo der Cursor steht.</p>
-<figure class="wide"><a href="images/diagram-dictation-de.png"><img class="shot wide" width="1241" height="273" src="images/diagram-dictation-de.png" alt="Ein Diktat: sprechen, dann den Text unverändert einfügen (⏎) oder vorher von einem Prompt umschreiben lassen (✎)."></a><figcaption>Ein Diktat: sprechen, dann den Text unverändert einfügen (⏎) oder vorher von einem Prompt umschreiben lassen (✎).</figcaption></figure>
-<div class="trio"><figure><a href="images/dictation-recording-de.png"><img class="shot" width="400" height="48" src="images/dictation-recording-de.png" alt="Während Sie sprechen: Pegel, Live-Text und die Schaltflächen ✕ ✎ ⏎."></a><figcaption>Während Sie sprechen: Pegel, Live-Text und die Schaltflächen ✕ ✎ ⏎.</figcaption></figure><figure><a href="images/dictation-menu-de.png"><img class="shot" width="400" height="310" src="images/dictation-menu-de.png" alt="Nach ✎ oder dem Prompt-Tastenkürzel: Prompt per Klick oder Zahl wählen."></a><figcaption>Nach ✎ oder dem Prompt-Tastenkürzel: Prompt per Klick oder Zahl wählen.</figcaption></figure><figure><a href="images/dictation-countdown-de.png"><img class="shot" width="400" height="152" src="images/dictation-countdown-de.png" alt="Das Ergebnis ist fertig: 3 · 2 · 1, dann wird es eingefügt."></a><figcaption>Das Ergebnis ist fertig: 3 · 2 · 1, dann wird es eingefügt.</figcaption></figure></div>
-<h3>Die drei Schaltflächen</h3>
-<table><tr><th>Schaltfläche</th><th>Was sie tut</th></tr>
-<tr><td>✕ oder <kbd>Esc</kbd></td><td>Bricht jederzeit ab. Beim Sprechen, Transkribieren, im Menü und während ein Prompt läuft, wird nichts eingefügt oder gespeichert; während des Countdowns bleibt das Ergebnis in der Zwischenablage.</td></tr>
-<tr><td>✎ Prompt</td><td>Beendet die Aufnahme und öffnet statt des Einfügens das Prompt-Menü, damit ein einfaches Diktat noch zur E-Mail oder zu Stichpunkten werden kann. Nur bei einem einfachen Diktat sichtbar; das Prompt-Tastenkürzel öffnet das Menü ohnehin.</td></tr>
-<tr><td>⏎ Einfügen</td><td>Beendet die Aufnahme und fügt den Text ein, wie ein erneuter Druck auf das Tastenkürzel. Im Prompt-Menü fügt es den Text ohne Prompt ein, im Countdown sofort.</td></tr></table>
-<h3>Schritt für Schritt</h3>
-<ol class="steps"><li><strong>Diktieren:</strong> <kbd>Strg+Leertaste</kbd> drücken, sprechen, erneut drücken (oder die Tasten beim Sprechen halten). Das kleine Fenster unten am Bildschirm erscheint sofort; der kurze Startton erklingt, sobald das Mikrofon wirklich aufnimmt, sodass alles danach Gesagte erhalten bleibt. Das dauert bei vielen Geräten bis etwa eine Sekunde (Bluetooth-Headsets bis etwa 2 Sekunden). Nach einem Diktat bleibt das Mikrofon fünf Minuten offen, das nächste startet dann sofort (<em>Mikrofon nach einem Diktat offen halten</em> unter Einstellungen › Diktat ändert das oder schaltet es aus; <em>Mikrofon für einen sofortigen Start offen halten</em> hält es dauerhaft offen). Solange es offen ist, zeigt Windows das Mikrofon als belegt, und ein Bluetooth-Headset bleibt im Anrufmodus; Audio außerhalb eines Diktats wird sofort verworfen. Während der Aufnahme zeigt links ein kleiner Punkt in der zweiten Farbe des Schemas (Amber bei Petrol/Amber, Blau bei Orange/Blau) neben derselben Stimmlinie wie im Hauptfenster, gefolgt vom transkribierten Text: Neue Wörter blenden sanft ein, ältere gleiten links hinaus, und ein sehr blasses Licht wandert die ganze Zeit langsam hinter dem Fenster entlang. Nach Stopp läuft die Linie gleichmäßig weiter, während der Text berechnet wird; ein zweiter Ton markiert das Ende. Sind Animationen in Windows ausgeschaltet, erscheinen die Wörter sofort und die Linie wandert nicht.</li>
-<li><strong>Einfügen:</strong> Der Text wird an der Cursorposition eingefügt; die Zwischenablage erhält ihren früheren Inhalt zurück (Text, Bilder, Dateien).</li>
-<li><strong>Oder umschreiben:</strong> Drücken Sie stattdessen <kbd>Strg+Alt+Leertaste</kbd> oder klicken Sie auf ✎. Wählen Sie einen Prompt per Klick oder Zahl, zum Beispiel „Höfliche E-Mail“ oder „Teams-Nachricht“; <kbd>0</kbd> fügt den Text wie gesprochen ein.</li>
-<li><strong>Fortschritt verfolgen:</strong> Während das Zusammenfassungsmodell umschreibt, zeigen ein Fortschrittsbalken und „noch etwa N s“, wie lange es dauert, geschätzt aus der Länge Ihres Diktats und des Prompts.</li>
-<li><strong>Countdown:</strong> 3 · 2 · 1 mit einem Ticken pro Sekunde; klicken Sie rechtzeitig an die richtige Stelle. <kbd>Enter</kbd> fügt sofort ein. Ohne ein Fenster, das Text annimmt, bleibt das Ergebnis in der Zwischenablage.</li></ol>
-<h3>Gut zu wissen</h3>
-<ul><li><strong>Rechtschreibung korrigieren (Option):</strong> Einstellungen › Diktat › „Rechtschreibung und falsch verstandene Wörter korrigieren“ lässt das Zusammenfassungsmodell Rechtschreibung, Zeichensetzung und offensichtlich falsch verstandene Wörter korrigieren; Glossarbegriffe gelten als richtig. Nichts wird umformuliert. Standardmäßig aus; der Fortschrittsbalken zeigt auch diesen Schritt.</li>
-<li><strong>Während einer Aufnahme:</strong> Das Diktat funktioniert auch während einer Besprechungsaufnahme. Das Mikrofon der Aufnahme pausiert, solange Sie diktieren; ein Aufnahmehinweis markiert die Spanne.</li>
-<li><strong>Folgt Ihrem Bildschirm:</strong> Das kleine Fenster erscheint auf dem Bildschirm, auf dem Sie arbeiten, und wandert mit.</li>
-<li><strong>Zögerlaute</strong> wie „äh“, „ähm“, „uh“ und „hm“ werden aus dem Text entfernt (standardmäßig ein). Echte Wörter wie „also“ oder „um“ bleiben.</li>
-<li><strong>Leerzeichen und Enter:</strong> Optional folgt dem eingefügten Text ein Leerzeichen, damit das nächste Diktat den Satz fortsetzt, und danach wird Enter gedrückt, um eine Chatnachricht sofort zu senden. Enter lässt sich für das einfache Diktat und für jeden Prompt einzeln einschalten (das ⏎-Feld neben dem Prompt).</li>
-<li><strong>Leise Lautsprecher:</strong> Optional werden die Lautsprecher stummgeschaltet, während Sie sprechen, und am Ende wieder eingeschaltet. Nicht während einer Besprechungsaufnahme, deren Computer-Audio aufgenommen wird.</li>
-<li><strong>Stummes Mikrofon:</strong> Liefert das Mikrofon sechs Sekunden lang nur Stille (stummgeschaltet, ausgesteckt oder falsches Gerät), meldet das kleine Fenster das; der Hinweis verschwindet, sobald Ton ankommt (Mikrofone mit Rauschunterdrückung sind in Pausen still), statt ein leeres Ergebnis zu liefern.</li>
-<li><strong>Einstellungen › Diktat:</strong> die Tastenkürzel (mit Prüfung, ob sie frei sind), Umschalten oder Halten, die Töne, der Countdown (aus, 2, 3 oder 5 Sekunden), bis zu sechs Prompts und eine Beschreibung Ihres Schreibstils (Anrede, förmlich oder locker, Ton, Satzlänge, Emojis), der „in meinem Stil“ folgt.</li>
-<li><strong>Verlauf:</strong> Jedes Diktat wird mit Audio, Text und Ergebnis im Ordner <code>Dictations</code> gespeichert. Einstellungen › Diktatverlauf listet sie auf: abspielen, erneut kopieren oder mit einem anderen Prompt umschreiben. Einstellungen › Diktat › Diktatverlauf kann Diktate nach 7, 30, 90 oder 365 Tagen löschen oder nur die neuesten 50, 200 oder 1.000 behalten (Standard: alles behalten).</li>
-<li><strong>Speicher und Geschwindigkeit:</strong> Einstellungen › Prompts &amp; Stil legt fest, wie lange die Modelle nach einem Diktat bereit bleiben: sofort (entladen), nach 5 bis 60 Minuten (Standard 10) oder nie. So lange bleibt das Zusammenfassungsmodell geladen und ein Transkriptionsmodell für das nächste Diktat bereit, sodass dessen Text sofort erscheint; bei „nie“ wird auch kurz nach dem Programmstart eines vorbereitet. Während ein Modell lädt, geht kein Audio verloren: Es wird aufbewahrt und transkribiert, sobald das Modell da ist.</li>
-<li>Das Diktat verwendet das Transkriptionsmodell und läuft vollständig auf diesem PC. Während es läuft, wird das Programmsymbol amberfarben.</li></ul></section>
-
-<section id="speakers"><h2>Sprechererkennung</h2>
-<p class="intro">Wer spricht: Absätze werden auf beiden Kanälen mit <em>Sprecher 1</em>, <em>Sprecher 2</em> usw. gekennzeichnet.</p>
-<figure class="wide"><a href="images/diagram-speakers-de.png"><img class="shot wide" width="1111" height="225" src="images/diagram-speakers-de.png" alt="Vom Absatz zur gelernten Stimme: Namen werden nur vorgeschlagen und erst nach Ihrer Bestätigung verwendet."></a><figcaption>Vom Absatz zur gelernten Stimme: Namen werden nur vorgeschlagen und erst nach Ihrer Bestätigung verwendet.</figcaption></figure>
-<ul><li><strong>Live:</strong> Jeder fertige Absatz wird mit den bisher gehörten Stimmen verglichen, auf beiden Kanälen gemeinsam, sodass dieselbe Person auf beiden Kanälen derselbe Sprecher ist. Das läuft mit niedriger Priorität und bremst die Transkription nicht.</li>
-<li><strong>Nach Stopp:</strong> Alle Stimmen werden mit dem Wissen der ganzen Besprechung noch einmal verglichen und die Kennzeichnungen vor dem Speichern korrigiert.</li>
-<li><strong>Blöcke pro Sprecher:</strong> Mit den Parakeet-Modellen (Wortzeiten) wird ein Absatz, in dem der Sprecher wechselt, in der Pause zwischen zwei Wörtern in einen Block pro Sprecher geteilt. Jede Stimme braucht etwa drei Sekunden; überlappende Sprache lässt sich nicht trennen. Whisper und Nemotron behalten eine Kennzeichnung pro Absatz.</li>
-<li><strong>Namen:</strong> Das Personensymbol neben dem Kopiersymbol öffnet ein Feld pro Sprecher. Ein eingegebener Name ersetzt „Sprecher n“ überall, auch für alles vorher Gesagte.</li>
-<li><strong>Bekannte Stimmen:</strong> Klingt eine Stimme wie eine früher benannte, erscheint ihr Name grau. Er wird erst nach ✓ verwendet; ✕ verwirft ihn. <strong>▾</strong> neben einem Feld listet die Personen mit gespeicherter Stimme.</li>
-<li><strong>Gleiche Person, anderer Klang:</strong> Eine Stimme klingt weit vom Mikrofon, nah dran, über ein Headset oder über das Computer-Audio anders und wird dann manchmal nicht erkannt. Wählen Sie die bekannte Person trotzdem mit ▾: Nach Stopp wird der neue Klang als weitere <em>Variante</em> dieser Person gelernt (bis zu sechs), und sie wird danach in beiden Situationen erkannt. Wurde eine Person bereits doppelt gespeichert, klicken Sie unter Einstellungen › Sprecher neben dem Profil auf <strong>Zusammenführen mit …</strong> und wählen die Person, zu der es gehört (die ähnlichste Stimme steht oben). Jeder gelernte Abschnitt und jede Probe wandert mit, und der Stimmabdruck wird neu berechnet; das kann nicht rückgängig gemacht werden.</li>
-<li><strong>Stimmprofile:</strong> Einstellungen › Sprecher zeigt jede Person als Zeile mit einer kurzen Beschreibung (zum Beispiel „tief · ruhig · warm“) und sechs kleinen Skalen: Tonhöhe, Sprachmelodie, Klangfarbe, Tempo, Pausen und Klarheit. <strong>Details</strong> öffnet ein Netzdiagramm, die Profilqualität und jeden Sprachabschnitt, aus dem die Stimme gelernt wurde, meist mit einem Ausschnitt zum Anhören; ✕ entfernt einen Abschnitt, der nicht zur Person gehört. Ab drei Personen vergleicht eine Tabelle jedes Stimmenpaar.</li>
-<li><strong>Ausschalten:</strong> Einstellungen › Sprecher › „Sprecher erkennen“. Das Dateifenster hat dieselbe Option.</li></ul>
-<p class="note"><strong>Grenzen:</strong> Die Kennzeichnungen sind eine Hilfe, kein Beweis. Sehr kurze Beiträge, überlappende Sprache, mehr als etwa sechs Personen und ähnliche Stimmen werden weniger zuverlässig erkannt. Das Stimmmodell wurde mit englischer Sprache trainiert; die Genauigkeit bei echten deutschen Besprechungen ist nicht gemessen. Jedes gespeicherte Transkript und jede Zusammenfassung vermerkt, dass die Sprechererkennung experimentell ist.</p></section>
-
-<section id="additional-info"><h2>Zusätzliche Informationen: Text und Screenshots für das Transkript</h2>
-<p class="intro">Für Namen, Zahlen und Begriffe, die gezeigt oder geschrieben, aber nicht deutlich gesprochen wurden, zum Beispiel eine Visitenkarte, eine Tagesordnung oder eine Chatzeile.</p>
-<ul><li><strong>Wo:</strong> In der <strong>erweiterten</strong> Ansicht sitzt die Karte <strong>Zusätzliche Informationen</strong> unter dem Transkript über die ganze Breite mit fester, kleiner Höhe (sie wächst nicht mit dem Fenster), sodass sie das Transkript nie verdeckt. Sie startet auf ihre Titelzeile eingeklappt und öffnet sich nur dann wieder, wenn sie bei der letzten Nutzung offen war; ihr Titel klappt sie auf und zu; in einem sehr niedrigen Fenster zeigt sie von selbst nur die Titelzeile. Einfügen mit <strong>Strg+V</strong>, Bilddateien darauf ziehen oder eine Notiz eingeben und <strong>Enter</strong> drücken; die Einträge erscheinen als einzeilige Kacheln nebeneinander und rollen seitwärts.</li>
-<li><strong>Im Transkript:</strong> Jeder Eintrag wird zu dem Zeitpunkt Teil des Transkripts, an dem Sie ihn hinzugefügt haben. Im Fenster ist er ein kleiner grauer Kasten mit Zeit, Name, einem kleinen Bild des Screenshots und vier Zeilen seines Texts; <strong>Alles anzeigen</strong> klappt den ganzen Text auf.</li>
-<li><strong>Hinzufügen:</strong> Text oder einen Screenshot mit <kbd>Strg</kbd>+<kbd>V</kbd> einfügen oder eine Notiz eingeben und <kbd>Enter</kbd> drücken. <strong>✕</strong> entfernt einen Eintrag; zehn Sekunden lang bietet die Statuszeile <strong>Rückgängig</strong> an (auch <kbd>Strg</kbd>+<kbd>Z</kbd>).</li>
-<li><strong>Text in Screenshots</strong> wird immer sofort und lokal erkannt (die Bildschirmtext-Erkennung).</li>
-<li><strong>Mit dem Transkript gespeichert und kopiert:</strong> Die Transkriptdatei und <strong>Gesamtes Transkript kopieren</strong> enthalten jeden Eintrag zu seiner Zeit, zwischen zwei Linien und gekennzeichnet mit <em>ADDITIONAL INFORMATION · TEXT</em> oder <em>· SCREENSHOT (OCR)</em>, mit dem Hinweis, dass der Text nicht gesprochen, sondern als Material hinzugefügt (oder in einem hinzugefügten Screenshot erkannt) wurde, damit eine spätere Auswertung ihn nicht für Gesprochenes hält. Die Screenshots selbst werden im Unterordner <code>Add. Info</code> des Besprechungsordners aufbewahrt. Die Einträge helfen auch der Zusammenfassung bei Namen und Begriffen.</li>
-<li>Die Einträge gehören zur aktuellen Besprechung: Was vor dem Start hinzugefügt wird, steht am Anfang der nächsten Aufnahme, was nach Stopp hinzugefügt wird, an ihrem Ende; <strong>AC</strong> oder der nächste Start nach einer gespeicherten Aufnahme beginnt leer.</li></ul></section>
-
-<section id="screens"><h2>Auch den Bildschirm aufnehmen</h2>
-<p class="intro">Nützlich, wenn Folien, Tabellen oder Chats gezeigt werden, die nicht gesprochen werden.</p>
-<div class="split"><div>
-<ul><li><strong>Einschalten:</strong> In der Steuerzeile gibt es ein kleines Monitor-Symbol pro angeschlossenem Bildschirm (höchstens vier), standardmäßig grau, mit der Nummer des Bildschirms darin. Zeigt der Mauszeiger auf ein Symbol, erscheint seine Nummer in der Mitte dieses Bildschirms, sodass Sie sehen, welchen Bildschirm ein Klick wählen würde. Klicken Sie vor oder während einer Aufnahme auf die Bildschirme, die aufgenommen werden sollen: Das Symbol wird blau, und die Nummer dieses Bildschirms erscheint kurz in seiner Mitte, sodass Sie sehen, welcher Bildschirm aufgenommen wird. Jede Kombination ist möglich; ein zweiter Klick schaltet einen Bildschirm wieder aus.</li>
-<li><strong>Was passiert:</strong> Alle 15 Sekunden wird ein Bild jedes gewählten Bildschirms gespeichert, aber nur, wenn sich etwas geändert hat.</li>
-<li><strong>Bildschirmtext:</strong> Der sichtbare Text wird lokal gelesen (OCR) und als <code>&lt;Name&gt;.screen-ocr.txt</code> gespeichert. Neuer Text eines Bildschirms erscheint außerdem zu seiner Zeit im Transkript (graues Feld <em>Bildschirmtext · Bildschirm n</em>; in der Transkriptdatei und in Kopien ein Block <em>SCREEN TEXT · SCREEN n (OCR)</em> mit dem Hinweis, dass er nicht gesprochen wurde). Er fließt als zusätzliche Quelle in die Zusammenfassung ein, nie als gesprochene Aussage.</li>
-<li><strong>Video:</strong> Nach Stopp werden die Bilder zu einem H.265-Video mit demselben Namen.</li>
-<li><strong>Platz sparen:</strong> Optional werden die Einzelbilder gelöscht, sobald das Video fertig ist.</li></ul></div>
-<figure><a href="images/screen-settings-de.png"><img class="shot" width="866" height="608" src="images/screen-settings-de.png" alt="Einstellungen › Bildschirme: Intervall, Qualität, Video, Bildschirmtext."></a><figcaption>Einstellungen › Bildschirme: Intervall, Qualität, Video, Bildschirmtext.</figcaption></figure></div>
-<p class="note"><strong>Hinweis:</strong> Bildschirmbilder können vertrauliche Inhalte anderer Fenster zeigen. Sie verlassen Ihren Computer nicht, werden aber unverschlüsselt im Aufnahmeordner gespeichert.</p></section>
-
-<section id="models"><h2>Modelle: welches wofür?</h2>
-<p class="intro">Modelle werden mit den Chips unten im Fenster gewählt. Der Punkt zeigt den Zustand (grün bereit, amber lädt, grau nicht installiert); ein Klick öffnet die Liste: zuerst installierte Modelle, dann die zum Herunterladen, jeweils mit Qualität, Geschwindigkeit und Größe.</p>
-<div class="split"><div>
-<table><tr><th>Ich möchte …</th><th>Dann nehme ich …</th></tr>
-<tr><td>Deutsch und Englisch in der Originalsprache</td><td><strong>Parakeet Ultra</strong> (Standard, 25 Sprachen, enthalten).</td></tr>
-<tr><td>Alles auf Englisch</td><td><strong>Whisper Medium</strong> (genauer) oder <strong>Whisper Base</strong> (kleiner, schneller). Beide übersetzen ins Englische.</td></tr>
-<tr><td>99 Sprachen, Originalsprache</td><td><strong>Whisper Large v3</strong> (1,1 GB Download): das größte Modell, behält die Originalsprache; auf der CPU meist langsamer als Echtzeit, eine GPU hilft.</td></tr>
-<tr><td>30 Sprachen, Genauigkeit vor Tempo</td><td><strong>Qwen3-ASR 1.7B</strong> (optionaler Download, läuft abschnittsweise).</td></tr>
-<tr><td>14 Sprachen, hohe Genauigkeit</td><td><strong>Cohere Transcribe 2</strong> (optionaler Download, 2,4 GB, läuft abschnittsweise; eine Grafikkarte macht es viel schneller). Deutsch und Englisch sind enthalten, Russisch und Ukrainisch nicht.</td></tr>
-<tr><td>Dieselben 14 Sprachen, kleiner</td><td><strong>Cohere Transcribe 2 Nano</strong> (optionaler Download, 0,5 GB): das kleine Modell von Cohere Transcribe 2, etwa ein Viertel so groß, lädt daher schneller und braucht weniger Speicher. Nach Coheres eigenen Angaben etwas weniger genau als Cohere 2; hier nicht gemessen.</td></tr>
-<tr><td>Sehr klein und schnell, oder eine seltene Sprache</td><td><strong>TinyASR</strong> (optionaler Download, etwa 30 bis 40 MB je Sprachpaket, 74 Sprachen, Originalsprache, läuft auf der CPU). Unter <strong>Sprachen …</strong> wählen Sie die Sprachen Ihrer Besprechungen: Nur deren Pakete werden heruntergeladen, und ein Paket kommt erst in den Arbeitsspeicher, wenn seine Sprache zum ersten Mal zu hören ist. Wählen Sie nur, was Sie brauchen, dann wird die Sprache sicherer erkannt. Die veröffentlichte Genauigkeit liegt unter der größerer Modelle.</td></tr>
-<tr><td>Sehr geringe Verzögerung, Fachbegriffe</td><td><strong>Nemotron 3.5</strong> (Streaming; nutzt das Glossar schon beim Zuhören).</td></tr>
-<tr><td>Die NVIDIA-Standardalternative</td><td><strong>Parakeet TDT v3</strong>.</td></tr></table>
-<p>Während einer laufenden oder pausierten Aufnahme ist das Transkriptionsmodell gesperrt; drücken Sie zuerst Stopp. Die Balken im Menü sind grobe relative Orientierung; <em>Über die Bewertungen &amp; genauen Modelldateien</em> nennt Quellen und genaue Varianten.</p></div>
-<figure><a href="images/model-menu-light-de.png"><img class="shot" width="618" height="640" src="images/model-menu-light-de.png" alt="Das Menü zur Wahl eines Transkriptionsmodells."></a><figcaption>Das Menü zur Wahl eines Transkriptionsmodells.</figcaption></figure></div>
-<h3>Herunterladen und löschen</h3>
-<ul><li>Enthalten: <strong>Parakeet Ultra</strong> (Transkription), <strong>Qwen3.5 2B</strong> (Zusammenfassung), <strong>TranslateGemma 4B</strong> (Übersetzung) und ein kleiner Sprachdetektor für Whisper. Alle anderen Modelle sind optionale Downloads. Empfohlen: Parakeet Ultra oder, sehr klein und schnell, TinyASR für die Transkription, TranslateGemma 4B und für Zusammenfassungen Qwen3.5 9B. In den Einstellungen und in den Modellmenüs steht das verwendete Modell ganz oben, dann die empfohlenen, dann die übrigen heruntergeladenen; unter einer dünnen Linie die noch nicht heruntergeladenen auf grauem Hintergrund; die Kennzeichen lauten Aktiv, Empfohlen und Enthalten (kommt mit der App) oder Installiert (heruntergeladen).</li>
-<li><strong>Herunterladen:</strong> Klicken Sie auf ein Modell mit „Nicht installiert · klicken, um … herunterzuladen“. Pause behält die Teildatei, Fortsetzen macht weiter. Jede Datei wird per SHA-256 geprüft. Nur das Herunterladen braucht Internet.</li>
-<li><strong>Löschen:</strong> Das Papierkorbsymbol fragt mit Name und Größe nach. Das Standardmodell und das verwendete Transkriptionsmodell können nicht gelöscht werden.</li>
-<li>Updates lassen vorhandene Modelle und Einstellungen unverändert.</li></ul>
-<figure><a href="images/models-settings-de.png"><img class="shot" width="866" height="608" src="images/models-settings-de.png" alt="Einstellungen › Modelle: ein Reiter pro Modellart, mit Herunterladen und Löschen."></a><figcaption>Einstellungen › Modelle: ein Reiter pro Modellart, mit Herunterladen und Löschen.</figcaption></figure></section>
-
-<section id="settings"><h2>Einstellungen im Überblick</h2>
-<p class="intro">Die Zahnrad-Schaltfläche öffnet die <strong>Einstellungen</strong>: Seiten in vier Gruppen. Änderungen gelten mit <strong>Übernehmen</strong>.</p>
-<table><tr><th>Gruppe · Seite</th><th>Was Sie dort einstellen</th></tr>
-<tr><td><strong>Programm</strong> · Allgemein</td><td>Farbschema <strong>A · Orange / Blau</strong> (Standard), <strong>B · Schwarz / Grau</strong> oder <strong>C · Petrol / Amber</strong>, jeweils Hell, Dunkel oder Windows-Einstellung; <strong>Fensteraufbau</strong> Mosaik (Standard) oder Blatt, siehe <a href="#window">Das Fenster</a> (alle Schemata mit weißem oder dunkelgrauem Kopfbereich; die Titelleiste zeigt nur den Programmnamen; das Programmsymbol hat keinen Hintergrund und nutzt nur die Farben des Schemas); <strong>Programmsprache</strong> Englisch oder Deutsch: alle Texte des Programms, Scribe Helper und diese Anleitung, sofort umgeschaltet (eine neue Kopie startet auf einem deutschen Windows auf Deutsch, sonst auf Englisch); Start mit Windows (standardmäßig aus; startet ohne Aufnahme im Infobereich); automatisch nach Updates suchen (einmal täglich, standardmäßig aus); der Ordner für Transkripte, Zusammenfassungen und MP3; <strong>Abstände</strong> Normal oder <strong>Kompakt</strong> (kleinere Abstände und Zeilen in allen Fenstern, mehr Platz für das Transkript; Standard einer neuen Kopie); <strong>Diagnose kopieren</strong> legt Version, Darstellung und die letzten Fehlerzeilen in die Zwischenablage, ohne Transkripte oder Namen, zum Beispiel für eine Fehlermeldung. <strong>Info</strong> unten zeigt Version, Ordner, alle Tastenkürzel und die Lizenzen. Alle Fenster folgen der in Windows eingestellten Textgröße.</td></tr>
-<tr><td><strong>Aufnahme</strong> · Aufnahme</td><td>TXT und MP3 speichern, Länge der Dateiteile, optionaler Mikrofon-Hochpass, Pegelanpassung und Echoentfernung (sie wirken nur auf die Transkription, nicht auf die MP3), das Aufnahmeangebot beim Anrufbeginn sowie das Wachhalten des PCs während der Aufnahme.</td></tr>
-<tr><td><strong>Aufnahme</strong> · Besprechungszusammenfassung</td><td>Gesamtzusammenfassung nach Stopp und Ihre eigenen Schreibanweisungen.</td></tr>
-<tr><td><strong>Aufnahme</strong> · Sprecher</td><td>Sprechererkennung ein/aus, graue Namensvorschläge, die Stimmprofile mit ihren gelernten Abschnitten und Ausschnitten.</td></tr>
-<tr><td><strong>Aufnahme</strong> · Bildschirme</td><td>Intervall (2 s bis 2 Min.), JPEG-Qualität, Bildschirmtext, Video und seine Qualität, optional Bilder nach dem Video löschen.</td></tr>
-<tr><td><strong>Aufnahme</strong> · Glossar</td><td>Eigene Begriffe und Namen, einer pro Zeile, in <code>Portable/glossary.txt</code>. Nemotron nutzt sie beim Zuhören; bei den anderen Modellen wird der fertige Text von Diktaten, Besprechungen und Dateien mit ihnen verglichen. <strong>Glossar verwenden</strong> ganz oben schaltet das für alles aus; Ihre Begriffe bleiben gespeichert.</td></tr>
-<tr><td><strong>Diktat</strong> · Diktat</td><td>Tastenkürzel mit Prüfung, ob sie frei sind, ihr Verhalten, Zögerlaute, Leerzeichen und Enter nach dem Einfügen, Stummschalten der Lautsprecher, Töne, der Countdown und wie lange der Verlauf aufbewahrt wird.</td></tr>
-<tr><td><strong>Diktat</strong> · Prompts &amp; Stil</td><td>Die sechs Prompts des Menüs (jeder mit eigenem Enter-Schalter), Ihr Schreibstil und wann das Zusammenfassungsmodell entladen wird.</td></tr>
-<tr><td><strong>Diktat</strong> · Diktatverlauf</td><td>Jedes Diktat: abspielen, Text und Ergebnis kopieren, mit einem anderen Prompt umschreiben.</td></tr>
-<tr><td><strong>Modelle</strong> · Transkription</td><td>Das Transkriptionsmodell, seine Parameter, <strong>Prozessor</strong> (Auto, CPU, GPU) und <strong>Speicherreservierung</strong> (Rechenschritte von Parakeet und Nemotron, standardmäßig 16.384; weniger Schritte reservieren weniger Speicher, der Text bleibt gleich). <strong>Auf Standard zurücksetzen</strong> setzt nur das gewählte Modell zurück.</td></tr>
-<tr><td><strong>Modelle</strong> · Zusammenfassung</td><td>Das Modell für Zusammenfassungen und Diktat-Prompts, Kontextgröße (8.192 Token; 16.384 und 32.768 brauchen mehr RAM), <strong>Prozessor</strong> (Auto heißt hier CPU), <strong>Verarbeitungsintensität</strong> und <strong>Nachdenken</strong> (standardmäßig aus).</td></tr>
-<tr><td><strong>Modelle</strong> · Übersetzung</td><td><strong>Prozessor</strong> (Auto nutzt eine Vulkan-GPU, wenn vorhanden, sonst die CPU) und <strong>Verarbeitungsintensität</strong>.</td></tr></table>
-<p>Das Programm, Scribe Helper und diese Anleitung gibt es auf Englisch (Standard) und Deutsch (Einstellungen › Allgemein › Programmsprache). Zusammenfassungen und Übersetzungen können in vielen Sprachen geschrieben werden.</p>
-<div class="pair"><figure><a href="images/settings-de.png"><img class="shot" width="866" height="608" src="images/settings-de.png" alt="Einstellungen: die Seiten in vier Gruppen, hier Allgemein."></a><figcaption>Einstellungen: die Seiten in vier Gruppen, hier Allgemein.</figcaption></figure><figure><a href="images/summary-settings-de.png"><img class="shot" width="866" height="608" src="images/summary-settings-de.png" alt="Einstellungen: lokale Parameter der Zusammenfassung (dunkler Modus)."></a><figcaption>Einstellungen: lokale Parameter der Zusammenfassung (dunkler Modus).</figcaption></figure></div></section>
-
-<section id="files"><h2>Wo sind meine Dateien?</h2>
-<p class="intro">Alles liegt neben der Anwendung; nichts wird installiert oder in eine Cloud kopiert.</p>
-<h3>Alle Besprechungen durchsuchen</h3>
-<p>Die Lupe im Kopfbereich (erweiterte Ansicht) oder <strong>Strg+F</strong> durchsucht alle gespeicherten Besprechungen: Transkripte, Übersetzungen, Zusammenfassungen, Bildschirmtext und Themen. Gefunden wird eine Besprechung, wenn alle eingegebenen Wörter in einem ihrer Texte vorkommen; Wörter in Anführungszeichen werden als Wendung gesucht. Die neuesten Besprechungen stehen oben, rechts sehen Sie die Stellen mit markierten Wörtern. <strong>Text öffnen</strong> und <strong>Ordner öffnen</strong> führen zu den Dateien. Die Suche läuft auf diesem PC und verändert nichts.</p>
-<figure><a href="images/search-de.png"><img class="shot" width="814" height="531" src="images/search-de.png" alt="Alle Besprechungen durchsuchen: links die gefundenen Besprechungen, rechts die Stellen."></a><figcaption>Alle Besprechungen durchsuchen: links die gefundenen Besprechungen, rechts die Stellen.</figcaption></figure>
-<h3>Dateien und Ordner</h3>
-<table><tr><th>Datei oder Ordner</th><th>Inhalt</th></tr>
-<tr><td>Portable/Transcripts</td><td>Ein Ordner pro Besprechung, benannt nach Datum, Uhrzeit und Thema, mit der Dauer der Besprechung am Ende, zum Beispiel <code>…_Atlas (75 min)</code> (nach Stopp angehängt, sobald die Dateien vollständig sind). Eine Aufnahme aus mehreren Teilen hat Dateien mit <code>_part1-3</code>, <code>_part2-3</code>, <code>_part3-3</code> am Ende (Teil n von allen; während der Aufnahme einfach <code>_part1</code>, <code>_part2</code>); eine Aufnahme aus einem Teil hat keine Teilnummer. Jeder Teil hat <code>.mp3</code> (Mikrofon links, Computer-Audio rechts), das Transkript <code>.txt</code> und die Übersetzung <code>.txt</code> mit dem Kurznamen des Modells am Ende (zum Beispiel <code>_ParakeetU.txt</code>, <code>.translation-German_TGemma4B.txt</code>), <code>.mp4</code> (Bildschirmvideo) und eine kleine <code>.json</code>. In Zusätzliche Informationen eingefügte Screenshots liegen im Unterordner <code>Add. Info</code>. Die Zusammenfassung (<code>.summary.txt</code>), der Bildschirmtext (<code>.screen-ocr.txt</code>) und die Bildschirmbilder (beginnend mit <code>S_</code>, damit sie ans Ende sortiert werden) gibt es einmal pro Besprechung. Diktate liegen im Unterordner <code>Dictations</code>.</td></tr>
-<tr><td>Portable/tka-Scribe.json</td><td>Ihre Einstellungen. Eine beschädigte Datei wird nicht überschrieben, sondern als <code>.corrupt-…json</code> gesichert.</td></tr>
-<tr><td>Portable/glossary.txt</td><td>Ihr Glossar.</td></tr>
-<tr><td>Portable/voice-profiles.json</td><td>Stimmabdrücke der von Ihnen benannten Sprecher, mit einer kurzen Probe jeder Stimme in <code>Portable/voice-samples</code>. Proben sind Aufnahmen echter Stimmen: Behandeln Sie sie wie Ihre Aufnahmen.</td></tr>
-<tr><td>Portable/models</td><td>Die Modelle.</td></tr>
-<tr><td>Source</td><td>Quellcode und Build-Anleitung. Für die Nutzung der App nicht nötig.</td></tr>
-<tr><td>Manual</td><td>Diese Anleitung (index.html Englisch, index-de.html Deutsch).</td></tr></table>
-<h3>Lange Aufnahmen</h3>
-<p>Aufnahmen werden standardmäßig alle 30 Minuten in einen neuen Dateiteil geschnitten (30 Sekunden bis 120 Minuten). Ein Schnitt unterbricht weder Audio noch Transkription, und jeder Teil bleibt im Ordner der Besprechung. Nach dem Speichern heißen die Teile Teil n von allen: <code>…_part1-2_ParakeetU.txt</code>, <code>…_part2-2_ParakeetU.txt</code>; eine Aufnahme aus einem Teil behält keine Teilnummer (<code>…_ParakeetU.txt</code>). Während der Aufnahme liegen Arbeitsdateien (etwa 230 MB pro Stunde) im Ordner der Besprechung; nach einem Absturz stellt die App sie beim nächsten Start als MP3 wieder her.</p>
-<p>Stoppt oder hängt die Spracherkennung während einer Aufnahme (zum Beispiel nach einem Zurücksetzen des Grafiktreibers), startet die App sie neu, auf dem Prozessor, wenn der Grafikprozessor ausgefallen ist; die Audioaufnahme läuft währenddessen weiter, bis zu drei Minuten Audio warten und werden danach transkribiert, und ein Hinweis im Transkript markiert die Stelle. Einige Sekunden des gerade erkannten Satzes können fehlen. Erst wenn es dreimal scheitert, läuft die Aufnahme ohne Transkript weiter („Nur Audio“).</p>
-<h3>Aktualisieren und verschieben</h3>
-<p><strong>Nach Updates suchen</strong> neben der Version unten rechts fragt bei GitHub nach der neuesten Version von tka-Scribe (einmal täglich von selbst, wenn Sie das unter Einstellungen › Allgemein einschalten). Eine neuere Version erscheint dort farbig: Klicken Sie darauf, um die Neuerungen zu sehen, und wählen Sie <strong>Herunterladen und installieren</strong>. tka-Scribe lädt das Portable-ZIP der neuen Version (das Programm, ohne Modelle), prüft es gegen seine veröffentlichte SHA-256-Prüfsumme, schließt sich (offene Dateien werden vorher fertig), ersetzt den Ordner Program und startet neu. Nicht während einer Aufnahme. Nur die Anfrage an GitHub verlässt den Computer, keine Nutzerdaten.</p>
-<figure><a href="images/update-available-de.png"><img class="shot" width="618" height="640" src="images/update-available-de.png" alt="Eine neuere Version erscheint neben der Versionsnummer unten rechts."></a><figcaption>Eine neuere Version erscheint neben der Versionsnummer unten rechts.</figcaption></figure>
-<figure><a href="images/update-window-de.png"><img class="shot" width="514" height="491" src="images/update-window-de.png" alt="Ein Klick darauf: die Neuerungen, dann Herunterladen und installieren."></a><figcaption>Ein Klick darauf: die Neuerungen, dann Herunterladen und installieren.</figcaption></figure>
-<figure><a href="images/model-setup-de.png"><img class="shot" width="514" height="404" src="images/model-setup-de.png" alt="Erster Start des Downloads von GitHub: Parakeet Ultra oder TinyASR für die Transkription wählen; die Modelle werden einmal heruntergeladen."></a><figcaption>Erster Start des Downloads von GitHub: Parakeet Ultra oder TinyASR für die Transkription wählen; die Modelle werden einmal heruntergeladen.</figcaption></figure>
-<p>Ein Update ersetzt nur das Programm; Einstellungen, Glossar, Aufnahmen und Modelle bleiben. Mit dem vollständigen ZIP schließen Sie die App stattdessen während des Updates. Der Ordner kann jederzeit verschoben werden; nur „Mit Windows starten“ muss erneut eingeschaltet werden. Version und Build-Zeit stehen unten rechts im Fenster, im Änderungsprotokoll, hier und in den ZIP-Namen.</p></section>
-
-<section id="faq"><h2>Häufige Fragen</h2>
-<table><tr><th>Problem</th><th>Lösung</th></tr>
-<tr><td>„Windows did not allow tka-Scribe to start“</td><td>Eine Schutzregel hat die Programmdatei blockiert: Firmenrichtlinien, das Virenschutzprogramm oder ein Ordner, in dem keine Programme laufen dürfen. Entpacken Sie das ZIP in einen lokalen Ordner (zum Beispiel C:\Tools\tka-Scribe), sehen Sie unter Windows-Sicherheit › Schutzverlauf nach oder fragen Sie Ihre IT-Abteilung. Details: %LOCALAPPDATA%\tka-Scribe\launcher-errors.txt.</td></tr>
-<tr><td>Es erscheint kein Text</td><td>Prüfen Sie, ob die Quelle angehakt, das richtige Gerät gewählt ist und die Pegelanzeige sich bewegt. Beim allerersten Start können Laden und Geschwindigkeitsprüfung einige Minuten dauern. Zeigt das Fenster <em>● Kein Transkript</em>, klicken Sie im Hinweis auf <em>Erkennung neu starten</em> oder auf Pause und Fortsetzen.</td></tr>
-<tr><td>Computer-Audio fehlt</td><td>Das Gerät unter <strong>Computer-Audio</strong> muss das sein, über das die Besprechung abgespielt wird. Im Zweifel „Windows-Standardgerät“ wählen.</td></tr>
-<tr><td>Wo ist „Alles löschen“?</td><td>Das ist die Schaltfläche <strong>AC</strong> in den Transkriptwerkzeugen, neben dem Kopiersymbol.</td></tr>
-<tr><td>„Kein Modell ausgewählt“</td><td>Das Zusammenfassungsmodell ist nicht installiert. Laden Sie eines über den Zusammenfassungs-Chip herunter und wählen Sie es.</td></tr>
-<tr><td>Die Zusammenfassung ist in der falschen Sprache</td><td>Mit „Auto“ gewinnt die überwiegende Sprache. Wählen Sie eine feste Sprache und führen Sie <strong>Alles neu erstellen</strong> aus.</td></tr>
-<tr><td>Alles ist auf Englisch</td><td>Whisper-Modelle übersetzen immer ins Englische. Für die Originalsprache wählen Sie Parakeet oder Nemotron. Ist die Programmoberfläche englisch: Einstellungen › Allgemein › Programmsprache.</td></tr>
-<tr><td>Ein Diktat-Prompt dauert lange</td><td>Der Fortschrittsbalken zeigt die Schätzung. Das schnelle Zusammenfassungsmodell ist am schnellsten; mittel ist ein guter Kompromiss für Prompts.</td></tr>
-<tr><td>„Arbeitsspeicher ist knapp“ in der Statuszeile</td><td>Bevor ein Modell geladen wird, vergleicht die App seinen geschätzten Speicherbedarf mit dem freien Speicher dieses PCs. Schließen Sie andere Programme oder wählen Sie unter Einstellungen › Modelle ein kleineres Modell; die Modellkarten sagen auch, wenn ein Modell für diesen PC groß ist. Das Laden geht trotzdem weiter, nur langsamer.</td></tr>
-<tr><td>Es ist langsam</td><td>Modelle teilen sich CPU und RAM. Wählen Sie die schnelle Zusammenfassungsstufe, ein längeres Intervall oder einen kleineren Kontext.</td></tr>
-<tr><td>Die App ist verschwunden</td><td>Sie läuft im Infobereich. Doppelklicken Sie auf das Symbol oder starten Sie die EXE erneut.</td></tr>
-<tr><td>Ein Bluetooth-Gerät ist ausgefallen</td><td>Die App versucht, die Verbindung wiederherzustellen. Verlorenes Audio kommt nicht zurück.</td></tr></table></section>
-
-<section id="technical"><h2>Für Fortgeschrittene: Whisper und Technik</h2>
-<p class="intro">Hintergrund zu den englischen Übersetzungsmodellen und zur Leistungsprüfung.</p>
-<ul><li>Whisper Medium (Q4_1) und Whisper Base (Q5_1) erkennen die Ausgangssprache und übersetzen abschnittsweise ins Englische. Medium nutzt Abschnitte bis 6 s, Base 4 s. Whisper Large v3 (Q5_0) transkribiert in der Originalsprache, in Abschnitten bis 10 s.</li>
-<li>Ein lokaler Silero-VAD-Sprachdetektor prüft vor jeder Übersetzung, ob Sprache vorhanden ist; Stille und Marker wie [BLANK_AUDIO] werden verworfen. Lange oder sich wiederholende Ausgaben werden einmal mit einer Beam Search nachgeprüft.</li>
-<li>Bei der ersten Nutzung pro Modell, PC und Treiber misst die App CPU- und Vulkan-Varianten mit eingebauter künstlicher Sprache und merkt sich die schnellste. Fällt die GPU aus, wechselt die App zur CPU. Das Ergebnis liegt unter <code>Program/diagnostics</code>.</li>
-<li>Größere Fenster geben mehr Kontext, aber mehr Verzögerung; mehr CPU-Threads teilen sich die Rechenleistung mit der Besprechungszusammenfassung.</li></ul>
-<div class="pair"><figure><a href="images/whisper-main-de.png"><img class="shot" width="636" height="640" src="images/whisper-main-de.png" alt="Whisper: die Ausgabe ist deutlich als englische Übersetzung gekennzeichnet."></a><figcaption>Whisper: die Ausgabe ist deutlich als englische Übersetzung gekennzeichnet.</figcaption></figure><figure><a href="images/whisper-settings-de.png"><img class="shot" width="866" height="608" src="images/whisper-settings-de.png" alt="Fenster, Pausengrenze und CPU-Threads gehören zum Whisper-Modell."></a><figcaption>Fenster, Pausengrenze und CPU-Threads gehören zum Whisper-Modell.</figcaption></figure></div></section>
-
-<section id="helper"><h2>Scribe Helper: die App fragen</h2>
-<p class="intro">Ein kleiner Hilfe-Chat für Fragen wie „Wie starte ich die Übersetzung?“ oder „How do I turn a dictation into an e-mail?“.</p>
-<div class="split"><div><ul><li><strong>Öffnen:</strong> Klicken Sie auf den kleinen Pixel-Roboter (klein gehalten, damit er nicht ablenkt; beim Darüberfahren erscheint nur die Hand als Mauszeiger, ohne Rahmen). Er blinzelt ab und zu; etwa jede halbe Minute geht er langsam ans andere Ende seiner kleinen Linie, zeigt eine kleine Sprechblase mit einem Fragezeichen, die aus seinem Kopf zu kommen scheint, und winkt. Hin und wieder hüpft er, schaut sich um, wackelt mit der Antenne, döst ein oder tanzt; etwa alle zwei Minuten zeigt er abwechselnd ein besonderes Kunststück: Er stolpert und klopft sich den Staub ab, hat eine Idee (eine Glühbirne), kritzelt eine Notiz, kickt einen Ball, öffnet einen Schirm gegen eine Regenwolke, beamt sich ans andere Ende und zurück, springt Seil, jagt eine Fliege, gießt eine kleine Pflanze, bis sie blüht, wirft einen Papierflieger oder spielt ein Lied auf seiner Gitarre (nur mit eingeschalteten Windows-Animationen). Der Chat öffnet sich direkt über der Figur im Hauptfenster und bleibt so mit dem Fenster auf seinem Bildschirm.</li>
-<li><strong>Fragen:</strong> Geben Sie eine Frage ein und drücken Sie <kbd>Enter</kbd>, oder klicken Sie auf eine der Beispielfragen. Die Antwort erscheint, während sie geschrieben wird; <strong>Stopp</strong> oder <kbd>Esc</kbd> hält sie an. <strong>✕</strong>, ein zweites <kbd>Esc</kbd> oder ein weiterer Klick auf die Figur schließt den Chat; beim nächsten Öffnen beginnt ein neues, leeres Gespräch. Rückfragen wie „und auf Englisch?“ beziehen sich auf die vorige Antwort.</li>
-<li><strong>Wie er antwortet:</strong> Die App sucht die passenden Einträge ihrer eingebauten Hilfenotizen (ein erweitertes internes Handbuch kurzer, geprüfter Antworten, in der Programmsprache) und das lokale Zusammenfassungsmodell antwortet nur daraus, in der Sprache Ihrer Frage. Die Zeile unter der Eingabe nennt die verwendeten Notizen. Nichts verlässt Ihren Computer.</li>
-<li><strong>Einstellungen:</strong> Der Helfer weiß, was auf diesem PC eingestellt ist (er liest die Konfigurationsdatei tka-Scribe.json), zum Beispiel die Diktat-Tastenkürzel, wie oft Bildschirmbilder gespeichert werden oder wie lang ein Aufnahmeteil ist. Geht es in der Antwort um eine Einstellung, öffnet <strong>Zur Einstellung</strong> darunter die Einstellungen auf der passenden Seite.</li>
-<li><strong>Quelle prüfen:</strong> Unter jeder Antwort zeigt <strong>Hilfenotiz anzeigen</strong> die geprüfte Notiz, aus der die Antwort stammt, im Wortlaut.</li>
-<li><strong>Kleine Modelle:</strong> Mit einem Zusammenfassungsmodell unter 6 Milliarden Parametern (Qwen3.5 2B, enthalten, oder 4B) sagt der Kopf des Chats, dass Fehler wahrscheinlicher sind; Qwen3.5 9B oder größer antwortet zuverlässiger.</li>
-<li><strong>Ohne Zusammenfassungsmodell</strong> wird die am besten passende Hilfenotiz im Wortlaut gezeigt. Fragen, die nicht das Programm betreffen, erhalten eine kurze Antwort, dass der Helfer nur Fragen zu tka-Scribe beantwortet, mit einer witzigen Bemerkung. Das Öffnen des Helfers lädt das Zusammenfassungsmodell (sein Chip unten zeigt den Zustand wie die anderen Modell-Chips); das Schließen entlädt es wieder, sofern die Zusammenfassung es nicht nutzt.</li></ul></div>
-<figure><a href="images/helper-chat-de.png"><img class="shot" width="618" height="640" src="images/helper-chat-de.png" alt="Scribe Helper im Hauptfenster über seiner Figur, mit einer Frage, seiner Antwort und der zugehörigen Hilfenotiz (Beispielantwort)."></a><figcaption>Scribe Helper im Hauptfenster über seiner Figur, mit einer Frage, seiner Antwort und der zugehörigen Hilfenotiz (Beispielantwort).</figcaption></figure></div>
-<p class="note"><strong>Grenzen:</strong> Die Antworten sind KI-Text aus den Hilfenotizen. Gemessen mit dem enthaltenen schnellen Modell (Qwen3.5 2B) auf dem Entwicklungs-PC: erste Wörter nach 3 bis 7 Sekunden; die Antworten hielten sich an die Notizen, übersetzte Antworten veränderten aber manchmal Details. Ob das kleine Modell die aktuellen Einstellungswerte richtig wiedergibt, wurde nicht gemessen; ebenso wenig die Antwortqualität mit den deutschen Hilfenotizen. Hilfenotiz anzeigen gibt den genauen Wortlaut; die Anleitung ist die Referenz. Die größeren Zusammenfassungsmodelle wurden für Hilfeantworten nicht geprüft.</p></section>
-
-<section id="terms"><h2>Begriffe</h2>
-<p class="intro">Dasselbe Wort bedeutet überall dasselbe: in der App, im Menü des Infobereichs und in dieser Anleitung.</p>
-<table><tr><th>Begriff</th><th>Bedeutung</th></tr>
-<tr><td>Aufnahme starten</td><td>Startet eine Besprechung: Audio, Transkript und, falls eingeschaltet, Bildschirme und Zusammenfassung. Schaltfläche und Infobereich-Menü verwenden dieselben Worte.</td></tr>
-<tr><td>Transkription</td><td>Sprache in Text verwandeln. Das <strong>Transkriptionsmodell</strong> (Parakeet, Nemotron, Whisper …) macht das; Einstellungen › Modelle › Transkription wählt es.</td></tr>
-<tr><td>Zusammenfassungsmodell</td><td>Das lokale Sprachmodell für die Besprechungszusammenfassung und die Diktat-Prompts; gewählt mit dem Zusammenfassungs-Chip oder unter Einstellungen › Modelle › Zusammenfassung.</td></tr>
-<tr><td>Besprechungszusammenfassung</td><td>Die laufende Zusammenfassung einer Aufnahme, angezeigt in der Zusammenfassungsspalte.</td></tr>
-<tr><td>Übersetzungsmodell</td><td>TranslateGemma, das das Transkript in die Übersetzungsspalte übersetzt.</td></tr>
-<tr><td>Bildschirme</td><td>Aufnahme der gewählten Bildschirme während einer Aufnahme (Monitor-Symbole in der Steuerzeile): Bildschirmbilder, Bildschirmtext und ein optionales Video.</td></tr>
-<tr><td>AC · Alles löschen</td><td>Die Schaltfläche AC leert das Transkript und beginnt eine neue Besprechung.</td></tr>
-<tr><td>Diktatverlauf</td><td>Alle gespeicherten Diktate mit Audio, Text und Ergebnis (Einstellungen › Diktatverlauf).</td></tr>
-<tr><td>Sprecher</td><td>Sprechererkennung: wer wann gesprochen hat, als Sprecher 1, 2, 3 … oder mit Namen.</td></tr>
-<tr><td>Anleitung</td><td>Diese Anleitung; der gleichnamige Ordner Manual liegt neben Portable.</td></tr>
-<tr><td>Scribe Helper</td><td>Die kleine Figur oben rechts vor dem Schalter Einfach/Erweitert: ein Hilfe-Chat, der Fragen zur Bedienung der App beantwortet.</td></tr>
-<tr><td>Zusammenführen mit …</td><td>Einstellungen › Sprecher: Zwei Profile derselben Person, unterschiedlich aufgenommen, werden zu einer Person mit mehreren Varianten.</td></tr></table></section>
-
-<section id="limits"><h2>Grenzen und Datenschutz</h2>
-<ul><li>Transkripte, Zusammenfassungen, Übersetzungen und umgeschriebene Diktate sind KI-Ergebnisse und können Wörter, Sprachen oder Fakten falsch wiedergeben. Prüfen Sie wichtige Aussagen am Original.</li>
-<li>Audio, Text, Bilder und Zusammenfassungen verlassen den Computer nicht; das Internet wird nur für Modell-Downloads und die Update-Prüfung gebraucht (eine Anfrage an GitHub ohne Nutzerdaten). Technische Diagnosedaten enthalten Metadaten, keine Transkripte oder Audio. Aufnahmen sind dennoch persönliche Dateien.</li>
-<li>Der Speicherbedarf eines Modells ist eine Schätzung (Modelldatei plus Laufzeit und Kontext), keine Messung; die Warnung ist ein Hinweis, keine Grenze.</li>
-<li>Die Zeitschätzung beim Diktat ist eine Orientierung aus der Textlänge, keine Messung Ihres PCs.</li>
-<li>Das Stummschalten der Lautsprecher ändert die Windows-Lautstärke des Standard-Ausgabegeräts; wird das Programm während eines Diktats gewaltsam beendet, schalten Sie den Ton in Windows wieder ein.</li>
-<li>Gerätefehler können Lücken im Audio hinterlassen. Gleichzeitig laufende Modelle konkurrieren um CPU und RAM.</li>
-<li>Die deutsche Oberfläche übersetzt die angezeigten Texte über ein Wörterbuch; gespeicherte Dateien (Transkript-Kopfzeilen, Dateinamen) bleiben englisch, und wenige seltene Meldungen können englisch erscheinen.</li>
-<li>Getestet unter Windows 11 x64. Andere Windows-Versionen, andere Grafikkarten und ein längerer Praxistest mit einer echten Besprechung für diese Version wurden nicht geprüft.</li></ul></section>
-
-<footer>v0.15.6.0 2026-12-31 12:00 CET · Europa/Berlin · Offline-Dokument ohne externe Schriften oder Skripte. Bilder und Diagramme sind echte Aufnahmen der Oberfläche dieses Builds mit Beispieltext.</footer></main></body></html>
+:root{color-scheme:light dark;--base:#F5F5F5;--card:#FFFFFF;--elevated:#EBEBEB;--ink:#141414;--muted:#595959;--border:#D4D4D4;--line:#E0E0E0;--accent:#026FA9;--accent-muted:#E0F2FE;--accent-text:#025E90;--amber-muted:#FFEDD5;--amber-text:#9A3412}
+@media(prefers-color-scheme:dark){:root{--base:#121212;--card:#1A1A1A;--elevated:#242424;--ink:#F0F0F0;--muted:#A0A0A0;--border:#333333;--line:#2E2E2E;--accent-muted:#0D2538;--accent-text:#55B5E7;--amber-muted:#2E160B;--amber-text:#F0AC82}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--base);color:var(--ink);font:16px/1.6 "Segoe UI Variable Text","Segoe UI",sans-serif}
+a{color:var(--accent-text)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.shell{display:grid;grid-template-columns:272px minmax(0,1fr);min-height:100vh}
+/* left column */
+.side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:16px 0 12px;border-right:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;padding:0 16px 12px;font-weight:600;color:var(--ink);text-decoration:none}
+.search{margin:0 16px 8px;position:relative}
+.search input{width:100%;height:36px;padding:0 10px;font:inherit;font-size:15px;color:var(--ink);background:var(--card);border:1px solid var(--muted);border-radius:6px}
+.search input::placeholder{color:var(--muted);opacity:1}
+.scroll{overflow-y:auto;flex:1;padding:0 16px 8px}
+.scroll h2{font-size:13px;font-weight:600;color:var(--muted);margin:10px 0 1px;line-height:20px}
+.scroll ul{list-style:none;margin:0;padding:0}
+.scroll li a{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:27px;padding:2px 10px;margin-left:8px;border-radius:6px;color:var(--ink);text-decoration:none;font-size:15px;line-height:22px}
+.scroll li a:hover{background:var(--elevated)}
+.scroll li a[aria-current]{background:var(--accent-muted);color:var(--accent-text);font-weight:600}
+.scroll small{font-size:12px;font-weight:400;color:var(--muted)}
+.hits a{flex-direction:column;align-items:flex-start!important;gap:0!important;margin-left:0!important}
+.hits p{margin:10px;color:var(--muted);font-size:14px}
+footer{max-width:960px;margin:14px auto 0;font-size:12px;color:var(--muted)}
+.foot{padding:8px 16px 0;border-top:1px solid var(--line);font-size:12px;color:var(--muted);line-height:18px}
+.menu{display:none}
+/* page */
+main{padding:20px 24px 40px;min-width:0}
+.page{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:32px 40px 24px;max-width:960px;margin:0 auto;scroll-margin-top:24px}
+.js .page{display:none}.js .page.on{display:block}
+.where{font-size:13px;color:var(--muted);margin:0 0 4px}
+h1{font-size:30px;line-height:1.2;letter-spacing:-.01em;margin:0 0 8px;text-wrap:balance}h1:focus{outline:none}
+.lead{font-size:18px;line-height:1.5;color:var(--muted);margin:0 0 20px;max-width:62ch}
+.page h2{font-size:20px;line-height:1.3;margin:36px 0 8px;scroll-margin-top:20px}
+.page h3{font-size:16px;margin:20px 0 4px}
+.page p,.page li{max-width:68ch}.page li{margin:6px 0}
+.jump{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 8px;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:14px}
+.jump span{color:var(--muted)}
+kbd{font:600 13px/1 "Segoe UI",sans-serif;border:1px solid var(--border);border-bottom-width:2px;border-radius:4px;padding:3px 6px;background:var(--elevated);white-space:nowrap}
+code{font-size:14px;background:var(--elevated);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+ol.steps{list-style:none;counter-reset:s;padding:0;margin:12px 0}
+ol.steps>li{counter-increment:s;position:relative;padding:2px 0 14px 46px;margin:0}
+ol.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;font-size:14px;display:grid;place-items:center}
+ol.steps>li:not(:last-child)::after{content:"";position:absolute;left:14px;top:34px;bottom:2px;width:2px;background:var(--line)}
+ol.steps strong{display:block}
+.box{border-radius:8px;padding:12px 16px;margin:16px 0;background:var(--accent-muted)}.box b{color:var(--accent-text)}
+.box.warn{background:var(--amber-muted)}.box.warn b{color:var(--amber-text)}
+.box p{margin:0}
+details{border-bottom:1px solid var(--line)}details:first-of-type{border-top:1px solid var(--line)}
+summary{cursor:pointer;padding:10px 4px 10px 28px;font-weight:600;list-style:none;position:relative;border-radius:4px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"";position:absolute;left:8px;top:18px;width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg)}
+details[open]>summary::before{transform:rotate(45deg);top:15px}
+summary:hover{background:var(--elevated)}
+details>div{padding:0 4px 12px 28px}details>div>:first-child{margin-top:0}
+figure{margin:16px 0}figure a{display:block;width:fit-content;max-width:100%}figure img{display:block;max-width:100%;height:auto;border:1px solid var(--border);border-radius:8px;background:#fff}
+figcaption{font-size:13px;color:var(--muted);margin-top:6px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:32px;align-items:start}
+.pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+.scroller{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:8px 0 12px}th,td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid var(--line)}th{font-size:13px;color:var(--muted);font-weight:600}
+/* tasks on the start page */
+.tasks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:8px 0}
+.tasks a{display:grid;grid-template-columns:28px 1fr;gap:2px 12px;padding:16px;border:1px solid var(--border);border-radius:8px;color:var(--ink);text-decoration:none}
+.tasks a:hover{border-color:var(--accent);background:var(--accent-muted)}
+.tasks svg{width:26px;height:26px;color:var(--accent-text);grid-row:span 2}
+.tasks strong{font-size:17px;line-height:26px}.tasks span{color:var(--muted);font-size:15px;line-height:1.45}
+.links{columns:2;column-gap:32px;list-style:none;padding:0;margin:4px 0}.links li{margin:0 0 8px;break-inside:avoid}
+/* numbered picture */
+.shot{position:relative;margin:16px 0;width:fit-content;max-width:100%}.shot img{display:block;max-width:100%;height:auto;border:1px solid var(--border);border-radius:8px}
+.pin,.legend li::before{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#141414;color:#fff;font:700 13px/1 "Segoe UI",sans-serif;border:2px solid #fff}
+.pin{position:absolute;transform:translate(-50%,-50%);cursor:pointer;padding:0}
+.pin.on{background:var(--accent)}
+.legend{list-style:none;padding:0;margin:12px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 24px}
+.legend{counter-reset:n}.legend li{counter-increment:n;position:relative;padding:8px 8px 8px 46px;border-radius:6px;margin:0}.legend li.on{background:var(--accent-muted)}.legend li::before{content:counter(n);position:absolute;left:8px;top:9px}.legend li.on::before{background:var(--accent)}
+.legend strong{display:block}
+.pager{display:flex;justify-content:space-between;gap:16px;margin-top:36px;padding-top:14px;border-top:1px solid var(--line);font-size:15px}
+.pager a{text-decoration:none}.pager a:hover{text-decoration:underline}.pager small{display:block;color:var(--muted);font-size:12px}.pager .next{text-align:right;margin-left:auto}
+@media(max-width:960px){.shell{grid-template-columns:208px minmax(0,1fr)}.brand,.scroll{padding-left:10px;padding-right:10px}.search{margin:0 10px 8px}.scroll li a{margin-left:0}main{padding:12px 12px 32px}.page{padding:24px 24px 20px}.two,.legend{grid-template-columns:minmax(0,1fr)}.two figure img{max-width:min(100%,420px)}.pin{width:18px;height:18px;font-size:10px;border-width:1px}}
+@media(max-width:620px){
+ .shell{display:block}.side{position:static;height:auto;padding:10px 0 0;border:0;border-bottom:1px solid var(--line)}
+ .brand{padding-bottom:10px}.menu{display:block;margin:0 16px 10px;height:36px;font:inherit;font-size:15px;font-weight:600;border:0;border-radius:6px;background:var(--elevated);color:var(--ink)}
+ .js .side:not(.open) .scroll{display:none}.side.open .scroll{max-height:60vh}.foot{display:none}
+ main{padding:12px}.page{padding:20px 16px}.two,.tasks,.legend{grid-template-columns:minmax(0,1fr)}.links{columns:1}h1{font-size:26px}
+}
+@media print{.side,.pager,.jump,footer{display:none}.shell{display:block}.js .page{display:block;border:0;break-after:page}details>div{display:block}}
+@media(prefers-reduced-motion:no-preference){.scroll li a,.tasks a,.legend li{transition:background-color .12s}}
+</style></head><body data-hits="Treffer" data-none="Nichts gefunden. Versuchen Sie ein anderes Wort." data-show="Inhalt anzeigen" data-hide="Inhalt ausblenden"><script>document.documentElement.classList.add("js")</script><div class="shell"><div class="side" id="side"><a class="brand" href="#overview"><svg viewBox="0 0 256 256" width="26" height="26" aria-hidden="true"><g fill="#026FA9"><rect y="68" width="40" height="120" rx="6"/><rect x="54" y="12" width="40" height="232" rx="6"/><rect x="108" y="48" width="40" height="160" rx="6"/><rect x="162" width="40" height="256" rx="6"/><rect x="216" y="80" width="40" height="96" rx="6"/></g><rect x="216" y="26" width="40" height="40" rx="6" fill="#D9530F"/></svg>Anleitung</a><div class="search"><input id="q" type="search" placeholder="Anleitung durchsuchen" aria-label="Anleitung durchsuchen" autocomplete="off"></div><button class="menu" id="menu" aria-expanded="false" aria-controls="nav">Inhalt anzeigen</button><nav class="scroll" id="nav" aria-label="Inhalt"><h2>Erste Schritte</h2><ul><li><a href="#overview">Übersicht</a></li><li><a href="#start">Schnellstart</a></li><li><a href="#window">Das Fenster</a></li></ul><h2>Besprechungen</h2><ul><li><a href="#recording">Aufnehmen</a></li><li><a href="#summary">Zusammenfassen</a></li><li><a href="#translation">Übersetzen</a></li><li><a href="#speakers">Sprecher benennen</a></li><li><a href="#screens">Bilder und Notizen</a></li></ul><h2>Diktat</h2><ul><li><a href="#dictation">Diktieren</a></li><li><a href="#dictation-options">Diktat anpassen</a></li></ul><h2>Dateien</h2><ul><li><a href="#transcribe">Dateien transkribieren</a></li><li><a href="#files">Suchen und ablegen</a></li></ul><h2>Einrichten</h2><ul><li><a href="#models">Modelle wählen</a></li><li><a href="#settings">Einstellungen</a></li><li><a href="#update">Aktualisieren</a></li></ul><h2>Hilfe</h2><ul><li><a href="#faq">Probleme lösen</a></li><li><a href="#shortcuts">Tastenkürzel</a></li><li><a href="#helper">Scribe Helper</a></li><li><a href="#limits">Datenschutz und Grenzen</a></li><li><a href="#technical">Technik und Begriffe</a></li></ul></nav><div class="foot">tka-Scribe v0.15.7.0 2027-01-01 07:59 CET</div></div><main><article class="page" id="overview" data-group="Erste Schritte" data-nav="Übersicht">
+<p class="where">Erste Schritte</p><h1 tabindex="-1">Was möchten Sie tun?</h1>
+<p class="lead">tka-Scribe schreibt Besprechungen mit, fasst sie zusammen und nimmt Diktate in jedem Programm auf. Alles läuft auf Ihrem Computer.</p>
+<div class="tasks">
+<a href="#recording"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><strong>Besprechung aufnehmen</strong><span>Mitschreiben lassen, zusammenfassen, übersetzen</span></a>
+<a href="#dictation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg><strong>Überall diktieren</strong><span>Tastenkürzel drücken, sprechen, Text erscheint am Cursor</span></a>
+<a href="#transcribe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6v18h12V7zM14 3v4h4M9 13v4M12 11v6M15 13v4"/></svg><strong>Datei transkribieren</strong><span>Vorhandene Aufnahme oder Video in Text verwandeln</span></a>
+<a href="#files"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/></svg><strong>Etwas wiederfinden</strong><span>Alle Besprechungen durchsuchen, Ordner und Dateien</span></a>
+</div>
+<p>Zum ersten Mal hier? Der <a href="#start">Schnellstart</a> führt in vier Schritten zur ersten Aufnahme.</p>
+<h2 id="overview-often">Häufig gesucht</h2>
+<ul class="links">
+<li><a href="#faq-no-text">Es erscheint kein Text</a></li>
+<li><a href="#faq-audio">Computer-Audio fehlt</a></li>
+<li><a href="#recording-new">Neue Besprechung beginnen</a></li>
+<li><a href="#faq-english">Alles ist auf Englisch</a></li>
+<li><a href="#faq-gone">Die App ist verschwunden</a></li>
+<li><a href="#shortcuts">Alle Tastenkürzel</a></li>
+<li><a href="#models">Welches Modell ist das richtige?</a></li>
+<li><a href="#files-folders">Wo sind meine Dateien?</a></li>
+</ul>
+<h2 id="overview-flow">So hängt alles zusammen</h2>
+<figure><a href="images/diagram-meeting-de.png"><img class="picture wide" width="971" height="305" src="images/diagram-meeting-de.png" alt="Vom Ton zum Text. Zusammenfassung und Übersetzung sind optional."></a><figcaption>Vom Ton zum Text. Zusammenfassung und Übersetzung sind optional.</figcaption></figure>
+<div class="pager"><a class="next" href="#start"><small>Weiter</small>Schnellstart</a></div></article><article class="page" id="start" data-group="Erste Schritte" data-nav="Schnellstart">
+<p class="where">Erste Schritte</p><h1 tabindex="-1">In vier Schritten zur ersten Aufnahme</h1>
+<p class="lead">Die App muss nicht installiert werden. Ein Ordner, in den Sie schreiben dürfen, genügt.</p>
+<div class="two"><div>
+<ol class="steps">
+<li><strong>Entpacken</strong>Entpacken Sie das ZIP vollständig, zum Beispiel nach <code>C:\Tools\tka-Scribe</code>.</li>
+<li><strong>Starten</strong>Öffnen Sie <code>tka-Scribe.exe</code> im Ordner <code>Portable</code>. Fehlen die Modelle, bietet die App den Download an.</li>
+<li><strong>Quellen prüfen</strong><b>Mikrofon</b> nimmt Ihre Stimme auf, <b>Computer-Audio</b> alle, die Sie über den Computer hören. Beide sind angehakt.</li>
+<li><strong>Aufnahme starten</strong>Sprechen Sie einen Satz. Er erscheint nach kurzer Zeit im Transkript. <b>Stopp</b> beendet und speichert.</li>
+</ol></div>
+<figure><a href="images/main-simple-light-de.png"><img class="picture" width="618" height="640" src="images/main-simple-light-de.png" alt="So sieht die App nach dem ersten Start aus."></a><figcaption>So sieht die App nach dem ersten Start aus.</figcaption></figure></div>
+<div class="box"><p><b>Der erste Start dauert länger.</b> Die App lädt die Modelle und misst einmal, ob Prozessor oder Grafikkarte schneller ist. Das kann einige Minuten dauern.</p></div>
+<h2 id="start-more">Mehr dazu</h2>
+<details id="start-d1"><summary>Lieber installieren statt entpacken?</summary><div><p>Auf GitHub gibt es einen Installer. Er richtet die App unter <code>C:\Programme\tka-Scribe</code> ein; Windows fragt dafür einmal nach Administratorrechten. Einstellungen und Aufnahmen liegen dann unter <code>%LOCALAPPDATA%\tka-Scribe</code>.</p></div></details>
+<details id="start-d2"><summary>Was wird beim ersten Start heruntergeladen?</summary><div><p>Die Downloads von GitHub enthalten nur das Programm. Die App fragt, ob Sie Parakeet Ultra oder das sehr kleine TinyASR zum Mitschreiben möchten, und lädt die Modelle einmalig nach. Mit den Standardmodellen sind das 4,5 GB. Sie können die App währenddessen benutzen.</p>
+<figure><a href="images/model-setup-de.png"><img class="picture" width="514" height="404" src="images/model-setup-de.png" alt="Die Auswahl beim ersten Start."></a><figcaption>Die Auswahl beim ersten Start.</figcaption></figure></div></details>
+<details id="start-d3"><summary>Welcher Computer wird gebraucht?</summary><div><p>Windows 11 (x64) und mehrere GB freier Speicherplatz für die Modelle. Eine Grafikkarte ist nicht nötig, macht aber vieles schneller.</p></div></details>
+<details id="start-d4"><summary>Sprache der Oberfläche ändern</summary><div><p>Auf einem deutschen Windows startet eine neue Kopie auf Deutsch, sonst auf Englisch. Umschalten: <b>Einstellungen › Allgemein › Programmsprache</b>.</p></div></details>
+<div class="pager"><a class="prev" href="#overview"><small>Zurück</small>Übersicht</a><a class="next" href="#window"><small>Weiter</small>Das Fenster</a></div></article><article class="page" id="window" data-group="Erste Schritte" data-nav="Das Fenster">
+<p class="where">Erste Schritte</p><h1 tabindex="-1">Das Fenster auf einen Blick</h1>
+<p class="lead">Zeigen Sie auf eine Nummer im Bild oder in der Liste, um den passenden Bereich zu finden.</p>
+<div class="shot"><img class="picture" width="900" height="640" src="images/main-light-de.png" alt="Das Hauptfenster in der erweiterten Ansicht mit nummerierten Bereichen">
+<button class="pin" data-n="1" style="left:62.5%;top:4.3%">1</button><button class="pin" data-n="2" style="left:85.2%;top:9%">2</button><button class="pin" data-n="3" style="left:32%;top:14%">3</button><button class="pin" data-n="4" style="left:32%;top:25.8%">4</button><button class="pin" data-n="5" style="left:67.4%;top:29.6%">5</button><button class="pin" data-n="6" style="left:.8%;top:25.8%">6</button><button class="pin" data-n="7" style="left:32%;top:69.9%">7</button><button class="pin" data-n="8" style="left:.8%;top:86.8%">8</button></div>
+<ol class="legend">
+<li data-n="1"><strong>Kopfbereich</strong> Ansicht umschalten, Ordner, Suche, Dateien, Einstellungen, Beenden. Das Logo links öffnet diese Anleitung</li>
+<li data-n="2"><strong>Aufnahme</strong> Starten, Pause, Stopp. Links daneben Bildschirme und Themenzusatz</li>
+<li data-n="3"><strong>Quellen</strong> Mikrofon und Computer-Audio mit Gerät und Pegel</li>
+<li data-n="4"><strong>Transkript</strong> Jeder Absatz mit Zeit, Quelle und Sprecher</li>
+<li data-n="5"><strong>Werkzeuge</strong> Übersetzung, Schriftgröße, Kopieren, Ordner, Sprecher, Clear All</li>
+<li data-n="6"><strong>Zusammenfassung</strong> Laufende Zusammenfassung, darüber ihre Optionen</li>
+<li data-n="7"><strong>Zusätzliche Informationen</strong> Notizen und Screenshots zum Transkript</li>
+<li data-n="8"><strong>Modelle und Status</strong> Verwendete Modelle, Auslastung, Version</li>
+</ol>
+<h2 id="views">Einfach oder Erweitert?</h2>
+<p>Umgeschaltet wird oben rechts. Dabei ändert sich nur, was Sie sehen; Laufendes läuft weiter.</p>
+<div class="scroller"><table><tr><th>Ansicht</th><th>Dafür gedacht</th></tr>
+<tr><td><b>Einfach</b></td><td>Aufnehmen, mitlesen und übersetzen. Mehr ist nicht zu sehen.</td></tr>
+<tr><td><b>Erweitert</b></td><td>Zusätzlich Zusammenfassung, Bildschirme, Thema, Suche, Dateien und Namen der Sprecher.</td></tr></table></div>
+<h2 id="window-more">Mehr dazu</h2>
+<details id="window-d1"><summary>Was bedeuten die Punkte an den Modellen?</summary><div><p>Hauptfarbe (Blau im Schema A): installiert, noch nicht geladen. Orange: geladen und bereit. Grau: nicht installiert.</p></div></details>
+<details id="window-d2"><summary>Schließen, ausblenden, beenden</summary><div><p><b>X</b> blendet die App in den Infobereich aus, eine Aufnahme läuft weiter. Ein Doppelklick auf das Symbol holt sie zurück.</p><p>Die Ein/Aus-Schaltfläche oben rechts beendet die App, sobald offene Dateien gespeichert sind. <b>Abbrechen &amp; beenden</b> wartet nicht; Unfertiges kann dabei verloren gehen.</p></div></details>
+<details id="window-d3"><summary>Bedienung über Infobereich und Taskleiste</summary><div><p>Ein Rechtsklick auf das Symbol startet, pausiert und beendet Aufnahmen, auf Wunsch gleich mit Bildschirmen und Zusammenfassung. Die App fragt vorher nach dem Thema: Enter fährt fort, Esc bricht ab. Ein kleiner Punkt am Symbol zeigt eine laufende Aufnahme.</p></div></details>
+<details id="window-d4"><summary>Transkript und Zusammenfassung verschieben und vergrößern</summary><div><ul><li>Ziehen Sie die Linie zwischen beiden Spalten; ein Doppelklick setzt sie zurück.</li><li><b>A−</b> und <b>A+</b> ändern die Schriftgröße.</li><li>Wer hochscrollt, kommt mit <b>Zum neuesten Eintrag</b> zurück ans Ende.</li></ul></div></details>
+<details id="window-d5"><summary>Auslastung und lange Modellnamen</summary><div><p>In der erweiterten Ansicht stehen unten rechts CPU, GPU, SSD und RAM; ein Klick öffnet den Task-Manager. Zeigen Sie auf einen gekürzten Modellnamen, um ihn ganz zu lesen.</p></div></details>
+<div class="pager"><a class="prev" href="#start"><small>Zurück</small>Schnellstart</a><a class="next" href="#recording"><small>Weiter</small>Aufnehmen</a></div></article><article class="page" id="recording" data-group="Besprechungen" data-nav="Aufnehmen">
+<p class="where">Besprechungen</p><h1 tabindex="-1">Eine Besprechung aufnehmen</h1>
+<p class="lead">Starten, laufen lassen, danach lesen. Sie müssen nicht mitschreiben.</p>
+<ol class="steps">
+<li><strong>Thema eingeben</strong>Zum Beispiel „Quartalsplanung“. Es steht später in allen Dateinamen. Das Feld gibt es in der erweiterten Ansicht. Lassen Sie es leer, bietet die App es nach dem Stopp noch einmal an.</li>
+<li><strong>Aufnahme starten</strong>Das Transkript wächst Absatz für Absatz.</li>
+<li><strong>Mitlesen</strong>Öffnen Sie bei Bedarf die <a href="#summary">Zusammenfassung</a> oder die <a href="#translation">Übersetzung</a>. Beides geht auch mitten in der Aufnahme.</li>
+<li><strong>Stopp</strong>Die App schreibt die letzten Absätze fertig und speichert alles in einem Ordner.</li>
+</ol>
+<div class="box warn"><p><b>Sagen Sie den anderen, dass Sie aufnehmen.</b> Die App informiert niemanden für Sie.</p></div>
+<h2 id="recording-new">Neue Besprechung beginnen</h2>
+<p><b>Clear All</b> über dem Transkript beginnt von vorn. Eine laufende Aufnahme wird vorher beendet und gespeichert. Gespeicherte Aufnahmen bleiben erhalten.</p>
+<h2 id="recording-call">Bei Anrufen erinnern lassen</h2>
+<p>Beginnt in Teams, Zoom, Webex, Slack, Skype oder GoTo Meeting ein Anruf, bietet die App unten rechts eine Aufnahme an, und am Ende das Beenden. Von selbst startet nichts. Anrufe im Webbrowser erkennt sie nicht.</p>
+<h2 id="accuracy">Schnell, Ausgewogen oder Genau</h2>
+<p>Mit den Parakeet-Modellen wählen Sie das über dem Transkript (erweiterte Ansicht). <b>Genau</b> prüft jeden fertigen Absatz noch einmal; sein Text kann sich deshalb nach einigen Sekunden ändern. Die Wahl gilt ab der nächsten Aufnahme.</p>
+<h2 id="recording-more">Mehr dazu</h2>
+<details id="recording-d1"><summary>Was passiert, wenn der PC schläft oder gesperrt wird?</summary><div><p>Sperren stört nicht. Während einer Aufnahme geht der PC auch nicht von selbst in den Ruhezustand. Klappen Sie ihn zu, pausiert die Aufnahme und läuft nach dem Aufwachen weiter. Das Transkript vermerkt die Lücke.</p></div></details>
+<details id="recording-d2"><summary>Lange Aufnahmen</summary><div><p>Alle 30 Minuten beginnt ein neuer Dateiteil. Ton und Text laufen dabei ohne Unterbrechung weiter. Die Länge ändern Sie unter <b>Einstellungen › Aufnahme</b>.</p></div></details>
+<details id="recording-d3"><summary>Was passiert bei einem Fehler?</summary><div><ul><li>Fällt die Erkennung aus, läuft die Tonaufnahme weiter, und die App startet die Erkennung neu. Nach drei Versuchen nimmt sie nur noch den Ton auf.</li><li>Stürzt die App ab, startet sie neu, speichert das Bisherige und nimmt in einem neuen Ordner weiter auf.</li><li>Bei weniger als 1 GB freiem Speicherplatz erscheint ein Hinweis.</li></ul><p>Fehlenden Text können Sie später aus der MP3 erzeugen: <a href="#transcribe">Dateien transkribieren</a>.</p></div></details>
+<details id="recording-d4"><summary>Lautsprecher werden doppelt mitgeschrieben</summary><div><p>Lassen Sie <b>Lautsprecherecho aus dem Mikrofon entfernen</b> eingeschaltet (Einstellungen › Aufnahme). Es braucht einige Sekunden, bis es wirkt. Mit Kopfhörern tritt das Problem nicht auf.</p></div></details>
+<details id="recording-d5"><summary>Leise und laute Stimmen</summary><div><p>Die <b>Pegelanpassung</b> hebt leise Stimmen für die Erkennung an und senkt laute. Die gespeicherte MP3 bleibt unverändert.</p></div></details>
+<div class="pager"><a class="prev" href="#window"><small>Zurück</small>Das Fenster</a><a class="next" href="#summary"><small>Weiter</small>Zusammenfassen</a></div></article><article class="page" id="summary" data-group="Besprechungen" data-nav="Zusammenfassen">
+<p class="where">Besprechungen</p><h1 tabindex="-1">Die Besprechung zusammenfassen lassen</h1>
+<p class="lead">Ein lokales Modell hält fest, was besprochen und entschieden wurde, schon während Sie noch reden.</p>
+<div class="two"><div>
+<ol class="steps">
+<li><strong>Zusammenfassung öffnen</strong>Klicken Sie in der erweiterten Ansicht auf <b>Zusammenfassung</b>. Links öffnet sich die Spalte.</li>
+<li><strong>Automatik einschalten</strong>Mit <b>Auto</b> kommt alle paar Minuten ein Abschnitt dazu. Den Abstand stellen Sie daneben ein (0,5 bis 30 Minuten).</li>
+<li><strong>Oder auf Knopfdruck</strong><b>Alles neu erstellen</b> fasst das ganze Transkript zusammen, auch nach <b>Stopp</b>. Es ersetzt die bisherigen Abschnitte.</li>
+</ol></div>
+<figure><a href="images/summary-menu-light-de.png"><img class="picture" width="900" height="640" src="images/summary-menu-light-de.png" alt="Die Zusammenfassungsspalte mit der Auswahl des Modells."></a><figcaption>Die Zusammenfassungsspalte mit der Auswahl des Modells.</figcaption></figure></div>
+<h2 id="summary-language">Sprache wählen</h2>
+<p><b>Auto</b> nimmt die Sprache, in der überwiegend gesprochen wurde. Soll es immer dieselbe sein, wählen Sie sie in der Liste.</p>
+<h2 id="summary-own">Mit eigenen Worten steuern</h2>
+<p>Unter <b>Einstellungen › Besprechungszusammenfassung</b> schreiben Sie, worauf es Ihnen ankommt. Zum Beispiel:</p>
+<ul><li>„Nur Stichpunkte, höchstens zehn.“</li><li>„Nur Entscheidungen und offene Fragen, mit den Namen der Zuständigen.“</li></ul>
+<div class="box warn"><p><b>Prüfen Sie wichtige Aussagen.</b> Zusammenfassungen sind KI-Text und können Fakten falsch wiedergeben.</p></div>
+<h2 id="summary-more">Mehr dazu</h2>
+<details id="summary-d1"><summary>Welches Modell, und wie schnell ist es?</summary><div><p>Enthalten ist das schnelle Qwen3.5 2B, empfohlen das genauere Qwen3.5 9B. Alle Stufen stehen unter <a href="#models-summary">Modelle wählen</a>, Messwerte unter <a href="#technical-measured">Technik</a>.</p></div></details>
+<details id="summary-d2"><summary>Laufende Zusammenfassung stoppen</summary><div><p><b>Abbrechen</b> hält sie an. Fertige Abschnitte bleiben.</p></div></details>
+<details id="summary-d3"><summary>Gesamtzusammenfassung nach Stopp</summary><div><p>Unter <b>Einstellungen › Besprechungszusammenfassung</b> legen Sie fest, ob nach jeder Aufnahme von selbst eine Zusammenfassung über alles geschrieben wird.</p></div></details>
+<div class="pager"><a class="prev" href="#recording"><small>Zurück</small>Aufnehmen</a><a class="next" href="#translation"><small>Weiter</small>Übersetzen</a></div></article><article class="page" id="translation" data-group="Besprechungen" data-nav="Übersetzen">
+<p class="where">Besprechungen</p><h1 tabindex="-1">In eine zweite Sprache übersetzen</h1>
+<p class="lead">Neben dem Transkript erscheint jeder fertige Absatz in der Sprache Ihrer Wahl.</p>
+<div class="two"><div>
+<ol class="steps">
+<li><strong>Übersetzungssymbol anklicken</strong>Es ist das Schriftzeichen mit dem A über dem Transkript. Rechts öffnet sich eine zweite Spalte.</li>
+<li><strong>Sprache wählen</strong>Die Liste steht direkt daneben, mit zwölf Sprachen. Ein Wechsel übersetzt alles noch einmal.</li>
+</ol>
+<p>Ein weiterer Klick auf das Symbol schließt die Spalte.</p></div>
+<figure><a href="images/main-simple-translation-de.png"><img class="picture" width="898" height="640" src="images/main-simple-translation-de.png" alt="Links das Original, rechts die Übersetzung."></a><figcaption>Links das Original, rechts die Übersetzung.</figcaption></figure></div>
+<h2 id="translation-better">Genauer übersetzen</h2>
+<p>Enthalten ist TranslateGemma 4B. Das größere <b>TranslateGemma 12B</b> übersetzt genauer, aber langsamer (7,3 GB Download, etwa 9 GB Arbeitsspeicher). Klicken Sie unten auf <b>Übersetzung</b>, um es zu laden und zu verwenden.</p>
+<h2 id="translation-more">Mehr dazu</h2>
+<details id="translation-d1"><summary>Die Übersetzung kommt spät</summary><div><p>Übersetzt wird erst, wenn ein Absatz fertig ist, und das Mitschreiben hat immer Vorrang. Die Balken unter dem Text zeigen, was noch wartet: links Ton, rechts Absätze zum Übersetzen. <b>Stopp</b> übersetzt vor dem Speichern alles Wartende.</p></div></details>
+<details id="translation-d2"><summary>Ein Absatz wird nicht übersetzt</summary><div><p>Er ist vermutlich schon in der gewählten Sprache. Dann bleibt er, wie er ist.</p></div></details>
+<details id="translation-d3"><summary>Wo wird die Übersetzung gespeichert?</summary><div><p>In einer eigenen Textdatei neben dem Transkript. Im Dateinamen steht die Sprache.</p></div></details>
+<div class="pager"><a class="prev" href="#summary"><small>Zurück</small>Zusammenfassen</a><a class="next" href="#speakers"><small>Weiter</small>Sprecher benennen</a></div></article><article class="page" id="speakers" data-group="Besprechungen" data-nav="Sprecher benennen">
+<p class="where">Besprechungen</p><h1 tabindex="-1">Wer hat was gesagt?</h1>
+<p class="lead">Die App unterscheidet Stimmen und merkt sich auf Wunsch die Namen.</p>
+<ol class="steps">
+<li><strong>Personensymbol anklicken</strong>Es steht über dem Transkript in der erweiterten Ansicht. Je Stimme sehen Sie ein Feld: Sprecher 1, Sprecher 2 und so weiter.</li>
+<li><strong>Namen eintragen</strong>Er ersetzt die Nummer überall, auch in allem, was schon gesagt wurde.</li>
+<li><strong>Beim nächsten Mal bestätigen</strong>Erkennt die App die Stimme wieder, steht der Name grau da. <b>✓</b> übernimmt ihn, <b>✕</b> verwirft ihn.</li>
+</ol>
+<div class="box warn"><p><b>Die Zuordnung ist eine Hilfe, kein Beweis.</b> Kurze Beiträge, Durcheinanderreden, ähnliche Stimmen und mehr als etwa sechs Personen werden oft falsch zugeordnet.</p></div>
+<h2 id="speakers-same">Dieselbe Person klingt anders</h2>
+<p>Über ein Headset klingt eine Stimme anders als im Raum. Wird jemand nicht erkannt, wählen Sie die Person mit <b>▾</b> neben dem Feld. Die App lernt den neuen Klang dazu.</p>
+<p>Ist jemand schon doppelt gespeichert, öffnen Sie <b>Einstellungen › Sprecher</b> und klicken neben dem Profil auf <b>Zusammenführen mit …</b>. Das lässt sich nicht rückgängig machen.</p>
+<h2 id="speakers-profiles">Stimmprofile ansehen und aufräumen</h2>
+<p><b>Einstellungen › Sprecher</b> zeigt alle gespeicherten Personen. Unter <b>Details</b> hören Sie die Abschnitte, aus denen die Stimme gelernt wurde. <b>✕</b> entfernt einen, der nicht dazugehört.</p>
+<h2 id="speakers-more">Mehr dazu</h2>
+<details id="speakers-d1"><summary>So läuft die Erkennung ab</summary><div><figure><a href="images/diagram-speakers-de.png"><img class="picture wide" width="1111" height="225" src="images/diagram-speakers-de.png" alt="Vom Absatz zur gelernten Stimme. Ein Name gilt erst, wenn Sie ihn bestätigen."></a><figcaption>Vom Absatz zur gelernten Stimme. Ein Name gilt erst, wenn Sie ihn bestätigen.</figcaption></figure><p>Nach <b>Stopp</b> vergleicht die App alle Stimmen noch einmal mit dem Wissen der ganzen Besprechung und korrigiert die Zuordnung.</p></div></details>
+<details id="speakers-d2"><summary>Zwei Personen stehen in einem Absatz</summary><div><p>Mit den Parakeet-Modellen trennt die App einen Absatz, wenn die Stimme wechselt. Dafür braucht jede Stimme etwa drei Sekunden. Whisper und Nemotron behalten einen Sprecher je Absatz.</p></div></details>
+<details id="speakers-d3"><summary>Sprechererkennung ausschalten</summary><div><p><b>Einstellungen › Sprecher › Sprecher erkennen</b>.</p></div></details>
+<details id="speakers-d4"><summary>Was bedeuten die Skalen im Profil?</summary><div><p>Sie beschreiben die Stimme: Tonhöhe, Sprachmelodie, Klangfarbe, Tempo, Pausen und Klarheit. Ab drei Personen vergleicht eine Tabelle, wie ähnlich sich zwei Stimmen sind.</p></div></details>
+<div class="pager"><a class="prev" href="#translation"><small>Zurück</small>Übersetzen</a><a class="next" href="#screens"><small>Weiter</small>Bilder und Notizen</a></div></article><article class="page" id="screens" data-group="Besprechungen" data-nav="Bilder und Notizen">
+<p class="where">Besprechungen</p><h1 tabindex="-1">Folien, Notizen und Screenshots dazunehmen</h1>
+<p class="lead">Für alles, was gezeigt oder geschrieben, aber nicht gesprochen wird. Beides gibt es in der erweiterten Ansicht.</p>
+<h2 id="screens-record">Den Bildschirm mitaufnehmen</h2>
+<ol class="steps">
+<li><strong>Auf ein Monitor-Symbol zeigen</strong>Auf dem zugehörigen Bildschirm erscheint seine Nummer. So wissen Sie, welcher es ist.</li>
+<li><strong>Anklicken</strong>Das Symbol wird farbig, der Bildschirm wird mit aufgenommen. Ein zweiter Klick schaltet ihn aus. Das geht vor und während der Aufnahme.</li>
+</ol>
+<p>Alle 15 Sekunden entsteht ein Bild, aber nur, wenn sich etwas geändert hat. Nach <b>Stopp</b> wird daraus ein Video. Sichtbaren Text liest die App mit und zeigt ihn im Transkript als <em>Bildschirmtext</em>.</p>
+<div class="box warn"><p><b>Achten Sie auf Vertrauliches.</b> Die Bilder zeigen alles, was auf dem Bildschirm zu sehen ist. Sie bleiben auf Ihrem Computer, sind dort aber nicht verschlüsselt.</p></div>
+<h2 id="additional-info">Eine Notiz oder einen Screenshot einfügen</h2>
+<p>Klappen Sie unter dem Transkript <b>Zusätzliche Informationen</b> auf. Dann:</p>
+<ul><li>Notiz schreiben und <kbd>Enter</kbd> drücken,</li><li>Text oder Screenshot mit <kbd>Strg</kbd> + <kbd>V</kbd> einfügen,</li><li>oder eine Bilddatei hineinziehen.</li></ul>
+<p>Der Eintrag steht im Transkript an der Stelle, an der Sie ihn hinzugefügt haben. Er ist deutlich als nicht gesprochen gekennzeichnet und hilft der Zusammenfassung bei Namen und Zahlen. <b>✕</b> entfernt ihn, zehn Sekunden lang geht das auch rückgängig.</p>
+<h2 id="screens-more">Mehr dazu</h2>
+<details id="screens-d1"><summary>Abstand, Qualität und Video einstellen</summary><div><p><b>Einstellungen › Bildschirme</b>: Abstand der Bilder (2 Sekunden bis 2 Minuten), Bildqualität, Video und Bildschirmtext. Um Platz zu sparen, können die Einzelbilder nach dem Video gelöscht werden.</p>
+<figure><a href="images/screen-settings-de.png"><img class="picture" width="866" height="608" src="images/screen-settings-de.png" alt="Die Einstellungen für Bildschirme."></a><figcaption>Die Einstellungen für Bildschirme.</figcaption></figure></div></details>
+<details id="screens-d2"><summary>Wo landen Bilder und Screenshots?</summary><div><p>Im Ordner der Besprechung. Eingefügte Screenshots liegen dort im Unterordner <code>Add. Info</code>.</p></div></details>
+<details id="screens-d3"><summary>Notizen vor dem Start oder nach Stopp</summary><div><p>Was Sie vorher eintragen, steht am Anfang der nächsten Aufnahme. Was Sie nach <b>Stopp</b> eintragen, kommt ans Ende.</p></div></details>
+<div class="pager"><a class="prev" href="#speakers"><small>Zurück</small>Sprecher benennen</a><a class="next" href="#dictation"><small>Weiter</small>Diktieren</a></div></article><article class="page" id="dictation" data-group="Diktat" data-nav="Diktieren">
+<p class="where">Diktat</p><h1 tabindex="-1">In jedem Programm diktieren</h1>
+<p class="lead">Der Text erscheint dort, wo Ihr Cursor steht: in E-Mails, Chats, Dokumenten.</p>
+<ol class="steps">
+<li><strong><kbd>Strg</kbd> + <kbd>Leertaste</kbd> drücken</strong>Unten am Bildschirm erscheint ein kleines Fenster. Warten Sie den kurzen Ton ab.</li>
+<li><strong>Sprechen</strong>Sie sehen den Text schon beim Sprechen.</li>
+<li><strong><kbd>Strg</kbd> + <kbd>Leertaste</kbd> noch einmal drücken</strong>Der Text wird eingefügt. Ihre Zwischenablage bleibt, wie sie war.</li>
+</ol>
+<div class="box"><p><b>Tipp:</b> Sie können die Tasten auch gedrückt halten, solange Sie sprechen.</p></div>
+<figure><a href="images/dictation-recording-de.png"><img class="picture" width="400" height="48" src="images/dictation-recording-de.png" alt="Das Diktatfenster beim Sprechen, rechts die drei Schaltflächen."></a><figcaption>Das Diktatfenster beim Sprechen, rechts die drei Schaltflächen.</figcaption></figure>
+<div class="scroller"><table><tr><th>Schaltfläche</th><th>Was sie tut</th></tr>
+<tr><td><b>✕</b> oder <kbd>Esc</kbd></td><td>Bricht ab, nichts wird eingefügt.</td></tr>
+<tr><td><b>✎</b></td><td>Beendet das Sprechen und öffnet die Prompts.</td></tr>
+<tr><td><b>⏎</b></td><td>Beendet das Sprechen und fügt den Text ein.</td></tr></table></div>
+<h2 id="dictation-prompt">Daraus eine E-Mail machen</h2>
+<div class="two"><div>
+<ol class="steps">
+<li><strong><kbd>Strg</kbd> + <kbd>Alt</kbd> + <kbd>Leertaste</kbd> drücken</strong>Oder während eines Diktats auf ✎ klicken.</li>
+<li><strong>Sprechen und beenden</strong>Reden Sie frei, Stichworte genügen.</li>
+<li><strong>Prompt wählen</strong>Per Klick oder Zahl. <kbd>0</kbd> fügt den Text unverändert ein.</li>
+<li><strong>Countdown abwarten</strong>Klicken Sie währenddessen an die richtige Stelle. <kbd>Enter</kbd> fügt sofort ein.</li>
+</ol></div>
+<figure><a href="images/dictation-menu-de.png"><img class="picture" width="400" height="310" src="images/dictation-menu-de.png" alt="Sechs Prompts, die Sie selbst anpassen können."></a><figcaption>Sechs Prompts, die Sie selbst anpassen können.</figcaption></figure></div>
+<h2 id="dictation-more">Mehr dazu</h2>
+<details id="dictation-d1"><summary>Der ganze Ablauf als Bild</summary><div><figure><a href="images/diagram-dictation-de.png"><img class="picture wide" width="1241" height="273" src="images/diagram-dictation-de.png" alt="Sprechen, dann unverändert einfügen oder vorher umschreiben lassen."></a><figcaption>Sprechen, dann unverändert einfügen oder vorher umschreiben lassen.</figcaption></figure></div></details>
+<details id="dictation-d2"><summary>Der Anfang meines Satzes fehlt</summary><div><p>Sprechen Sie erst nach dem Ton. Viele Mikrofone brauchen bis zu einer Sekunde, Bluetooth-Headsets etwa zwei. Danach bleibt das Mikrofon fünf Minuten offen, das nächste Diktat startet sofort.</p></div></details>
+<details id="dictation-d3"><summary>Das Fenster meldet Stille</summary><div><p>Seit sechs Sekunden kommt kein Ton an. Prüfen Sie, ob das Mikrofon stummgeschaltet, ausgesteckt oder ein anderes Gerät gewählt ist.</p></div></details>
+<details id="dictation-d4"><summary>Der Text wurde nicht eingefügt</summary><div><p>Es war kein Textfeld aktiv. Das Ergebnis liegt dann in der Zwischenablage: Klicken Sie an die richtige Stelle und drücken Sie <kbd>Strg</kbd> + <kbd>V</kbd>.</p>
+<figure><a href="images/dictation-countdown-de.png"><img class="picture" width="400" height="152" src="images/dictation-countdown-de.png" alt="Während des Countdowns können Sie die richtige Stelle anklicken."></a><figcaption>Während des Countdowns können Sie die richtige Stelle anklicken.</figcaption></figure></div></details>
+<details id="dictation-d5"><summary>Diktieren während einer Aufnahme</summary><div><p>Das geht. Das Mikrofon der Aufnahme pausiert so lange, das Transkript vermerkt es.</p></div></details>
+<details id="dictation-d6"><summary>Frühere Diktate wiederfinden</summary><div><p><b>Einstellungen › Diktatverlauf</b> listet alle auf: anhören, erneut kopieren oder mit einem anderen Prompt umschreiben.</p></div></details>
+<p>Tasten, Töne, Prompts und Schreibstil ändern Sie unter <a href="#dictation-options">Diktat anpassen</a>.</p>
+<div class="pager"><a class="prev" href="#screens"><small>Zurück</small>Bilder und Notizen</a><a class="next" href="#dictation-options"><small>Weiter</small>Diktat anpassen</a></div></article><article class="page" id="dictation-options" data-group="Diktat" data-nav="Diktat anpassen">
+<p class="where">Diktat</p><h1 tabindex="-1">Diktat an sich anpassen</h1>
+<p class="lead">Tasten, Prompts und Schreibstil so einstellen, wie Sie arbeiten.</p>
+<p class="jump"><span>Auf dieser Seite:</span> <a href="#options-keys">Tasten</a> <a href="#options-prompts">Prompts</a> <a href="#options-style">Schreibstil</a> <a href="#options-text">Text und Einfügen</a> <a href="#options-more">Mehr dazu</a></p>
+<h2 id="options-keys">Andere Tasten</h2>
+<p>Unter <b>Einstellungen › Diktat</b>. Die App prüft gleich, ob die Tasten frei sind. Dort legen Sie auch fest, ob Sie einmal drücken oder gedrückt halten möchten.</p>
+<h2 id="options-prompts">Eigene Prompts</h2>
+<p>Unter <b>Einstellungen › Prompts &amp; Stil</b> passen Sie die sechs Einträge des Menüs an. Ein Prompt ist einfach eine Anweisung, zum Beispiel:</p>
+<div class="box"><p><b>Aufgabenliste:</b> Mache aus dem Text eine Liste von Aufgaben. Schreibe je Zeile eine Aufgabe, beginne mit einem Verb und lasse alles andere weg.</p></div>
+<h2 id="options-style">Ihr Schreibstil</h2>
+<p>Beschreiben Sie auf derselben Seite, wie Sie schreiben: Anrede, förmlich oder locker, kurze oder lange Sätze, Emojis ja oder nein. Prompts, in denen „in meinem Stil“ steht, richten sich danach.</p>
+<h2 id="options-text">Text und Einfügen</h2>
+<div class="scroller"><table><tr><th>Ich möchte …</th><th>Einstellung unter „Diktat“</th></tr>
+<tr><td>Kein „äh“ und „ähm“ im Text</td><td>Zögerlaute entfernen (schon eingeschaltet)</td></tr>
+<tr><td>Weniger Rechtschreibfehler</td><td>Rechtschreibung und falsch verstandene Wörter korrigieren. Dauert etwas länger, formuliert nichts um</td></tr>
+<tr><td>Mehrere Diktate hintereinander</td><td>Leerzeichen nach dem Text</td></tr>
+<tr><td>Chatnachrichten sofort senden</td><td>Enter nach dem Einfügen. Für jeden Prompt einzeln wählbar</td></tr>
+<tr><td>Ruhe beim Sprechen</td><td>Lautsprecher stummschalten</td></tr>
+<tr><td>Mehr Zeit vor dem Einfügen</td><td>Countdown: aus, 2, 3 oder 5 Sekunden</td></tr></table></div>
+<h2 id="options-more">Mehr dazu</h2>
+<details id="dictation-options-d1"><summary>Das Diktat soll schneller starten</summary><div><p>Zwei Einstellungen helfen:</p><ul><li><b>Mikrofon nach einem Diktat offen halten</b> (Einstellungen › Diktat). Windows zeigt das Mikrofon so lange als belegt; Ton außerhalb eines Diktats wird sofort verworfen.</li><li>Wie lange die Modelle bereit bleiben (Einstellungen › Prompts &amp; Stil). Standard sind 10 Minuten; „nie entladen“ braucht dauerhaft mehr Arbeitsspeicher.</li></ul></div></details>
+<details id="dictation-options-d2"><summary>Fachbegriffe und Namen richtig schreiben</summary><div><p>Tragen Sie sie unter <b>Einstellungen › Glossar</b> ein, einen Begriff je Zeile. Das gilt auch für Besprechungen und Dateien.</p>
+<figure><a href="images/glossary-de.png"><img class="picture" width="866" height="608" src="images/glossary-de.png" alt="Das Glossar mit eigenen Begriffen."></a><figcaption>Das Glossar mit eigenen Begriffen.</figcaption></figure></div></details>
+<details id="dictation-options-d3"><summary>Alte Diktate automatisch löschen</summary><div><p>Jedes Diktat wird mit Ton und Text gespeichert. Unter <b>Einstellungen › Diktat</b> bestimmen Sie, ob nach 7, 30, 90 oder 365 Tagen gelöscht wird oder nur die neuesten bleiben. Standard: alle behalten.</p></div></details>
+<div class="pager"><a class="prev" href="#dictation"><small>Zurück</small>Diktieren</a><a class="next" href="#transcribe"><small>Weiter</small>Dateien transkribieren</a></div></article><article class="page" id="transcribe" data-group="Dateien" data-nav="Dateien transkribieren">
+<p class="where">Dateien</p><h1 tabindex="-1">Vorhandene Aufnahmen in Text verwandeln</h1>
+<p class="lead">Für Sprachmemos, Konferenzaufnahmen und Videos.</p>
+<ol class="steps">
+<li><strong>Dateien ins Fenster ziehen</strong>Oder in der erweiterten Ansicht oben auf <b>Dateien transkribieren</b> klicken. Mehrere auf einmal gehen auch.</li>
+<li><strong>Auswählen, was Sie brauchen</strong>Modell, Sprecher erkennen und eine Zusammenfassung dazu.</li>
+<li><strong>Start</strong>Sie sehen den Fortschritt je Datei. <b>Abbrechen</b> hält an.</li>
+</ol>
+<h2 id="transcribe-where">Wo landet das Ergebnis?</h2>
+<p>Jede Datei bekommt einen eigenen Ordner mit Transkript und Zusammenfassung. Unter <b>Transkripte speichern in</b> wählen Sie den Ort: den Transkriptordner, den Ordner der Originaldatei oder einen anderen. Die App merkt sich Ihre Wahl.</p>
+<h2 id="transcribe-more">Mehr dazu</h2>
+<details id="transcribe-d1"><summary>Welche Formate gehen?</summary><div><p>MP3, WAV, M4A, FLAC, OGG, MP4, MKV, MOV, WEBM und andere gängige Formate.</p></div></details>
+<details id="transcribe-d2"><summary>Kann ich gleichzeitig aufnehmen?</summary><div><p>Nein. Solange dieses Fenster offen ist, startet keine Aufnahme, und umgekehrt.</p></div></details>
+<details id="transcribe-d3"><summary>Gilt das gewählte Modell auch für Besprechungen?</summary><div><p>Nein, nur für diesen Auftrag.</p></div></details>
+<div class="pager"><a class="prev" href="#dictation-options"><small>Zurück</small>Diktat anpassen</a><a class="next" href="#files"><small>Weiter</small>Suchen und ablegen</a></div></article><article class="page" id="files" data-group="Dateien" data-nav="Suchen und ablegen">
+<p class="where">Dateien</p><h1 tabindex="-1">Besprechungen und Dateien wiederfinden</h1>
+<p class="lead">Alle Besprechungen durchsuchen oder direkt den richtigen Ordner öffnen.</p>
+<h2 id="files-search">Alle Besprechungen durchsuchen</h2>
+<p><kbd>Strg</kbd> + <kbd>F</kbd> oder die Lupe oben im Fenster. Gefunden wird, was alle Ihre Wörter enthält, in Transkripten, Übersetzungen, Zusammenfassungen, Bildschirmtext und Themen. Setzen Sie eine feste Wendung in Anführungszeichen.</p>
+<figure><a href="images/search-de.png"><img class="picture" width="814" height="531" src="images/search-de.png" alt="Links die gefundenen Besprechungen, rechts die Stellen."></a><figcaption>Links die gefundenen Besprechungen, rechts die Stellen.</figcaption></figure>
+<h2 id="files-folders">Ein Ordner je Besprechung</h2>
+<p>Das Ordnersymbol mit dem Stapel öffnet alle Aufnahmen, der geöffnete Ordner über dem Transkript die aktuelle. Der Name besteht aus Datum, Uhrzeit, Thema und Dauer, zum Beispiel <code>…_Atlas (75 min)</code>. Darin liegt:</p>
+<div class="scroller"><table><tr><th>Datei</th><th>Inhalt</th></tr>
+<tr><td><code>.mp3</code></td><td>Der Ton: links Ihr Mikrofon, rechts Computer-Audio</td></tr>
+<tr><td><code>.txt</code></td><td>Das Transkript. Am Ende des Namens steht das Modell</td></tr>
+<tr><td><code>.translation-….txt</code></td><td>Die Übersetzung, mit der Sprache im Namen</td></tr>
+<tr><td><code>.summary.txt</code></td><td>Die Zusammenfassung</td></tr>
+<tr><td><code>.mp4</code>, <code>.screen-ocr.txt</code></td><td>Bildschirmvideo und gelesener Bildschirmtext</td></tr>
+<tr><td><code>Add. Info</code></td><td>Eingefügte Screenshots</td></tr></table></div>
+<h2 id="files-where">Was wo gespeichert wird</h2>
+<p>Alles liegt im Ordner <code>Portable</code>, neben der App:</p>
+<div class="scroller"><table><tr><th>Ort</th><th>Inhalt</th></tr>
+<tr><td><code>Transcripts</code></td><td>Besprechungen, Diktate im Unterordner <code>Dictations</code></td></tr>
+<tr><td><code>tka-Scribe.json</code></td><td>Ihre Einstellungen</td></tr>
+<tr><td><code>glossary.txt</code></td><td>Ihr Glossar</td></tr>
+<tr><td><code>voice-profiles.json</code>, <code>voice-samples</code></td><td>Stimmprofile und kurze Stimmproben. Behandeln Sie sie so vertraulich wie Ihre Aufnahmen</td></tr>
+<tr><td><code>models</code></td><td>Die Modelle</td></tr>
+<tr><td><code>Manual</code></td><td>Diese Anleitung</td></tr></table></div>
+<p>Bei der installierten Version liegen Ihre Daten unter <code>%LOCALAPPDATA%\tka-Scribe</code>.</p>
+<h2 id="files-more">Mehr dazu</h2>
+<details id="files-d1"><summary>Aufnahmen an einem anderen Ort speichern</summary><div><p><b>Einstellungen › Allgemein</b>, Abschnitt „Gemeinsamer Ordner“. Liegt der Ordner neben der App, wandert er beim Verschieben mit.</p></div></details>
+<details id="files-d2"><summary>Was bedeutet <code>_part1-3</code> im Namen?</summary><div><p>Teil 1 von 3. Lange Aufnahmen werden alle 30 Minuten geteilt. Während der Aufnahme heißen die Teile nur <code>_part1</code>, <code>_part2</code>.</p></div></details>
+<details id="files-d3"><summary>Große Dateien während der Aufnahme</summary><div><p>Bis zum Speichern liegen Arbeitsdateien im Ordner, etwa 230 MB je Stunde. Nach einem Absturz macht die App daraus beim nächsten Start eine MP3.</p></div></details>
+<details id="files-d4"><summary>Die Einstellungsdatei ist beschädigt</summary><div><p>Die App überschreibt sie nicht, sondern sichert sie als <code>.corrupt-…json</code> und beginnt mit den Standardwerten.</p></div></details>
+<div class="pager"><a class="prev" href="#transcribe"><small>Zurück</small>Dateien transkribieren</a><a class="next" href="#models"><small>Weiter</small>Modelle wählen</a></div></article><article class="page" id="models" data-group="Einrichten" data-nav="Modelle wählen">
+<p class="where">Einrichten</p><h1 tabindex="-1">Das passende Modell wählen</h1>
+<p class="lead">Die mitgelieferten Modelle reichen für den Anfang. Wechseln Sie erst, wenn Ihnen etwas fehlt.</p>
+<p class="jump"><span>Auf dieser Seite:</span> <a href="#models-text">Transkription</a> <a href="#models-summary">Zusammenfassung</a> <a href="#models-translation">Übersetzung</a> <a href="#models-change">Wechseln, laden, löschen</a></p>
+<h2 id="models-text">Transkription</h2>
+<div class="scroller"><table><tr><th>Ich möchte …</th><th>Modell</th><th>Download</th></tr>
+<tr><td>Deutsch und Englisch, ohne etwas einzustellen</td><td><b>Parakeet Ultra</b> (Standard, 25 Sprachen)</td><td>enthalten</td></tr>
+<tr><td>Sehr klein und schnell</td><td><b>TinyASR</b> (74 Sprachen)</td><td>30–40 MB je Sprachpaket</td></tr>
+<tr><td>Hohe Genauigkeit, 14 Sprachen</td><td><b>Cohere Transcribe 2</b></td><td>2,4 GB</td></tr>
+<tr><td>Eine Sprache, die sonst fehlt</td><td><b>Whisper Large v3</b> (99 Sprachen)</td><td>1,1 GB</td></tr>
+<tr><td>Alles direkt auf Englisch</td><td><b>Whisper Medium</b></td><td>optional</td></tr></table></div>
+<details id="models-d1"><summary>Weitere Transkriptionsmodelle</summary><div><ul><li><b>Cohere Transcribe 2 Nano</b>: dieselben 14 Sprachen, kleiner (0,5 GB), laut Hersteller etwas weniger genau.</li><li><b>Qwen3-ASR 1.7B</b>: 30 Sprachen, Genauigkeit vor Tempo.</li><li><b>Nemotron 3.5</b>: sehr geringe Verzögerung, nutzt Ihr Glossar schon beim Zuhören.</li><li><b>Whisper Base</b>: wie Medium, kleiner und schneller.</li><li><b>Parakeet TDT v3</b>: die Standardalternative von NVIDIA.</li></ul></div></details>
+<details id="models-d2"><summary>TinyASR: Sprachen auswählen</summary><div><p>Klicken Sie auf der Karte auf <b>Sprachen …</b> und wählen Sie nur, was in Ihren Besprechungen vorkommt. Das spart Platz, und die Sprache wird sicherer erkannt. Größere Modelle sind genauer.</p></div></details>
+<h2 id="models-summary">Zusammenfassung und Diktat-Prompts</h2>
+<div class="scroller"><table><tr><th>Stufe</th><th>Modell</th><th>Größe</th></tr>
+<tr><td>Schnell</td><td><b>Qwen3.5 2B</b></td><td>1,3 GB, enthalten</td></tr>
+<tr><td>Mittel, gut für Diktate</td><td><b>Qwen3.5 4B</b></td><td>2,7 GB</td></tr>
+<tr><td>Ausgewogen, empfohlen</td><td><b>Qwen3.5 9B</b></td><td>5,7 GB</td></tr>
+<tr><td>Hohe Qualität, etwa 16 GB RAM</td><td><b>Qwen3.6 35B-A3B</b></td><td>17,7 GB</td></tr>
+<tr><td>Groß, am besten mit Grafikkarte</td><td><b>Ternary Bonsai 2.5 27B</b></td><td>7,7 GB</td></tr></table></div>
+<h2 id="models-translation">Übersetzung</h2>
+<p><b>TranslateGemma 4B</b> ist enthalten. <b>TranslateGemma 12B</b> (7,3 GB) ist genauer und langsamer.</p>
+<h2 id="models-change">Wechseln, laden, löschen</h2>
+<div class="two"><div>
+<ol class="steps">
+<li><strong>Modell unten im Fenster anklicken</strong>Oben steht das verwendete, darunter die empfohlenen und die übrigen installierten.</li>
+<li><strong>Anderes Modell anklicken</strong>Ist es noch nicht installiert, startet der Download. Sie können ihn anhalten und später fortsetzen.</li>
+</ol>
+<p>Während einer Aufnahme ist das Transkriptionsmodell gesperrt. Drücken Sie vorher <b>Stopp</b>.</p>
+<p>Der Papierkorb an der Karte löscht ein Modell nach Rückfrage. Das Standardmodell und das gerade verwendete Transkriptionsmodell bleiben geschützt.</p></div>
+<figure><a href="images/model-menu-light-de.png"><img class="picture" width="618" height="640" src="images/model-menu-light-de.png" alt="Auf jeder Karte: Qualität, Geschwindigkeit und Größe."></a><figcaption>Auf jeder Karte: Qualität, Geschwindigkeit und Größe.</figcaption></figure></div>
+<details id="models-d3"><summary>Alle Modelle auf einer Seite verwalten</summary><div><p><b>Einstellungen › Modelle</b> zeigt je Aufgabe einen Reiter, mit Herunterladen und Löschen.</p>
+<figure><a href="images/models-settings-de.png"><img class="picture" width="866" height="608" src="images/models-settings-de.png" alt="Einstellungen › Modelle."></a><figcaption>Einstellungen › Modelle.</figcaption></figure></div></details>
+<div class="pager"><a class="prev" href="#files"><small>Zurück</small>Suchen und ablegen</a><a class="next" href="#settings"><small>Weiter</small>Einstellungen</a></div></article><article class="page" id="settings" data-group="Einrichten" data-nav="Einstellungen">
+<p class="where">Einrichten</p><h1 tabindex="-1">Was Sie wo einstellen</h1>
+<p class="lead">Das Zahnrad oben rechts oder <kbd>Strg</kbd> + <kbd>,</kbd> öffnet die Einstellungen. Änderungen gelten mit <b>Übernehmen</b>.</p>
+<p class="jump"><span>Auf dieser Seite:</span> <a href="#settings-look">Aussehen und Start</a> <a href="#settings-recording">Aufnahme</a> <a href="#settings-dictation">Diktat</a> <a href="#settings-models">Leistung</a> <a href="#settings-more">Mehr dazu</a></p>
+<h2 id="settings-look">Aussehen und Start</h2>
+<div class="scroller"><table><tr><th>Ich möchte …</th><th>Seite „Allgemein“</th></tr>
+<tr><td>Andere Farben</td><td>Farbschema: A Orange/Blau, B Schwarz/Grau, C Petrol/Amber</td></tr>
+<tr><td>Hell oder dunkel</td><td>Darstellung, auf Wunsch wie in Windows</td></tr>
+<tr><td>Englisch oder Deutsch</td><td>Programmsprache</td></tr>
+<tr><td>Mehr Platz für das Transkript</td><td>Abstände: Kompakt</td></tr>
+<tr><td>Beim Anmelden starten</td><td>Mit Windows starten. Die App wartet dann im Infobereich</td></tr>
+<tr><td>Einen anderen Speicherort</td><td>Gemeinsamer Ordner</td></tr></table></div>
+<h2 id="settings-recording">Aufnahme</h2>
+<div class="scroller"><table><tr><th>Ich möchte …</th><th>Seite</th></tr>
+<tr><td>Dateien, Teillänge, Pegel, Echo, Anrufhinweis, Wachhalten</td><td>Aufnahme</td></tr>
+<tr><td>Eigene Anweisung für Zusammenfassungen</td><td>Besprechungszusammenfassung</td></tr>
+<tr><td>Stimmen verwalten</td><td>Sprecher</td></tr>
+<tr><td>Abstand und Qualität der Bildschirmbilder</td><td>Bildschirme</td></tr>
+<tr><td>Namen und Fachbegriffe</td><td>Glossar</td></tr></table></div>
+<figure><a href="images/recording-settings-de.png"><img class="picture" width="866" height="608" src="images/recording-settings-de.png" alt="Die Seite „Aufnahme“."></a><figcaption>Die Seite „Aufnahme“.</figcaption></figure>
+<h2 id="settings-dictation">Diktat</h2>
+<div class="scroller"><table><tr><th>Ich möchte …</th><th>Seite</th></tr>
+<tr><td>Tasten, Töne, Countdown, Einfügen</td><td>Diktat</td></tr>
+<tr><td>Prompts und Schreibstil</td><td>Prompts &amp; Stil</td></tr>
+<tr><td>Frühere Diktate</td><td>Diktatverlauf</td></tr></table></div>
+<h2 id="settings-models">Leistung</h2>
+<p>Auf der Seite <b>Modelle</b>, je Aufgabe in einem eigenen Reiter:</p>
+<div class="scroller"><table><tr><th>Einstellung</th><th>Bedeutung</th></tr>
+<tr><td>Prozessor</td><td>Auto, CPU oder GPU. Auto ist fast immer richtig: Es misst einmal je Modell, was auf diesem PC schneller ist</td></tr>
+<tr><td>Verarbeitungsintensität</td><td>Wie stark der PC für Zusammenfassung und Übersetzung ausgelastet wird</td></tr>
+<tr><td>Kontextgröße</td><td>Wie viel Text das Modell auf einmal überblickt. Mehr braucht mehr Arbeitsspeicher</td></tr>
+<tr><td>Nachdenken</td><td>Das Modell überlegt länger, bevor es schreibt (Standard: aus)</td></tr>
+<tr><td>Speicherreservierung</td><td>Weniger Rechenschritte belegen weniger Speicher; der Text bleibt gleich</td></tr></table></div>
+<figure><a href="images/summary-settings-de.png"><img class="picture" width="866" height="608" src="images/summary-settings-de.png" alt="Die Einstellungen des Zusammenfassungsmodells im dunklen Modus."></a><figcaption>Die Einstellungen des Zusammenfassungsmodells im dunklen Modus.</figcaption></figure>
+<h2 id="settings-more">Mehr dazu</h2>
+<details id="settings-d1"><summary>Etwas auf den Standard zurücksetzen</summary><div><p>In jeder Liste ist der Standard mit <em>(Standard)</em> gekennzeichnet. <b>Auf Standard zurücksetzen</b> gilt nur für das gewählte Modell.</p></div></details>
+<details id="settings-d2"><summary>Was steht unter „Info“?</summary><div><p>Version, Ordner, alle Tastenkürzel und die Lizenzen.</p></div></details>
+<details id="settings-d3"><summary>Größere Schrift in allen Fenstern</summary><div><p>Die App übernimmt die in Windows eingestellte Textgröße.</p></div></details>
+<div class="pager"><a class="prev" href="#models"><small>Zurück</small>Modelle wählen</a><a class="next" href="#update"><small>Weiter</small>Aktualisieren</a></div></article><article class="page" id="update" data-group="Einrichten" data-nav="Aktualisieren">
+<p class="where">Einrichten</p><h1 tabindex="-1">Aktualisieren und umziehen</h1>
+<p class="lead">Einstellungen, Glossar, Aufnahmen und Modelle bleiben dabei erhalten.</p>
+<ol class="steps">
+<li><strong>Nach Updates suchen</strong>Die Schaltfläche steht unten rechts neben der Version.</li>
+<li><strong>Neue Version anklicken</strong>Gibt es eine, erscheint sie dort farbig. Sie sehen dann, was neu ist.</li>
+<li><strong>Herunterladen und installieren</strong>Die App prüft den Download, schließt sich, tauscht das Programm aus und startet neu.</li>
+</ol>
+<figure><a href="images/update-window-de.png"><img class="picture" width="514" height="491" src="images/update-window-de.png" alt="Das Fenster mit den Neuerungen."></a><figcaption>Das Fenster mit den Neuerungen.</figcaption></figure>
+<div class="box"><p><b>Nicht während einer Aufnahme.</b> Beenden Sie sie vorher mit <b>Stopp</b>.</p></div>
+<h2 id="update-auto">Automatisch suchen lassen</h2>
+<p>Unter <b>Einstellungen › Allgemein</b> schalten Sie eine Suche einmal am Tag ein. Installiert wird nur, wenn Sie es bestätigen.</p>
+<figure><a href="images/update-available-de.png"><img class="picture" width="618" height="640" src="images/update-available-de.png" alt="Eine neue Version erscheint neben der Versionsnummer."></a><figcaption>Eine neue Version erscheint neben der Versionsnummer.</figcaption></figure>
+<h2 id="update-move">Den Ordner verschieben</h2>
+<p>Beenden Sie die App und verschieben Sie den ganzen Ordner. Nur <b>Mit Windows starten</b> müssen Sie danach neu einschalten.</p>
+<h2 id="update-more">Mehr dazu</h2>
+<details id="update-d1"><summary>Was wird dabei übertragen?</summary><div><p>Nur die Anfrage an GitHub, ob es eine neue Version gibt. Keine Nutzerdaten. Der Download wird mit seiner veröffentlichten Prüfsumme (SHA-256) verglichen.</p></div></details>
+<details id="update-d2"><summary>Mit dem vollständigen ZIP aktualisieren</summary><div><p>Beenden Sie die App und ersetzen Sie im Ordner <code>Portable</code> nur <code>Program</code>, <code>Manual</code> und <code>tka-Scribe.exe</code> durch die neuen. Entpacken Sie das ZIP nicht über den alten Ordner: Es enthält Standardeinstellungen und ein leeres Glossar.</p></div></details>
+<details id="update-d3"><summary>Was hat sich geändert?</summary><div><p>Ein Klick auf die Versionsnummer unten rechts öffnet das Änderungsprotokoll.</p>
+<figure><a href="images/changelog-de.png"><img class="picture" width="554" height="571" src="images/changelog-de.png" alt="Das Änderungsprotokoll."></a><figcaption>Das Änderungsprotokoll.</figcaption></figure></div></details>
+<div class="pager"><a class="prev" href="#settings"><small>Zurück</small>Einstellungen</a><a class="next" href="#faq"><small>Weiter</small>Probleme lösen</a></div></article><article class="page" id="faq" data-group="Hilfe" data-nav="Probleme lösen">
+<p class="where">Hilfe</p><h1 tabindex="-1">Probleme lösen</h1>
+<p class="lead">Klicken Sie auf das, was Sie gerade sehen.</p>
+<p class="jump"><span>Auf dieser Seite:</span> <a href="#faq-recording">Aufnahme und Transkript</a> <a href="#faq-text">Zusammenfassung und Diktat</a> <a href="#faq-app">App und PC</a></p>
+<h2 id="faq-recording">Aufnahme und Transkript</h2>
+<details id="faq-no-text"><summary>Es erscheint kein Text</summary><div><ol><li>Ist die Quelle angehakt?</li><li>Bewegt sich der Pegel daneben? Wenn nicht, wählen Sie ein anderes Gerät.</li><li>Ist es der erste Start? Dann kann das Laden einige Minuten dauern.</li><li>Steht im Fenster <em>● Kein Transkript</em>? Klicken Sie im Hinweis auf <b>Erkennung neu starten</b>.</li></ol></div></details>
+<details id="faq-audio"><summary>Computer-Audio fehlt</summary><div><p>Unter <b>Computer-Audio</b> muss das Gerät stehen, über das Sie die Besprechung hören. Im Zweifel <b>Windows-Standardgerät</b> wählen.</p></div></details>
+<details id="faq-english"><summary>Alles ist auf Englisch</summary><div><ul><li><b>Das Transkript:</b> Whisper Medium und Base übersetzen immer ins Englische. Wählen Sie Parakeet Ultra.</li><li><b>Die Oberfläche:</b> Einstellungen › Allgemein › Programmsprache.</li></ul></div></details>
+<details id="faq-bluetooth"><summary>Ein Bluetooth-Gerät ist ausgefallen</summary><div><p>Die App verbindet sich möglichst von selbst neu. Der Ton aus der Zwischenzeit fehlt.</p></div></details>
+<h2 id="faq-text">Zusammenfassung und Diktat</h2>
+<details id="faq-no-model"><summary>„Kein Modell ausgewählt“</summary><div><p>Es ist kein Modell für Zusammenfassungen installiert. Klicken Sie unten auf <b>Zusammenfassung</b> und wählen Sie eines aus. Das Transkript ist davon nicht betroffen.</p></div></details>
+<details id="faq-language"><summary>Die Zusammenfassung ist in der falschen Sprache</summary><div><p>Wählen Sie in den Optionen statt <b>Auto</b> eine feste Sprache und klicken Sie auf <b>Alles neu erstellen</b>.</p></div></details>
+<details id="faq-prompt"><summary>Ein Diktat-Prompt dauert lange</summary><div><p>Wählen Sie ein kleineres Zusammenfassungsmodell. <a href="#models-summary">Modelle vergleichen</a></p></div></details>
+<details id="faq-muted"><summary>Nach einem Diktat bleiben die Lautsprecher stumm</summary><div><p>Das passiert nur, wenn das Programm während eines Diktats abbricht. Schalten Sie den Ton in Windows wieder ein.</p></div></details>
+<h2 id="faq-app">App und PC</h2>
+<details id="faq-gone"><summary>Die App ist verschwunden</summary><div><p>Sie läuft im Infobereich weiter, unten rechts neben der Uhr. Doppelklicken Sie auf das Symbol oder starten Sie die App noch einmal.</p></div></details>
+<details id="faq-slow"><summary>Es ist langsam, oder der Arbeitsspeicher ist knapp</summary><div><p>Schließen Sie andere Programme. Hilft das nicht, wählen Sie ein kleineres Modell oder einen größeren Abstand zwischen den Zusammenfassungen. Die Warnung vor knappem Speicher ist eine Schätzung; das Modell wird trotzdem geladen.</p></div></details>
+<details id="faq-blocked"><summary>„Windows did not allow tka-Scribe to start“</summary><div><p>Windows, das Virenschutzprogramm oder eine Firmenregel hat das Programm blockiert.</p><ol><li>Entpacken Sie das ZIP in einen lokalen Ordner, zum Beispiel <code>C:\Tools\tka-Scribe</code>.</li><li>Sehen Sie unter <b>Windows-Sicherheit › Schutzverlauf</b> nach.</li><li>Fragen Sie auf einem Firmengerät Ihre IT-Abteilung. Einzelheiten stehen in <code>%LOCALAPPDATA%\tka-Scribe\launcher-errors.txt</code>.</li></ol></div></details>
+<h2 id="faq-else">Nichts davon hilft?</h2>
+<p>Fragen Sie den <a href="#helper">Scribe Helper</a>, die kleine Figur oben im Fenster. Für eine Fehlermeldung legt <b>Einstellungen › Allgemein › Diagnose kopieren</b> die nötigen Angaben in die Zwischenablage, ohne Transkripte oder Namen.</p>
+<div class="pager"><a class="prev" href="#update"><small>Zurück</small>Aktualisieren</a><a class="next" href="#shortcuts"><small>Weiter</small>Tastenkürzel</a></div></article><article class="page" id="shortcuts" data-group="Hilfe" data-nav="Tastenkürzel">
+<p class="where">Hilfe</p><h1 tabindex="-1">Tastenkürzel</h1>
+<p class="lead">Die beiden Diktatkürzel gelten in jedem Programm, die übrigen nur in tka-Scribe.</p>
+<h2 id="shortcuts-everywhere">In jedem Programm</h2>
+<div class="scroller"><table><tr><th>Tasten</th><th>Wirkung</th></tr>
+<tr><td><kbd>Strg</kbd> + <kbd>Leertaste</kbd></td><td>Diktieren und einfügen</td></tr>
+<tr><td><kbd>Strg</kbd> + <kbd>Alt</kbd> + <kbd>Leertaste</kbd></td><td>Diktieren und mit einem Prompt umschreiben</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Diktat abbrechen</td></tr></table></div>
+<p>Beide Diktatkürzel können Sie unter <b>Einstellungen › Diktat</b> ändern.</p>
+<h2 id="shortcuts-app">In tka-Scribe</h2>
+<div class="scroller"><table><tr><th>Tasten</th><th>Wirkung</th></tr>
+<tr><td><kbd>F1</kbd></td><td>Diese Anleitung öffnen</td></tr>
+<tr><td><kbd>Strg</kbd> + <kbd>,</kbd></td><td>Einstellungen öffnen</td></tr>
+<tr><td><kbd>Strg</kbd> + <kbd>F</kbd></td><td>Alle Besprechungen durchsuchen. In dieser Anleitung: zum Suchfeld</td></tr>
+<tr><td><kbd>Strg</kbd> + <kbd>V</kbd></td><td>Text oder Screenshot unter „Zusätzliche Informationen“ einfügen</td></tr>
+<tr><td><kbd>Strg</kbd> + <kbd>Z</kbd></td><td>Letztes Entfernen rückgängig machen, solange es angeboten wird</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Fenster schließen</td></tr></table></div>
+<div class="pager"><a class="prev" href="#faq"><small>Zurück</small>Probleme lösen</a><a class="next" href="#helper"><small>Weiter</small>Scribe Helper</a></div></article><article class="page" id="helper" data-group="Hilfe" data-nav="Scribe Helper">
+<p class="where">Hilfe</p><h1 tabindex="-1">Die App selbst fragen</h1>
+<p class="lead">Die kleine Figur oben im Fenster beantwortet Fragen zur Bedienung, in der Sprache, in der Sie fragen.</p>
+<div class="two"><div>
+<ol class="steps">
+<li><strong>Figur anklicken</strong>Der Chat öffnet sich direkt darunter.</li>
+<li><strong>Frage eintippen</strong>Zum Beispiel „Wie starte ich die Übersetzung?“. <kbd>Enter</kbd> schickt sie ab. Nachfragen wie „und auf Englisch?“ gehen auch.</li>
+<li><strong>Zur Einstellung springen</strong>Geht es um eine Einstellung, führt ein Knopf unter der Antwort direkt dorthin.</li>
+</ol>
+<p><b>✕</b> oder <kbd>Esc</kbd> schließt den Chat. Beim nächsten Öffnen beginnt ein neues Gespräch.</p></div>
+<figure><a href="images/helper-chat-de.png"><img class="picture" width="618" height="640" src="images/helper-chat-de.png" alt="Eine Frage und die Antwort mit ihrer Hilfenotiz."></a><figcaption>Eine Frage und die Antwort mit ihrer Hilfenotiz.</figcaption></figure></div>
+<h2 id="helper-check">Die Antwort prüfen</h2>
+<p><b>Hilfenotiz anzeigen</b> zeigt den geprüften Text, aus dem die Antwort stammt. Im Zweifel gilt die Notiz.</p>
+<h2 id="helper-more">Mehr dazu</h2>
+<details id="helper-d1"><summary>Woher weiß der Helfer das?</summary><div><p>Die App sucht passende Hilfenotizen heraus, und das lokale Zusammenfassungsmodell formuliert daraus eine Antwort. Es kennt auch Ihre aktuellen Einstellungen, zum Beispiel Ihre Tastenkürzel. Nichts verlässt Ihren Computer.</p></div></details>
+<details id="helper-d2"><summary>Wie zuverlässig ist er?</summary><div><p>Kleine Modelle (2B und 4B) machen häufiger Fehler; der Chat weist darauf hin. Mit Qwen3.5 9B oder größer sind die Antworten besser. Ohne Modell zeigt er die passende Notiz im Wortlaut.</p></div></details>
+<details id="helper-d3"><summary>Und wenn die Frage nichts mit der App zu tun hat?</summary><div><p>Dann bekommen Sie eine Antwort, die nicht ganz ernst gemeint ist. Verlassen Sie sich bitte nicht darauf.</p></div></details>
+<details id="helper-d4"><summary>Warum bewegt sich die Figur?</summary><div><p>Damit Sie sie finden. Ab und zu zeigt sie ein kleines Kunststück. Sind Animationen in Windows ausgeschaltet, bleibt sie ruhig.</p></div></details>
+<div class="pager"><a class="prev" href="#shortcuts"><small>Zurück</small>Tastenkürzel</a><a class="next" href="#limits"><small>Weiter</small>Datenschutz und Grenzen</a></div></article><article class="page" id="limits" data-group="Hilfe" data-nav="Datenschutz und Grenzen">
+<p class="where">Hilfe</p><h1 tabindex="-1">Was auf Ihrem Computer bleibt</h1>
+<p class="lead">Ton, Text und Bilder verlassen Ihren Computer nicht.</p>
+<h2 id="limits-internet">Wann das Internet gebraucht wird</h2>
+<ul><li>Zum Herunterladen von Modellen und Updates.</li><li>Für die Suche nach Updates: eine Anfrage an GitHub, ohne Nutzerdaten.</li></ul>
+<p>Alles andere funktioniert offline.</p>
+<h2 id="limits-stored">Was gespeichert wird</h2>
+<ul><li>Besprechungen, Diktate und Stimmproben liegen unverschlüsselt in Ihrem Ordner. Behandeln Sie sie wie andere persönliche Dateien.</li><li>Löschen können Sie sie im Explorer, Diktate auch im Diktatverlauf und Stimmen unter <b>Einstellungen › Sprecher</b>.</li><li>Technische Diagnosedaten enthalten keine Transkripte und keinen Ton.</li></ul>
+<h2 id="limits-check">Wo die KI sich irrt</h2>
+<p>Transkripte, Zusammenfassungen, Übersetzungen und umgeschriebene Diktate können Wörter, Sprachen und Fakten falsch wiedergeben. Prüfen Sie Wichtiges an der Aufnahme.</p>
+<ul><li>Sprecher: Das Stimmmodell wurde mit englischer Sprache trainiert. Wie gut es deutsche Besprechungen zuordnet, ist nicht gemessen.</li><li>Zeitangaben beim Diktat und der angezeigte Speicherbedarf der Modelle sind Schätzungen.</li></ul>
+<h2 id="limits-tested">Was nicht geprüft wurde</h2>
+<ul><li>Getestet ist die App unter Windows 11 (x64). Andere Windows-Versionen und viele Grafikkarten sind nicht geprüft.</li><li>Für diese Version gab es keinen längeren Praxistest mit einer echten Besprechung.</li><li>Gespeicherte Dateien haben auch in der deutschen Oberfläche englische Namen und Kopfzeilen. Einzelne seltene Meldungen können englisch erscheinen.</li></ul>
+<div class="pager"><a class="prev" href="#helper"><small>Zurück</small>Scribe Helper</a><a class="next" href="#technical"><small>Weiter</small>Technik und Begriffe</a></div></article><article class="page" id="technical" data-group="Hilfe" data-nav="Technik und Begriffe">
+<p class="where">Hilfe</p><h1 tabindex="-1">Technik und Begriffe</h1>
+<p class="lead">Zum Nachschlagen. Für die tägliche Nutzung brauchen Sie nichts davon.</p>
+<p class="jump"><span>Auf dieser Seite:</span> <a href="#terms">Begriffe</a> <a href="#technical-measured">Messwerte</a> <a href="#technical-whisper">Whisper</a> <a href="#technical-processor">Prozessor und Grafikkarte</a> <a href="#name">Der Name</a></p>
+<h2 id="terms">Begriffe</h2>
+<div class="scroller"><table><tr><th>Begriff</th><th>Bedeutung</th></tr>
+<tr><td>Transkription</td><td>Sprache in Text verwandeln</td></tr>
+<tr><td>Transkriptionsmodell</td><td>Das Modell, das mitschreibt, zum Beispiel Parakeet Ultra</td></tr>
+<tr><td>Zusammenfassungsmodell</td><td>Das Sprachmodell für Zusammenfassungen, Diktat-Prompts und Scribe Helper</td></tr>
+<tr><td>Übersetzungsmodell</td><td>TranslateGemma, für die zweite Spalte</td></tr>
+<tr><td>Computer-Audio</td><td>Alles, was der Computer abspielt, zum Beispiel die anderen in einer Konferenz</td></tr>
+<tr><td>Prompt</td><td>Eine Anweisung, wie Ihr Diktat umgeschrieben wird</td></tr>
+<tr><td>Themenzusatz</td><td>Ein Thema, das an alle Dateinamen einer Aufnahme gehängt wird</td></tr>
+<tr><td>Glossar</td><td>Ihre Liste mit Namen und Fachbegriffen</td></tr>
+<tr><td>Infobereich</td><td>Die kleinen Symbole unten rechts neben der Uhr</td></tr></table></div>
+<h2 id="technical-measured">Messwerte</h2>
+<p>Auf dem Entwicklungs-PC mit 16 Kernen. Auf Ihrem Gerät sind die Werte anders.</p>
+<div class="scroller"><table><tr><th>Was</th><th>Dauer</th></tr>
+<tr><td>Erste Zusammenfassung, deutsches Testgespräch, 4 Threads</td><td>Qwen3.5 2B: 23 s · 9B: 84 s · 35B: 85 s</td></tr>
+<tr><td>Arbeitsspeicher dabei höchstens</td><td>1,7 GB · 5,8 GB · 15,5 GB</td></tr>
+<tr><td>Übersetzung mit TranslateGemma 4B</td><td>2 bis 3 s je Satz, etwa 6,5 s für 300 Zeichen</td></tr>
+<tr><td>Scribe Helper mit Qwen3.5 2B</td><td>Erste Wörter nach etwa 1 s (Grafikkarte)</td></tr></table></div>
+<h2 id="technical-whisper">Wie Whisper arbeitet</h2>
+<ul><li>Whisper Medium und Base hören in Abschnitten von bis zu 6 und 4 Sekunden und übersetzen direkt ins Englische. Whisper Large v3 behält die Originalsprache, mit bis zu 10 Sekunden je Abschnitt.</li><li>Ein Sprachdetektor prüft vorher, ob überhaupt gesprochen wird. Wiederholt sich eine Ausgabe auffällig, wird sie einmal nachgeprüft.</li><li>Längere Abschnitte geben mehr Zusammenhang, aber auch mehr Verzögerung.</li></ul>
+<div class="two pair"><figure><a href="images/whisper-main-de.png"><img class="picture" width="636" height="640" src="images/whisper-main-de.png" alt="Eine Übersetzung mit Whisper ist als solche gekennzeichnet."></a><figcaption>Eine Übersetzung mit Whisper ist als solche gekennzeichnet.</figcaption></figure>
+<figure><a href="images/whisper-settings-de.png"><img class="picture" width="866" height="608" src="images/whisper-settings-de.png" alt="Abschnittslänge, Pausen und CPU-Threads."></a><figcaption>Abschnittslänge, Pausen und CPU-Threads.</figcaption></figure></div>
+<h2 id="technical-processor">Prozessor oder Grafikkarte</h2>
+<p>Mit <b>Auto</b> misst die App jedes Modell einmal auf diesem PC, für Transkription, Zusammenfassung und Übersetzung, und merkt sich den schnelleren Weg. Sie nimmt dafür künstliche Sprache und erfundenen Text, bei der ersten Nutzung oder wenn sie nichts zu tun hat, nie während einer Aufnahme. Ist der Speicher der Grafikkarte für ein Zusammenfassungs- oder Übersetzungsmodell zu klein, bleibt ein Teil des Modells auf dem Prozessor. Fällt die Grafikkarte aus, wechselt die App zum Prozessor. Die Ergebnisse liegen unter <code>Program/diagnostics</code>.</p>
+<h2 id="name">Warum „Scribe“?</h2>
+<p>Ein Scribe, ein Schreiber, schrieb früher für andere: Er kopierte Texte, führte Register, verfasste Briefe und hielt fest, was in Räten und Gerichten gesagt wurde. tka-Scribe macht dasselbe auf Ihrem Computer, und wie ein guter Schreiber ist es verschwiegen.</p>
+<div class="pager"><a class="prev" href="#limits"><small>Zurück</small>Datenschutz und Grenzen</a></div></article><footer>Offline-Dokument ohne externe Schriften oder Skripte. Alle Bilder zeigen diese Version mit Beispieltext.</footer></main></div><script>
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const pages=$$('.page'),nav=$('#nav'),side=$('#side'),menu=$('#menu'),q=$('#q'),contents=[...nav.children],T=document.body.dataset;
+const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
+const narrow=()=>innerWidth<=620;
+function open(o){side.classList.toggle('open',o);menu.setAttribute('aria-expanded',o);menu.textContent=o?T.hide:T.show}
+// Search: every page, section and fold-out that contains all words; a match in the title of a page comes first.
+const index=pages.flatMap(p=>{const name=$('h1',p).textContent,own=[p.dataset.nav,name,$('.lead',p).textContent].join(' ');
+ return [{page:p,title:p.dataset.nav,sub:p.dataset.group,id:p.id,text:own.toLowerCase(),top:true},...$$('h2[id],details[id]',p).map(e=>{let text=e.textContent;
+  if(e.matches('h2'))for(let n=e.nextElementSibling;n&&!n.matches('h2,.pager');n=n.nextElementSibling)if(!n.matches('details'))text+=' '+n.textContent;
+  return {page:p,title:(e.matches('details')?$('summary',e):e).textContent,sub:p.dataset.nav,id:e.id,text:text.toLowerCase()}})]});
+function search(){const words=q.value.toLowerCase().split(/\s+/).filter(Boolean);if(!words.length)return nav.replaceChildren(...contents);
+ const in_=(x,t)=>words.every(w=>t.toLowerCase().includes(w)),found=index.filter(x=>in_(x,x.text)).sort((a,b)=>(in_(b,b.title)-in_(a,a.title))||((b.top||0)-(a.top||0)));
+ const ul=el('ul',{className:'hits'},...found.slice(0,14).map(x=>el('li',{},el('a',{href:'#'+x.id},x.title,el('small',{textContent:x.sub})))));
+ if(!found.length)ul.append(el('li',{},el('p',{textContent:T.none})));nav.replaceChildren(el('h2',{textContent:T.hits}),ul)}
+function show(focus){let t;try{t=document.getElementById(decodeURIComponent(location.hash.slice(1)))}catch{}const page=t?.closest('.page')||pages[0];
+ pages.forEach(p=>p.classList.toggle('on',p===page));contents.flatMap(c=>$$('a',c)).forEach(a=>a.hash==='#'+page.id?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ open(false);document.title=page.dataset.nav+' · tka-Scribe';
+ if(t&&t!==page){if(t.matches('details'))t.open=true;t.scrollIntoView({block:'start'})}else scrollTo(0,0);
+ if(focus)(t?.matches('details')?$('summary',t):$('h1',page)).focus({preventScroll:true})}
+addEventListener('hashchange',()=>show(true));
+q.addEventListener('input',()=>{search();if(narrow())open(!!q.value)});
+q.addEventListener('keydown',e=>{if(e.key==='Escape'){q.value='';search()}if(e.key==='Enter')$('.hits a')?.click()});
+menu.onclick=()=>open(!side.classList.contains('open'));
+const mark=n=>$$('[data-n]').forEach(e=>e.classList.toggle('on',e.dataset.n===n));
+$$('[data-n]').forEach(e=>['mouseenter','focus','click'].forEach(k=>e.addEventListener(k,()=>mark(e.dataset.n))));
+addEventListener('beforeprint',()=>$$('details').forEach(d=>d.open=true));
+show(false);
+</script></body></html>

@@ -24,18 +24,18 @@ internal sealed partial class MainWindow
     static void RemoveMark(TableRow row){if(row.Parent is TableRowGroup g)g.Rows.Remove(row);}
     // Inserts the box before the first paragraph that started after the entry was added (else at the end).
     internal void ShowAddInfoMark(AddInfoItem item){
-        if(tgroup==null)return;var row=AddInfoMark(item);addInfoMarks[item]=row;int at=RowAfter(item) is {} next?tgroup.Rows.IndexOf(next):-1;
+        var row=AddInfoMark(item);addInfoMarks[item]=row;
         transcript.Children.Remove(placeholder);if(!transcript.Children.Contains(document))transcript.Children.Add(document);
-        if(at<0)tgroup.Rows.Add(row);else tgroup.Rows.Insert(at,row);FollowLatest();
+        if(RowAfter(item) is {} next)InsertRow(row,next);else AddRow(row);FollowLatest();
     }
     TableRow? RowAfter(AddInfoItem item)=>segments.Ordered.FirstOrDefault(e=>tlines.ContainsKey((e.sessionId,e.streamId,e.segmentId))&&Stamp(e)>item.Added) is {} e?tlines[(e.sessionId,e.streamId,e.segmentId)].Row:null;
     // Speech that began before an entry was added may be recognized after it: its paragraph then belongs above the box.
     void OrderAddInfoMarks(){
-        if(addInfoMarks.Count==0||tgroup==null)return;var boxes=addInfoMarks.Values.ToHashSet();
+        if(addInfoMarks.Count==0)return;var boxes=addInfoMarks.Values.ToHashSet();
         foreach(var (item,row) in addInfoMarks.OrderBy(m=>m.Key.Added)){
-            if(row.Parent!=tgroup)continue;var next=RowAfter(item);var following=tgroup.Rows.Skip(tgroup.Rows.IndexOf(row)+1).FirstOrDefault(r=>!boxes.Contains(r));
+            int at=SectionOf(row);if(at<0)continue;var next=RowAfter(item);var following=sections.Skip(at).SelectMany(s=>s.Group.Rows).SkipWhile(r=>r!=row).FirstOrDefault(r=>!boxes.Contains(r));
             if(following==next)continue;
-            tgroup.Rows.Remove(row);if(next==null)tgroup.Rows.Add(row);else tgroup.Rows.Insert(tgroup.Rows.IndexOf(next),row);
+            RemoveMark(row);if(next==null)AddRow(row);else InsertRow(row,next);
         }
     }
     // A new recording forgets which entries had a box (the boxes stay with the earlier transcript); Clear all removes them.
@@ -81,10 +81,10 @@ internal sealed partial class MainWindow
         try{
             var note=addInfo.AddText("Mark test: Kaiyuan Zhang");note.Added=currentStart.AddSeconds(30);await Settle();
             check(addInfoMarks.Count==0,"Without a recording no box is put into the transcript");
-            addInfoMeetingForTest=true;UpdateAddInfoMarks(true);var row=addInfoMarks[note];int Row(int segment)=>tgroup!.Rows.IndexOf(tlines[(sid,0,segment)].Row);
-            check(tgroup!.Rows.IndexOf(row)==Row(901)-1&&tgroup.Rows.IndexOf(row)>Row(900),"The box of an entry sits where it was added");
+            addInfoMeetingForTest=true;UpdateAddInfoMarks(true);var row=addInfoMarks[note];int At(TableRow r)=>TranscriptRows.ToList().IndexOf(r);int Row(int segment)=>At(tlines[(sid,0,segment)].Row);
+            check(At(row)==Row(901)-1&&At(row)>Row(900),"The box of an entry sits where it was added");
             Apply(new(1,sid,0,902,1,"final",29000,33000,"Late words."));await Settle();
-            check(Row(902)<tgroup.Rows.IndexOf(row)&&tgroup.Rows.IndexOf(row)<Row(901),"Speech that began before the entry but is recognized later stays above its box");
+            check(Row(902)<At(row)&&At(row)<Row(901),"Speech that began before the entry but is recognized later stays above its box");
             var shot=addInfo.AddPng(AdditionalInfoTestPng());shot.Added=currentStart.AddSeconds(40);UpdateAddInfoMarks(true);
             check(!addInfoMarks.ContainsKey(shot)&&shot.State=="waiting","A screenshot gets its box only when its text is read");
             shot.Recognized=PreviewOcr;shot.State="done";UpdateAddInfoMarks(true);await Settle();UpdateLayout();
@@ -108,8 +108,8 @@ internal sealed partial class MainWindow
     // Design preview (--addinfo m…): a box with sample text between the second and the last paragraph.
     internal const string PreviewOcr="Settings · General\nAppearance: Color scheme A · Orange/Blue · Light\nLayout: Normal / Compact\nAdditional information · read text in screenshots: While recording (at once)\nShared folder for transcripts, summaries and recordings: D:\\Meetings\nWindows startup & tray: start minimized, keep running in the tray\nRelease notes · Manual · Check for updates";
     void PreviewMark(bool open){
-        if(tgroup==null||addInfo.Items.FirstOrDefault(i=>i.IsImage) is not {} shot)return;shot.Recognized=PreviewOcr;shot.Added=DateTimeOffset.Now.AddSeconds(-20);
-        var row=AddInfoMark(shot,open);addInfoMarks[shot]=row;tgroup.Rows.Insert(Math.Max(0,tgroup.Rows.Count-1),row);
+        if(addInfo.Items.FirstOrDefault(i=>i.IsImage) is not {} shot)return;shot.Recognized=PreviewOcr;shot.Added=DateTimeOffset.Now.AddSeconds(-20);
+        var row=AddInfoMark(shot,open);addInfoMarks[shot]=row;if(TranscriptRows.LastOrDefault() is {} last)InsertRow(row,last);else AddRow(row);
         Height=Math.Max(Height,open?1060:980);UpdateLayout();followTail=false;scroll.ScrollToTop();UpdateLayout();
     }
 }

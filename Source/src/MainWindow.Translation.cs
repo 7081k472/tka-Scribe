@@ -20,7 +20,6 @@ internal sealed partial class MainWindow
     // Progress counter (finished or given-up blocks), used to notice a translation that no longer moves; failures in a row; GPU problem seen.
     int tProgress,tFailStreak,tGpuFailures;bool tCpuOnly;internal static int TranslationStallSeconds=120;
     readonly Dictionary<(Guid,int,long),TranslationLine> tlines=new();
-    Table? table;TableRowGroup? tgroup;
     // Work: the queue holds blocks to translate (oldest first); one loop translates them one at a time.
     readonly List<(Guid,int,long)> tQueue=new();Task? tWorker,tLoad;ITranslator? translator;CancellationTokenSource tCancel=new();int tGeneration;string? tFailure,tSource;
     // Tests replace the model with a simulated translator.
@@ -28,7 +27,7 @@ internal sealed partial class MainWindow
     internal bool TranslationOpen=>translationOpen;internal ComboBox TranslationLanguageBox=>translateTarget;internal Button TranslationButton=>translateToggle;
     internal int TranslationPending=>tQueue.Count+(tWorker!=null?1:0);internal bool TranslatorLoaded=>translator!=null;
     internal string? TranslationOf(Guid session,int stream,long segment)=>tlines.TryGetValue((session,stream,segment),out var line)?line.Text:null;
-    internal bool TranslationAnimating=>translationAnimating;internal double TranslationColumnWidth=>table==null?0:table.Columns[1].Width.Value;
+    internal bool TranslationAnimating=>translationAnimating;internal double TranslationColumnWidth=>sections.Count==0?0:sections.Max(s=>s.Table.Columns[1].Width.Value);
     void SetUpTranslation(StackPanel tools){
         translateToggle.Name="TranslationToggle";translateToggle.Margin=new Thickness(0,0,4,0);
         translateTarget.ItemsSource=TranslationLanguages.All.Select(x=>x.Name).ToArray();translateTarget.SelectedItem=settings.Translation.Language;DefaultMark.Apply(translateTarget,x=>Equals(x,TranslationLanguages.Default));
@@ -55,8 +54,29 @@ internal sealed partial class MainWindow
     // ---- table ----
     void ResetTranslationTable(){
         tGeneration++;tCancel.Cancel();tCancel=new();tQueue.Clear();tlines.Clear();tFailure=null;tCpuOnly=false;tFailStreak=0;tGpuFailures=0;
-        table=new Table{CellSpacing=0};table.Columns.Add(new TableColumn{Width=new GridLength(1,GridUnitType.Star)});table.Columns.Add(new TableColumn{Width=translationOpen?new GridLength(1,GridUnitType.Star):new GridLength(0)});
-        tgroup=new TableRowGroup();table.RowGroups.Add(tgroup);document.Document.Blocks.Add(table);
+        foreach(var section in sections)document.Document.Blocks.Remove(section.Table);sections.Clear();NewSection(0);
+    }
+    // 0.15.6.1: the transcript is a row of tables with about SectionRows paragraphs each. WPF lays out a whole table again for every change in it;
+    // with one table every new word cost more the longer the meeting was (measured: 0.4 s at 500 paragraphs, 0.7 s at 1000; now 0.02–0.03 s).
+    internal const int SectionRows=40;
+    sealed record Section(Table Table,TableRowGroup Group);
+    readonly List<Section> sections=new();
+    IEnumerable<TableRow> TranscriptRows=>sections.SelectMany(s=>s.Group.Rows);
+    int SectionOf(TableRow row)=>sections.FindIndex(s=>s.Group==row.Parent);
+    GridLength TranslationWidth=>translationOpen?new GridLength(1,GridUnitType.Star):new GridLength(0);
+    Section NewSection(int at){
+        var table=new Table{CellSpacing=0,Margin=new Thickness(0)};table.Columns.Add(new TableColumn{Width=new GridLength(1,GridUnitType.Star)});table.Columns.Add(new TableColumn{Width=TranslationWidth});
+        var section=new Section(table,new TableRowGroup());table.RowGroups.Add(section.Group);
+        if(at<sections.Count)document.Document.Blocks.InsertBefore(sections[at].Table,table);else document.Document.Blocks.Add(table);
+        sections.Insert(at,section);return section;
+    }
+    void AddRow(TableRow row){var last=sections[^1];if(last.Group.Rows.Count>=SectionRows)last=NewSection(sections.Count);last.Group.Rows.Add(row);}
+    void InsertRow(TableRow row,TableRow before){
+        int at=SectionOf(before);if(at<0){AddRow(row);return;}
+        var rows=sections[at].Group.Rows;rows.Insert(rows.IndexOf(before),row);
+        // Many late paragraphs at one place: the section is divided. Moving rows would end a selection, so this waits until nothing is selected.
+        if(rows.Count<2*SectionRows||!document.Selection.IsEmpty)return;
+        var moved=rows.Skip(SectionRows).ToList();foreach(var r in moved)rows.Remove(r);var next=NewSection(at+1);foreach(var r in moved)next.Group.Rows.Add(r);
     }
     TranslationLine NewTranslationLine((Guid,int,long) key,Paragraph original){
         var meta=new Run{FontFamily=AppTheme.UiFont,FontSize=12,Foreground=Muted};Typography.SetNumeralAlignment(meta,FontNumeralAlignment.Tabular);var body=new Run{Foreground=Muted,FontSize=settings.FontSize};
@@ -64,8 +84,8 @@ internal sealed partial class MainWindow
         var line=new TranslationLine{Row=new TableRow(),Original=new TableCell(original),Cell=new TableCell(),Paragraph=paragraph,Meta=meta,Body=body};
         line.Row.Cells.Add(line.Original);line.Row.Cells.Add(line.Cell);ShowColumn(line);tlines[key]=line;return line;
     }
-    void InsertTranslationLine(TranslationLine line,(Guid,int,long) before)=>tgroup!.Rows.Insert(tgroup.Rows.IndexOf(tlines[before].Row),line.Row);
-    void AddTranslationLine(TranslationLine line)=>tgroup!.Rows.Add(line.Row);
+    void InsertTranslationLine(TranslationLine line,(Guid,int,long) before)=>InsertRow(line.Row,tlines[before].Row);
+    void AddTranslationLine(TranslationLine line)=>AddRow(line.Row);
     // The translation cell holds its paragraph only while the column is open, so a closed column never changes the row height.
     void ShowColumn(TranslationLine line){
         line.Cell.Blocks.Clear();
@@ -73,7 +93,7 @@ internal sealed partial class MainWindow
         else{line.Cell.Padding=new Thickness(0);line.Cell.BorderThickness=new Thickness(0);line.Original.Padding=new Thickness(0);}
     }
     void ApplyTranslationLayout(){
-        if(table!=null)table.Columns[1].Width=translationOpen?new GridLength(1,GridUnitType.Star):new GridLength(0);
+        foreach(var section in sections)section.Table.Columns[1].Width=TranslationWidth;
         foreach(var line in tlines.Values)ShowColumn(line);
         translateTarget.Visibility=translationOpen?Visibility.Visible:Visibility.Collapsed;simpleTranslate.IsChecked=translationOpen;divider.Visibility=translationOpen?Visibility.Visible:Visibility.Collapsed;FitPlaceholder();placeShade?.Invoke();backlog.ColumnDefinitions[1].Width=translationOpen?new GridLength(1,GridUnitType.Star):new GridLength(0);
         if(translateToggle.Content is FrameworkElement translateIcon)Iconography.Fill(translateIcon,translationOpen);

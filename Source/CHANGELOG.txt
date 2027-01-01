@@ -1,3 +1,20 @@
+v0.15.7.0 2027-01-01 07:59 CET
+
+- New: Manual rebuilt: one page per topic, contents and search at the left (Ctrl+F), step by step with pictures, rare cases to fold out
+- New: "Auto" measures CPU and graphics card once per model on this PC, now also for summary, Scribe Helper, translation, Qwen3-ASR and Cohere
+- New: Summary and translation models use as much graphics memory as is free; the rest stays on the CPU
+- New: MP3 files also on Windows without its own MP3 encoder (Windows N)
+- New: Clear message when the processor cannot run the chosen transcription model
+- Changed: Scribe Helper answers in the language of the question
+- Changed: Scribe Helper replies to off-topic questions with humour and sarcasm
+- Changed: Long meetings: new text appears as quickly after hours as at the beginning
+- Changed: Computer audio: the end of a sentence appears at once when the sound stops
+- Changed: Disk space is already checked while the models are loading
+- Changed: One window layout only: "Sheet" and its setting are removed, the layout with cards stays
+- Changed: The button "AC" in the transcript tools is now called "Clear All"
+- Fix: Scribe Helper no longer repeats the question or the same sentence as an answer
+
+
 v0.15.6.0 2026-12-31 12:00 CET
 
 - New: Window layout to choose in Settings: Mosaic with cards (default) or Sheet with a sidebar and one page; models, load and status stand below the page

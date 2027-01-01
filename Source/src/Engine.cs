@@ -69,6 +69,7 @@ internal sealed class Engine : IAsyncDisposable
         if(!mic&&!loopback&&!fileBenchmark) throw new InvalidOperationException("Enable at least one audio source.");
         configuration??=new(){SelectedModel=Models.IdFor(model)};configuration.Validate();if(Models.IdFor(model)!=configuration.SelectedModel)throw new InvalidDataException("Model file and settings do not match.");
         if(Models.IsChunked(configuration.SelectedModel)){queues=[new RecognitionSpool(),new RecognitionSpool()];deferredRecognition=true;}
+        if(Acceleration.MissingInstructions(configuration.SelectedModel,System.Runtime.Intrinsics.X86.Avx2.IsSupported) is {} missing)throw new NotSupportedException(missing);
         refineActive=configuration.Parakeet.SecondPass&&Models.IsParakeet(configuration.SelectedModel)&&!deferredRecognition;if(refineActive)paragraphs.RequestRefine=QueueRefine;
         // Nemotron gets the glossary while it recognizes; the text of the other models is compared with it afterwards (0.15.3.3: also in meetings and files).
         paragraphs.Correct=configuration.SelectedModel!="nemotron"&&glossary is {Length:>0} terms?(text,words)=>GlossaryMatcher.Apply(text,words,terms):null;
@@ -322,7 +323,7 @@ internal sealed class Engine : IAsyncDisposable
     static string PowerText(){try{var status=System.Windows.Forms.SystemInformation.PowerStatus;return status.PowerLineStatus==System.Windows.Forms.PowerLineStatus.Online?"AC":status.PowerLineStatus==System.Windows.Forms.PowerLineStatus.Offline?$"battery {status.BatteryLifePercent:P0}":"unknown";}catch(Exception){return "unknown";}}
     internal static void Write(BinaryWriter w,Frame f)
     {
-        w.Write(f.Stream);w.Write(f.Sequence);w.Write(f.StartNs);w.Write((f.Reset?1:0)|(f.Finish?2:0));w.Write(f.Samples.Length);
+        w.Write(f.Stream);w.Write(f.Sequence);w.Write(f.StartNs);w.Write((f.Reset?1:0)|(f.Finish?2:0)|(f.Pause?4:0));w.Write(f.Samples.Length);
         w.Write(System.Runtime.InteropServices.MemoryMarshal.AsBytes(f.Samples.AsSpan()));
     }
     // Asked by the composer for a finished paragraph: queued for the writer (which sends it after the audio of that paragraph). Declined while recognition is behind, so the second

@@ -4,7 +4,7 @@ using System.Windows.Media;
 namespace TkaScribe;
 
 // The "Additional information" card below the transcript, extended view only (AdditionalInfo.cs). It belongs to the current meeting: what
-// is added before Start goes to the coming recording, what is added during or after a recording to that recording, until "AC · Clear all"
+// is added before Start goes to the coming recording, what is added during or after a recording to that recording, until "Clear All"
 // or the next Start after a saved one. Since 0.14.0.3 every entry is part of the transcript at its time (window, text file, copies), and
 // the text of a screenshot is recognized as soon as it is added; neither can be switched off (user decision 2026-12-09).
 internal sealed partial class MainWindow

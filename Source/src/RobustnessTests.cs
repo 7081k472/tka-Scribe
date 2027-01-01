@@ -40,6 +40,7 @@ internal static class RobustnessTests
         Check(asleep<=9+AnswerWatch.LongestStep&&awake>=50&&answers.Feed(at+=1,2,true)==0&&answers.Feed(at+=1,2,true)==1&&answers.Feed(at+=1,2,false)==0,$"Time in sleep mode does not count as a recognizer that hangs ({asleep:F0} s after 157 s of sleep)");
         KeepAwake.Unit();CrashGuard.Unit();AppClipboard.Unit();Check(new AppSettings().KeepAwake,"The PC is kept awake while recording by default");
         Check(MainWindow.FreeSpace(Path.GetTempPath()) is >0&&MainWindow.FreeSpace(@"Q:\no such drive")==null,"The free space of a folder is known; an unknown drive gives none");
+        Check(MainWindow.RecordingDrive(Path.Combine(Path.GetTempPath(),"tka-not-there","Recordings")) is {} near&&MainWindow.FreeSpace(near) is >0&&MainWindow.RecordingDrive(@"Q:\no such drive\x")==null,"The drive is also checked when the folder of the recording does not exist yet");
     }
     // --ui-test: the notice of a detected call and its end.
     internal static async Task CheckUi(MainWindow window){
@@ -72,7 +73,14 @@ internal static class RobustnessTests
                 // the window is finished as at a pause in the audio, so its text becomes final
                 engine.Enqueue(new(0,sequence++,engine.OriginNs+offset,[],Reset:true,GapStartNs:engine.OriginNs+offset));}
             async Task Wait(Func<bool> done,int seconds,string what){var w=Stopwatch.StartNew();while(!done()){if(w.Elapsed.TotalSeconds>seconds)throw new TimeoutException(what+": "+string.Join(" | ",messages.TakeLast(4)));await Task.Delay(100);}}
-            Feed();await Wait(()=>engine.PendingSamples==0&&events.Any(e=>e.kind=="final"),60,"first speech");await Task.Delay(1500);
+            // 0.15.6.1: computer audio that stops: the last sentence comes at the pause, and the next sentence is recognized in a window of its own.
+            long heard=engine.OriginNs;int Said()=>events.Count(e=>e.kind=="final"&&e.streamId==1&&e.text.Trim().Length>0);
+            void Say(){for(int i=0;i<audio.Length;i+=5120){var part=audio[i..Math.Min(i+5120,audio.Length)];engine.Enqueue(new(1,sequence++,heard,part));heard+=(long)(part.Length/16000.0*1e9);}}
+            string Heard()=>string.Join(" ",events.Where(e=>e.kind=="final"&&e.streamId==1).OrderBy(e=>e.segmentId).Select(e=>e.text));
+            Say();await Wait(()=>engine.PendingSamples==0&&engine.UnconfirmedForTest==0,60,"audio before the pause");await Task.Delay(1500);string sofar=Heard();engine.Enqueue(new(1,sequence++,heard,[],Pause:true));await Wait(()=>Heard().Length>sofar.Length,20,"the end of the sentence at the pause");
+            string once=Heard();int parts=Said();Say();engine.Enqueue(new(1,sequence++,heard,[],Pause:true));await Wait(()=>Said()>=2*parts,60,"the sentence after the pause");await Task.Delay(500);
+            Check(Heard()==once+" "+once,"At a pause of the computer audio the rest of the sentence comes at once, and the next one is complete");
+            Feed();await Wait(()=>engine.PendingSamples==0&&events.Any(e=>e.kind=="final"&&e.streamId==0),60,"first speech");await Task.Delay(1500);
             string log=Directory.GetFiles(logs,Diagnostics.DictationPrefix+"*.jsonl").Single();int Resources()=>Shared(log).Count(l=>l.Contains("\"kind\":\"resources\""));
             await Task.Delay(6000);int before=Resources();await Task.Delay(4000);int idle=Resources()-before;
             Check(idle<=1,$"A recognizer that only waits writes no load samples ({idle} in 4 s)");
@@ -90,14 +98,14 @@ internal static class RobustnessTests
             await Wait(()=>events.Any(e=>e.kind=="final"&&e.segmentId>=3_000_000_000)&&engine.UnconfirmedForTest<=2,60,"speech after a restart with many open frames");
             Check(open>=20,$"The recognizer goes on after a restart with {open} open frames ({replay.Elapsed.TotalSeconds:F1} s)");
             await engine.DisposeAsync();
-            var finals=events.Where(e=>e.kind=="final"&&e.text.Trim().Length>0).ToList();var notes=events.Where(e=>e.errorCode=="RECOGNITION_RESTART").ToList();
+            var finals=events.Where(e=>e.kind=="final"&&e.text.Trim().Length>0).ToList();var notes=events.Where(e=>e.errorCode=="RECOGNITION_RESTART"&&e.streamId==0).ToList();
             Check(!engine.Failed&&engine.Restarts==3&&notes.Count==3,"Recognition is started again after the worker ended and after it hung; a note marks each place");
             Check(finals.Any(e=>e.segmentId<1_000_000_000)&&finals.Any(e=>e.segmentId>=1_000_000_000&&e.segmentId<2_000_000_000)&&finals.Any(e=>e.segmentId>=2_000_000_000),"Every worker contributes text; segments of a restarted worker do not collide with earlier ones: "+string.Join(" | ",events.Where(e=>e.kind is "final" or "gap").Select(e=>$"{e.kind} {e.segmentId} {e.startMs:F0} {e.text}")));
             Check(finals.GroupBy(e=>(e.streamId,e.segmentId)).All(g=>g.Count()==1)&&!events.Any(e=>e.errorCode=="QUEUE_OVERFLOW"),"No text replaces another and no queued audio is dropped");
             string Words(IEnumerable<TranscriptEvent> part)=>string.Join(" ",part.OrderBy(e=>e.startMs).Select(e=>e.text));
             var third=finals.Where(e=>e.segmentId>=2_000_000_000&&e.segmentId<3_000_000_000).ToList();
-            Check(Words(third).Split(' ',StringSplitOptions.RemoveEmptyEntries).Length>=Words(finals.Where(e=>e.segmentId<1_000_000_000)).Split(' ',StringSplitOptions.RemoveEmptyEntries).Length*0.6,"The audio sent while the worker hung is recognised after the restart");
-            Console.WriteLine(JsonSerializer.Serialize(new{test="recognizer_restart",restarts=engine.Restarts,first=Words(finals.Where(e=>e.segmentId<1_000_000_000)),afterCrash=Words(finals.Where(e=>e.segmentId>=1_000_000_000&&e.segmentId<2_000_000_000)),afterHang=Words(third),idleSamples=idle}));
+            Check(Words(third).Split(' ',StringSplitOptions.RemoveEmptyEntries).Length>=Words(finals.Where(e=>e.segmentId<1_000_000_000&&e.streamId==0)).Split(' ',StringSplitOptions.RemoveEmptyEntries).Length*0.6,"The audio sent while the worker hung is recognised after the restart");
+            Console.WriteLine(JsonSerializer.Serialize(new{test="recognizer_restart",restarts=engine.Restarts,first=Words(finals.Where(e=>e.segmentId<1_000_000_000&&e.streamId==0)),afterCrash=Words(finals.Where(e=>e.segmentId>=1_000_000_000&&e.segmentId<2_000_000_000)),afterHang=Words(third),idleSamples=idle}));
             return 0;
         }finally{Engine.HangLimit=limit;Environment.SetEnvironmentVariable("LIVE_TRANSCRIPT_DIAGNOSTICS_ROOT",null);try{Directory.Delete(logs,true);}catch{}}
     }

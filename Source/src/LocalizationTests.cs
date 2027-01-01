@@ -44,9 +44,9 @@ internal static class LocalizationTests
             Check(helpEn.SequenceEqual(helpDe),"German help notes have the same ids, sections and settings pages as the English ones: "+string.Join(", ",helpEn.Except(helpDe).Concat(helpDe.Except(helpEn))));
             var manualDe=Resource("TkaScribe.Manual.manual-de.json").RootElement;var manualEn=Resource("TkaScribe.Manual.manual.json").RootElement;
             Check(manualDe.GetProperty("language").GetString()=="de"&&manualDe.GetProperty("build").GetString()==manualEn.GetProperty("build").GetString(),"The German manual belongs to this build");
-            static string[] Sections(string body)=>System.Text.RegularExpressions.Regex.Matches(body,"\"id\":\\s*\"([a-z-]+)\"").Select(m=>m.Groups[1].Value).ToArray();
+            static string[] Sections(string body)=>System.Text.RegularExpressions.Regex.Matches(body,"\"id\":\\s*\"([a-z0-9-]+)\"").Select(m=>m.Groups[1].Value).ToArray();
             var se=Sections(manualEn.GetProperty("body").GetRawText());var sd=Sections(manualDe.GetProperty("body").GetRawText());
-            Check(se.Length>15&&se.SequenceEqual(sd),"The German manual has the same sections as the English one: "+string.Join(", ",se.Except(sd).Concat(sd.Except(se))));
+            Check(se.Length>100&&se.SequenceEqual(sd),"The German manual has the same sections as the English one: "+string.Join(", ",se.Except(sd).Concat(sd.Except(se))));
         }finally{Localization.Set(Localization.English);}
         Console.WriteLine("PASS: program language German (plain, combined and interpolated texts, Keep, switching back, default English, help notes and manual in both languages)");
     }

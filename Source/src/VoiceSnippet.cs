@@ -26,10 +26,7 @@ internal static class VoiceSnippet
     }
     // Stored samples are MP3 (mono, about 48 kbit/s: 8 seconds are roughly 50 KB). The recording tools of the program already use the Windows MP3 encoder.
     internal static void EncodeMp3(float[] clip,string target){
-        NAudio.MediaFoundation.MediaFoundationApi.Startup();
-        var pcm=new byte[clip.Length*2];for(int i=0;i<clip.Length;i++)BitConverter.TryWriteBytes(pcm.AsSpan(i*2,2),(short)Math.Clamp(clip[i]*32767f,-32768f,32767f));
-        using var source=new RawSourceWaveStream(new MemoryStream(pcm),new WaveFormat(Rate,16,1));using var resample=new MediaFoundationResampler(source,new WaveFormat(44100,16,1));
-        MediaFoundationEncoder.EncodeToMp3(resample,target,48000);
+        string wave=target+".work.wav";try{File.WriteAllBytes(wave,Wav(clip));Mp3.Encode(wave,target,44100,1,48000);}finally{File.Delete(wave);}
     }
     // One sample at a time is played; a new one replaces the running one.
     static WaveOut? output;static IDisposable? playing;
@@ -38,6 +35,6 @@ internal static class VoiceSnippet
     }
     internal static void PlayClip(float[] clip){var pcm=new byte[clip.Length*2];for(int i=0;i<clip.Length;i++)BitConverter.TryWriteBytes(pcm.AsSpan(i*2,2),(short)Math.Clamp(clip[i]*32767f,-32768f,32767f));Start(new RawSourceWaveStream(new MemoryStream(pcm),new WaveFormat(Rate,16,1)));}
     // 0.12.4: Media Foundation instead of the old ACM MP3 decoder, which could end the program with an access violation that no catch stops.
-    internal static void PlayFile(string path){try{NAudio.MediaFoundation.MediaFoundationApi.Startup();Start(new MediaFoundationReader(path));}catch{Stop();}}
+    internal static void PlayFile(string path){try{Start(Mp3.Open(path));}catch{Stop();}}
     internal static void Stop(){var device=output;var stream=playing;output=null;playing=null;try{device?.Stop();}catch{}try{device?.Dispose();}catch{}try{stream?.Dispose();}catch{}}
 }

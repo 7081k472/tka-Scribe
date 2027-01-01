@@ -81,8 +81,9 @@ internal sealed class SummaryModel(SummaryOptions options,Action<string> status)
     }
     async Task StartServer(CancellationToken token){
         if(StartForTest!=null){await Stop();await StartForTest(token);loadedModel=options.Model;return;}
-        await Stop();options.Normalize();var plan=Compute.Llama(options.Backend,autoGpu:false);
-        // Summary: Auto means CPU (measured on the development PC: no faster on the GPU, and the 2B model gave less stable results there in the release test); GPU is available by choice.
+        await Stop();options.Normalize();
+        // Auto: measured once per model and PC (0.15.6.3). Until then it meant the CPU, from a measurement with an older llama.cpp.
+        var plan=await LlamaAcceleration.Select(options.Backend,Path.Combine(ModelStore.Folder,Package.Files[0].Name),LlamaWork.Summary,options.CpuThreads,status,token);
         try{await StartWith(plan,token);}
         catch(Exception) when(!token.IsCancellationRequested&&Compute.CanFallBack(options.Backend,plan)){await Stop();status("GPU did not start · using the CPU");await StartWith(Compute.CpuPlan,token);}
     }
@@ -104,7 +105,7 @@ internal sealed class SummaryModel(SummaryOptions options,Action<string> status)
         // relative to the runtime so a Unicode portable root never enters argv.
         // 0.15.3.1: the requests of a summary begin with the same instructions; with cache_prompt the server reads them only once (measured
         // 2026-12-24: 25.1 -> 16.6 s per request). --cache-ram 0: no copies of former requests in the memory (as for the translation).
-        foreach(string arg in new[]{"-m",Path.GetRelativePath(info.WorkingDirectory,model),"--host","127.0.0.1","--port",port.ToString(),"-c",options.ContextTokens.ToString(),"-t",options.CpuThreads.ToString(),"-tb",options.CpuThreads.ToString(),"-np","1","-b","256","-ub","128","-ngl",plan.GpuLayers.ToString(),"--no-repack","--no-webui","--no-slots","--cache-ram","0","--jinja","--log-disable","--reasoning-budget",options.ReasoningTokens.ToString(),"--chat-template-kwargs",options.ReasoningTokens>0?"{\"enable_thinking\":true}":"{\"enable_thinking\":false}"})info.ArgumentList.Add(arg);
+        foreach(string arg in new[]{"-m",Path.GetRelativePath(info.WorkingDirectory,model),"--host","127.0.0.1","--port",port.ToString(),"-c",options.ContextTokens.ToString(),"-t",options.CpuThreads.ToString(),"-tb",options.CpuThreads.ToString(),"-np","1","-b",plan.OnGpu?"512":"256","-ub",plan.OnGpu?"512":"128","--no-repack","--no-webui","--no-slots","--cache-ram","0","--jinja","--log-disable","--reasoning-budget",options.ReasoningTokens.ToString(),"--chat-template-kwargs",options.ReasoningTokens>0?"{\"enable_thinking\":true}":"{\"enable_thinking\":false}"})info.ArgumentList.Add(arg);plan.Apply(info);
         string? memory=MemoryCheck.Warning(package.Title.Split(" · ")[0],MemoryCheck.Need([model],options.ContextTokens));if(memory!=null)Diagnostics.Mark("memory_tight","summary");
         Device=plan.Label;status("Loading "+package.Title+" locally ("+plan.Label+") …"+(memory!=null?" · "+memory:""));Diagnostics.Mark("summary_server_start",plan.Label);process=Process.Start(info)??throw new IOException("Could not start local summary runtime.");ProcessProbe.Track("summary",process);
         job=new(process);try{process.PriorityClass=ProcessPriorityClass.BelowNormal;}catch{}

@@ -15,7 +15,7 @@ internal sealed class DictationHistoryPanel : DockPanel
     readonly TextBox result=new(){Name="DictationResultBox",IsReadOnly=true,TextWrapping=TextWrapping.Wrap,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,MinHeight=90,MaxHeight=220,Padding=new Thickness(6)};
     readonly TextBlock resultLabel=new(){FontSize=12,Margin=new Thickness(0,10,0,4)};readonly TextBlock info=new(){FontSize=12,Margin=new Thickness(0,0,0,8),TextWrapping=TextWrapping.Wrap};
     readonly Button play=new(){Name="DictationPlay",Content="▶ Play",Margin=new Thickness(0,0,6,6)};readonly ComboBox prompts=new(){Name="DictationRewritePrompt",Width=170,Margin=new Thickness(0,0,6,6)};readonly Button again=new(){Name="DictationRewrite",Content="Rewrite",Margin=new Thickness(0,0,6,6)};
-    NAudio.Wave.WaveOut? player;NAudio.Wave.AudioFileReader? reader;
+    NAudio.Wave.WaveOut? player;NAudio.Wave.WaveStream? reader;
     internal int Count=>list.Items.Count;
     internal Button PlayButton=>play;
     internal DictationHistoryPanel(AppSettings settings,Func<DictationPrompt,string,Action<string>,Task<string>>? rewrite,bool fillHeight){
@@ -55,7 +55,7 @@ internal sealed class DictationHistoryPanel : DockPanel
     }
     internal void Play(){
         if(player!=null){StopPlaying();return;}var r=Selected;string? file=r==null?null:DictationHistory.AudioOf(r);if(file==null)return;
-        try{reader=new NAudio.Wave.AudioFileReader(file);player=new NAudio.Wave.WaveOut();player.Init(reader);player.PlaybackStopped+=(_,_)=>Dispatcher.InvokeAsync(StopPlaying);player.Play();play.Content="■ Stop";}
+        try{reader=Mp3.Open(file);player=new NAudio.Wave.WaveOut();player.Init(reader);player.PlaybackStopped+=(_,_)=>Dispatcher.InvokeAsync(StopPlaying);player.Play();play.Content="■ Stop";}
         catch(Exception ex){StopPlaying();if(Window.GetWindow(this) is {} w)NoticeWindow.Show(w,"The recording cannot be played: "+ex.Message,"Dictation History");}
     }
     internal bool Playing=>player!=null;

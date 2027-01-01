@@ -69,7 +69,7 @@ internal sealed partial class MainWindow
     void ApplyDrawerProgress(double progress){if(!drawerAnimating||drawerMotion==null)return;drawerMotion.Apply(drawerFrom+(drawerTo-drawerFrom)*progress);summaryHost.Width=paneFrom+(paneTo-paneFrom)*progress;}
     internal void ToggleSummary(bool? open=null,bool animate=true){
         bool show=open??!drawerOpen;if(show==drawerOpen||drawerAnimating||translationAnimating)return;
-        drawerMotion=new(this,SheetLayout);drawerFrom=drawerMotion.Width;double scale=TextSize.Of(this);double height=Height,top=Top;
+        drawerMotion=new(this);drawerFrom=drawerMotion.Width;double scale=TextSize.Of(this);double height=Height,top=Top;
         // Opening adds the summary column to the left of the unchanged transcript column; closing removes exactly that width again.
         // The window grows only as far as the screen allows (not at all when maximized or full screen); the summary column then takes
         // its width from the transcript column instead. Closing gives back exactly the width the window gained.

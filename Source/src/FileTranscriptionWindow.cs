@@ -40,14 +40,14 @@ internal sealed class FileTranscriptionWindow : Window
     internal FileTranscriptionWindow(AppSettings settings,string theme,IEnumerable<string>? initial=null){
         this.settings=settings;Title="Transcribe Files · tka-Scribe";Width=Math.Min(640,SystemParameters.WorkArea.Width*.92);Height=Math.Min(720,SystemParameters.WorkArea.Height*.92);MinWidth=420;MinHeight=380;WindowStartupLocation=WindowStartupLocation.CenterOwner;
         Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse(MainWindow.Styles));AppTheme.Apply(this,theme);
-        var root=new DockPanel{Margin=new Thickness(16)};AppTheme.Bind(root,Panel.BackgroundProperty,"Bg");Content=Page=root;
+        var root=new DockPanel{Margin=new Thickness(16)};AppTheme.Bind(root,Panel.BackgroundProperty,"Bg");Content=root;
         intro.Text="Choose audio or video files, the models and where the results go. The models apply only to this job; the models of the main window stay as they are. Every file gets a folder of its own.";AppTheme.Bind(intro,TextBlock.ForegroundProperty,"Secondary");
         var top=new StackPanel();DockPanel.SetDock(top,Dock.Top);top.Children.Add(intro);
         recognitionIds=ModelStore.Of(ModelStore.Recognition).Where(p=>ModelStore.Installed(p.Id)).Select(p=>p.Id).ToArray();if(recognitionIds.Length==0)recognitionIds=[settings.Recognition.SelectedModel];
         recognitionChoice.ItemsSource=recognitionIds.Select(Models.Name).ToArray();recognitionChoice.SelectedIndex=Math.Max(0,Array.IndexOf(recognitionIds,settings.Recognition.SelectedModel));DefaultMark.Index(recognitionChoice,Array.IndexOf(recognitionIds,new ModelOptions().SelectedModel));System.Windows.Automation.AutomationProperties.SetName(recognitionChoice,"Transcription model for these files");
         var summaryPackages=ModelStore.Of(ModelStore.Summary).Where(p=>ModelStore.Installed(p.Id)).ToArray();summaryFiles=summaryPackages.Select(p=>p.Files[0].Name).ToArray();
         summaryChoice.ItemsSource=summaryPackages.Length==0?new[]{"No summary model installed"}:summaryPackages.Select(p=>p.Title).ToArray();summaryChoice.SelectedIndex=Math.Max(0,Array.IndexOf(summaryFiles,settings.Summary.Model));if(summaryPackages.Length>0)DefaultMark.Index(summaryChoice,Array.FindIndex(summaryPackages,p=>p.Files[0].Name==ModelStore.DefaultSummary));System.Windows.Automation.AutomationProperties.SetName(summaryChoice,"Summary model for these files");
-        recognitionChip=new RecognitionPicker(()=>new ModelOptions{SelectedModel=recognitionIds[Math.Max(0,recognitionChoice.SelectedIndex)]},id=>{int i=Array.IndexOf(recognitionIds,id);if(i<0)return false;recognitionChoice.SelectedIndex=i;return true;}){Margin=new Thickness(0,0,0,8),HorizontalAlignment=HorizontalAlignment.Left};recognitionChip.ChooseLanguages=()=>TinyLanguageWindow.Choose(Stage,settings,text=>status.Text=text);recognitionChip.Menu.Placement=System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        recognitionChip=new RecognitionPicker(()=>new ModelOptions{SelectedModel=recognitionIds[Math.Max(0,recognitionChoice.SelectedIndex)]},id=>{int i=Array.IndexOf(recognitionIds,id);if(i<0)return false;recognitionChoice.SelectedIndex=i;return true;}){Margin=new Thickness(0,0,0,8),HorizontalAlignment=HorizontalAlignment.Left};recognitionChip.ChooseLanguages=()=>TinyLanguageWindow.Choose(this,settings,text=>status.Text=text);recognitionChip.Menu.Placement=System.Windows.Controls.Primitives.PlacementMode.Bottom;
         summaryChip=new SummaryModelPicker(()=>summaryFiles.Length==0?settings.Summary.Model:summaryFiles[Math.Max(0,summaryChoice.SelectedIndex)],package=>{int i=Array.IndexOf(summaryFiles,package.Files[0].Name);if(i<0)return false;summaryChoice.SelectedIndex=i;return true;}){Margin=new Thickness(24,0,0,8),HorizontalAlignment=HorizontalAlignment.Left};
         TextBlock Caption(string text){var block=new TextBlock{Text=text,FontSize=12,Margin=new Thickness(0,0,0,3)};AppTheme.Bind(block,TextBlock.ForegroundProperty,"Muted");return block;}
         speakers.IsChecked=settings.Speakers&&SpeakerEmbedder.Available;speakers.ToolTip="Labels who speaks. Works best with up to about six people, and not for overlapping speech.";
@@ -62,13 +62,13 @@ internal sealed class FileTranscriptionWindow : Window
         var right=new StackPanel{Orientation=Orientation.Horizontal};DockPanel.SetDock(right,Dock.Right);buttons.Children.Add(right);right.Children.Add(open);right.Children.Add(start);right.Children.Add(close);
         var left=new StackPanel{Orientation=Orientation.Horizontal};buttons.Children.Add(left);left.Children.Add(add);
         var footer=new StackPanel();DockPanel.SetDock(footer,Dock.Bottom);footer.Children.Add(progress);footer.Children.Add(status);root.Children.Add(footer);
-        var card=new Border{Child=new ScrollViewer{Content=list,VerticalScrollBarVisibility=ScrollBarVisibility.Auto},BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(6),Padding=new Thickness(10),Margin=new Thickness(0,8,0,0)};frame=card;AppTheme.Bind(card,Border.BackgroundProperty,"Card");AppTheme.Bind(card,Border.BorderBrushProperty,"Line");root.Children.Add(card);
+        var card=new Border{Child=new ScrollViewer{Content=list,VerticalScrollBarVisibility=ScrollBarVisibility.Auto},BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(6),Padding=new Thickness(10),Margin=new Thickness(0,8,0,0)};AppTheme.Bind(card,Border.BackgroundProperty,"Card");AppTheme.Bind(card,Border.BorderBrushProperty,"Line");root.Children.Add(card);
         start.SetResourceReference(StyleProperty,"PrimaryButton");AppTheme.Bind(status,TextBlock.ForegroundProperty,"Muted");
         System.Windows.Automation.AutomationProperties.SetName(add,"Add audio or video files");System.Windows.Automation.AutomationProperties.SetName(start,"Start transcription");
         add.Click+=(_,_)=>Pick();start.Click+=async(_,_)=>await RunAll();open.Click+=(_,_)=>{try{if(lastFolder!=null)System.Diagnostics.Process.Start(new ProcessStartInfo(lastFolder){UseShellExecute=true});}catch(Exception ex){status.Text=ex.Message;}};
         close.Click+=(_,_)=>Close();
         Closing+=(_,e)=>{if(!running)return;e.Cancel=true;closeWhenDone=true;cancel?.Cancel();status.Text="Cancelling …";};
-        AllowDrop=root.AllowDrop=true;void Dropped(object s,DragEventArgs e){e.Handled=true;if(!running&&e.Data.GetData(DataFormats.FileDrop) is string[] dropped)Add(dropped);}Drop+=Dropped;root.Drop+=Dropped;
+        AllowDrop=true;Drop+=(_,e)=>{if(!running&&e.Data.GetData(DataFormats.FileDrop) is string[] dropped)Add(dropped);};
         Render();if(initial!=null)Add(initial);
     }
     // The summary model belongs to the summary: greyed out without one; nothing is changeable while a job runs.
@@ -97,21 +97,12 @@ internal sealed class FileTranscriptionWindow : Window
     }
     string? PickFolder(){
         var dialog=new Microsoft.Win32.OpenFolderDialog{Title=Localization.T("Folder for the transcripts"),InitialDirectory=chosenFolder??(files.Count>0?System.IO.Path.GetDirectoryName(files[0]):settings.ArchiveFolder)};
-        return dialog.ShowDialog(Stage)==true?dialog.FolderName:null;
+        return dialog.ShowDialog(this)==true?dialog.FolderName:null;
     }
     // The folder choice is kept for the next job (models are not: they belong to the main window).
     void RememberDestination(){
         var (kind,folder)=destinations[destinationChoice.SelectedIndex];settings.FileDestination=kind.ToString();if(kind==FileDestination.Chosen)settings.FileChosenFolder=folder;
         try{settings.Save();}catch(Exception ex){status.Text="The folder choice could not be saved: "+ex.Message;}
-    }
-    // The window layout "Sheet" shows the content on its page: without the margins and the close button of the window.
-    internal DockPanel Page {get;private set;}=null!;Border frame=null!;
-    Window Stage=>GetWindow(Page)??this;
-    // Why files cannot be transcribed now (a recording runs); null = go ahead.
-    internal Func<string?> Blocked=()=>null;
-    internal void Embed(bool on){
-        if(on)Content=null;Page.Margin=new Thickness(on?0:16);AppTheme.Bind(Page,Panel.BackgroundProperty,on?"Clear":"Bg");close.Visibility=on?Visibility.Collapsed:Visibility.Visible;close.IsCancel=!on;
-        frame.BorderThickness=new Thickness(on?0:1);frame.Padding=on?new Thickness(0):new Thickness(10);if(!on)Content=Page;
     }
     internal IReadOnlyList<string> Files=>files;
     internal void Add(IEnumerable<string> paths){
@@ -120,7 +111,7 @@ internal sealed class FileTranscriptionWindow : Window
     }
     void Pick(){
         var dialog=new Microsoft.Win32.OpenFileDialog{Title=Localization.T("Choose audio or video files"),Multiselect=true,Filter=FileTranscriber.DialogFilter};
-        if(dialog.ShowDialog(Stage)==true)Add(dialog.FileNames);
+        if(dialog.ShowDialog(this)==true)Add(dialog.FileNames);
     }
     void Render(){
         list.Children.Clear();states.Clear();
@@ -133,10 +124,9 @@ internal sealed class FileTranscriptionWindow : Window
     }
     async Task RunAll(){
         if(running){cancel?.Cancel();start.IsEnabled=false;status.Text="Cancelling …";return;}
-        if(Blocked() is {} reason){status.Text=reason;return;}
         var options=JobOptions();RememberDestination();
         running=true;cancel=new();var token=cancel.Token;UpdateEnabled();open.Visibility=Visibility.Collapsed;progress.Visibility=Visibility.Visible;progress.Value=0;start.Content="Cancel";start.IsEnabled=true;
-        var job=JobSettings();int done=0,failed=0;AllowDrop=Page.AllowDrop=false;
+        var job=JobSettings();int done=0,failed=0;AllowDrop=false;
         foreach(string file in files.ToArray()){
             if(token.IsCancellationRequested){states[file].Text="Cancelled";continue;}
             var state=states[file];state.Text="Transcribing …";AppTheme.Bind(state,TextBlock.ForegroundProperty,"Ink");
@@ -148,7 +138,7 @@ internal sealed class FileTranscriptionWindow : Window
             }catch(OperationCanceledException){state.Text="Cancelled";}
             catch(Exception ex){failed++;state.Text="Failed";AppTheme.Bind(state,TextBlock.ForegroundProperty,"ErrorText");state.ToolTip=ex.Message;status.Text=System.IO.Path.GetFileName(file)+": "+ex.Message;}
         }
-        running=false;progress.Visibility=Visibility.Collapsed;start.Content="Start";UpdateEnabled();AllowDrop=Page.AllowDrop=true;
+        running=false;progress.Visibility=Visibility.Collapsed;start.Content="Start";UpdateEnabled();AllowDrop=true;
         finished=true;start.IsEnabled=false;
         string where=options.Destination==FileDestination.BesideOriginal?"next to the original files":"in "+System.IO.Path.GetDirectoryName(lastFolder??options.RootFor(files.FirstOrDefault()??"",settings)+System.IO.Path.DirectorySeparatorChar);
         status.Text=token.IsCancellationRequested?$"Cancelled · {done} of {done+failed} finished files saved":failed>0?$"{done} file(s) transcribed, {failed} failed · "+status.Text:$"{done} file(s) transcribed · saved {where}";

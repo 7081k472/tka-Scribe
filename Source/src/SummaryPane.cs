@@ -23,7 +23,7 @@ internal sealed class SummaryPane : Border
     // and the status line as tall as the transcript footer, so both frames start and end level.
     internal void Align(double top,double bottom,double gap){
         if(top>0)optionsCard.Height=Math.Max(0,top-optionsCard.Margin.Bottom);
-        if(bottom>0){stateHost.Height=bottom;stateHost.Padding=new Thickness(0,gap,0,0);columnLine.Margin=new Thickness(0,0,-12,bottom);}
+        if(bottom>0){stateHost.Height=bottom;stateHost.Padding=new Thickness(0,gap,0,0);}
     }
     internal double StateBottom(Visual to)=>state.IsVisible?state.TranslatePoint(new Point(0,state.ActualHeight),(UIElement)to).Y:double.NaN;
     internal SummaryModelPicker ModelPicker=>picker;internal FrameworkElement Frame=>summaryField;internal System.Windows.Controls.Primitives.ToggleButton AutoSwitch=>auto;
@@ -33,19 +33,14 @@ internal sealed class SummaryPane : Border
     internal double TextSize=>text.Document.FontSize;
     // 0.14.0.0: the compact layout of the main window (MainWindow.Density) also narrows the spacing of this column.
     StackPanel summaryHeader;
-    // flat: in the window layout "Sheet" both parts lie on the page without cards; a line sets the column apart. It ends above the model and status
-    // lines, which stand below the page (0.15.6.0).
-    readonly Border columnLine=new(){Name="ColumnLine",Width=1,HorizontalAlignment=HorizontalAlignment.Right,IsHitTestVisible=false,Visibility=Visibility.Collapsed};
-    internal void Density(bool compact,bool flat=false){
+    internal void Density(bool compact){
         Margin=new Thickness(0,0,compact?6:12,0);optionsCard.Padding=compact?new Thickness(8,4,8,4):new Thickness(12,8,12,8);optionsCard.Margin=new Thickness(0,0,0,compact?4:8);
         summaryField.Padding=new Thickness(compact?MainWindow.CompactShell:MainWindow.NormalShell);summaryHeader.Margin=new Thickness(0,0,0,compact?4:8);
-        optionsCard.BorderThickness=summaryField.BorderThickness=new Thickness(flat?0:1);columnLine.Visibility=flat?Visibility.Visible:Visibility.Collapsed;Padding=new Thickness(0,0,flat?12:0,0);
-        if(flat){optionsCard.Padding=new Thickness(0);summaryField.Padding=new Thickness(0,Spacing.Map(8),0,0);}
     }
     public event Action? PreferencesChanged;public event Action? ModelChanged;public event Action<bool>? AutoChanged;public event Action? Summarize;public event Action? Cancel;
     public SummaryPane(SummaryOptions options,double fontSize=16,Action<string>? download=null){
         this.options=options;options.Normalize();summaryHeader=null!;Background=Brushes.Transparent;Margin=new Thickness(0,0,12,0);ClipToBounds=true;
-        var root=new DockPanel();var layers=new Grid();layers.Children.Add(root);columnLine.Background=MainWindow.Line;layers.Children.Add(columnLine);Child=layers;
+        var root=new DockPanel();Child=root;
         var settingsBody=new StackPanel();optionsCard=new Border{Child=settingsBody,Background=MainWindow.Card,BorderBrush=MainWindow.Line,BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(6),Padding=new Thickness(12,8,12,8),Margin=new Thickness(0,0,0,8),ClipToBounds=true};var settingsCard=optionsCard;DockPanel.SetDock(settingsCard,Dock.Top);root.Children.Add(settingsCard);
         // The pane is toggled with the Summary button next to it, so there is no separate hide button here.
         var settingsTitle=new DockPanel{Margin=new Thickness(0,0,0,2)};auto.MinHeight=22;auto.SetResourceReference(StyleProperty,"SwitchToggle");auto.Margin=new Thickness(0);auto.IsChecked=options.Enabled;System.Windows.Automation.AutomationProperties.SetName(auto,"Automatic meeting summaries");DockPanel.SetDock(auto,Dock.Right);settingsTitle.Children.Add(auto);auto.Checked+=(_,_)=>{auto.Content="On";if(!initializing)AutoChanged?.Invoke(true);};auto.Unchecked+=(_,_)=>{auto.Content="Off";if(!initializing)AutoChanged?.Invoke(false);};auto.Content=options.Enabled?"On":"Off";settingsTitle.Children.Add(AppTheme.Section(new TextBlock{Text="Summary options",VerticalAlignment=VerticalAlignment.Center,TextTrimming=TextTrimming.CharacterEllipsis,Margin=new Thickness(0,0,8,0)}));/* 0.15.1.3: never under the switch (German is longer) */settingsBody.Children.Add(settingsTitle);

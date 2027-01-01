@@ -37,8 +37,6 @@ internal sealed partial class MainWindow
     // Settings › Apply: the shortcuts may have changed.
     void DictationSettingsChanged(){try{dictation?.Apply();}catch(Exception ex){SetStatus("Dictation: "+ex.Message);}if(dictation!=null)ApplyMeetingDetection();}
     internal void OpenDictationHistory(){
-        // In the sheet as a page of its own; from the open settings as a window, so nothing typed there is lost.
-        if(SheetLayout&&IsVisible&&WindowState!=WindowState.Minimized&&settingsWindow==null){OpenDictationPage();Activate();return;}
         if(historyWindow is {IsVisible:true}){historyWindow.Reload();historyWindow.Activate();return;}
         var d=dictation;
         historyWindow=new DictationHistoryWindow(settings,AppTheme.Mode(this),d==null?null:(p,t,partial)=>d.RewriteText(p,t,partial));

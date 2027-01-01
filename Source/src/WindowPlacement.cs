@@ -78,15 +78,6 @@ internal static class WindowPlacement
         void Again(object? s,EventArgs e){window.ContentRendered-=Again;Apply(window.SizeToContent!=System.Windows.SizeToContent.Manual);}window.ContentRendered+=Again;
     }
     internal static SavedWindow? Current(IntPtr window){if(window==IntPtr.Zero||!GetWindowRect(window,out var r))return null;return new(){Left=r.Left,Top=r.Top,Width=r.Right-r.Left,Height=r.Bottom-r.Top};}
-    // Makes a window wider (or narrower with a negative value), in device-independent pixels, as far as its screen allows, and returns by how much.
-    // The right edge stays (left: the room is added on the left), or the left edge; a maximized window is left as it is.
-    internal static double Grow(System.Windows.Window window,double by,bool left=false){
-        IntPtr handle=new System.Windows.Interop.WindowInteropHelper(window).Handle;
-        if(window.WindowState!=System.Windows.WindowState.Normal||WorkAreaOf(handle) is not {} work||!GetWindowRect(handle,out var r))return 0;
-        double dpi=System.Windows.Media.VisualTreeHelper.GetDpi(window).DpiScaleX;int now=r.Right-r.Left,wanted=Math.Max(300,now+(int)Math.Round(by*dpi));if(by>0)wanted=Math.Max(now,Math.Min(wanted,work.Width));
-        if(wanted==now)return 0;int x=left?r.Right-wanted:r.Left;if(by>0)x=Math.Clamp(x,work.Left,Math.Max(work.Left,work.Right-wanted));
-        SetWindowPos(handle,IntPtr.Zero,x,r.Top,wanted,r.Bottom-r.Top,0x0014);return GetWindowRect(handle,out var after)?(after.Right-after.Left-now)/dpi:0;
-    }
     // Moves and sizes the window (not activating it); returns whether a saved place was applied.
     internal static bool Restore(IntPtr window,SavedWindow? saved){
         if(window==IntPtr.Zero||!Usable(saved,WorkAreaAt))return false;

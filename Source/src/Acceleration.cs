@@ -19,31 +19,35 @@ internal static class Acceleration
     internal const string BackendVariable="LIVE_TRANSCRIPT_ASR_BACKEND";
     internal static string CurrentBackend=>Environment.GetEnvironmentVariable(BackendVariable)=="vulkan"?"vulkan":"cpu";
     internal static string GpuDirectory(string model)=>Path.Combine(AppContext.BaseDirectory,Models.IsWhisper(model)?"WhisperVulkan":"AsrVulkan");
-    internal static bool GpuAvailable(string model)=>File.Exists(Path.Combine(GpuDirectory(model),Models.IsWhisper(model)?"whisper-server.exe":N.D+".dll"))&&System.Runtime.Intrinsics.X86.Avx2.IsSupported&&VulkanDevices.Read().Count>0;
+    internal static bool GpuAvailable(string model)=>Models.IsCohere(model)?VulkanDevices.Read().Count>0&&File.Exists(Path.Combine(TranscribeHost.Folder,"ggml-vulkan.dll")):File.Exists(Path.Combine(GpuDirectory(model),Models.IsWhisper(model)?"whisper-server.exe":N.D+".dll"))&&System.Runtime.Intrinsics.X86.Avx2.IsSupported&&VulkanDevices.Read().Count>0;
+    // 0.15.6.1: the runtime of Parakeet and Nemotron is built for processors with AVX2 (since about 2013); without it the recognizer ended without a
+    // reason. The runtimes of the other models choose the instructions themselves. Returns the message, or null when the model can run.
+    internal static string? MissingInstructions(string model,bool avx2)=>avx2||Models.IsChunked(model)?null:"The processor of this PC has no AVX2, which "+Models.Name(model)+" needs. Please choose TinyASR, Whisper, Qwen3-ASR or Cohere.";
     internal static int[] ThreadCandidates(int requested)=>requested>0?[requested]:new[]{4,6,8}.Where(x=>x<=Environment.ProcessorCount).DefaultIfEmpty(Math.Max(1,Environment.ProcessorCount)).ToArray();
     internal static AccelerationPlan Best(IEnumerable<AccelerationPlan> plans)=>plans.OrderBy(x=>x.Milliseconds).First();
     // The calibration key uses the model file name, never its folder: moving the portable folder keeps the measured settings.
     internal static string Fingerprint(string model,int threads){
-        var value=new StringBuilder(Models.IsWhisper(model)?"calibration-v5-vad|":"calibration-v4|").Append(Path.GetFileName(model)).Append('|').Append(threads).Append('|').Append(Environment.ProcessorCount).Append('|').Append(Registry.GetValue(@"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0","ProcessorNameString",""));
-        using var video=Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Video");
-        foreach(var name in (video?.GetSubKeyNames()??[]).Order()){using var device=video!.OpenSubKey(name+@"\0000");foreach(string key in new[]{"DriverDesc","DriverVersion","DriverDate","MatchingDeviceId"})value.Append('|').Append(device?.GetValue(key));}
+        var value=new StringBuilder(Models.IsWhisper(model)?"calibration-v5-vad|":"calibration-v4|").Append(Path.GetFileName(model)).Append('|').Append(threads);AppendHardware(value);
+        if(Models.IsCohere(model)){string library=Path.Combine(TranscribeHost.Folder,"transcribe.dll");if(File.Exists(library)){using var file=File.OpenRead(library);value.Append('|').Append(Convert.ToHexString(SHA256.HashData(file)));}}
         foreach(var path in new[]{Path.Combine(GpuDirectory(model),Models.IsWhisper(model)?"libwhisper.dll":"nemo_speech_asr.dll"),Path.Combine(AppContext.BaseDirectory,"Whisper","whisper.dll"),Path.Combine(AppContext.BaseDirectory,"nemo_speech_asr.dll")})if(File.Exists(path)){using var file=File.OpenRead(path);value.Append('|').Append(Convert.ToHexString(SHA256.HashData(file)));}
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value.ToString()))).ToLowerInvariant();
     }
+    // Processor, number of threads, graphics cards and their drivers: a change of any of them measures again.
+    internal static void AppendHardware(StringBuilder value){
+        value.Append('|').Append(Environment.ProcessorCount).Append('|').Append(Registry.GetValue(@"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0","ProcessorNameString",""));
+        using var video=Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Video");
+        foreach(var name in (video?.GetSubKeyNames()??[]).Order()){using var device=video!.OpenSubKey(name+@"\0000");foreach(string key in new[]{"DriverDesc","DriverVersion","DriverDate","MatchingDeviceId"})value.Append('|').Append(device?.GetValue(key));}
+    }
     internal static async Task<AccelerationPlan> Select(string model,int requestedThreads,Action<string> status,CancellationToken token,string? backend=null){
         string choice=Compute.Backend(backend);
-        // Qwen3-ASR runs on the CPU in the llama.cpp runtime of the summary (no GPU variant there): no calibration.
+        // Qwen3-ASR runs in the llama.cpp runtime of the summary: measured there; the recognizer process reads the result (QwenAsrTranscription).
+        if(Models.IsQwenAsr(Models.IdFor(model))){var plan=await LlamaAcceleration.Select(choice,model,LlamaWork.Speech,requestedThreads>0?requestedThreads:4,status,token);status("Performance: "+(plan.OnGpu?"GPU · "+plan.DeviceName:"CPU"));}
         if(Models.IsQwenAsr(Models.IdFor(model)))return new("cpu",requestedThreads>0?requestedThreads:Math.Clamp(Environment.ProcessorCount/2,4,8)&~1);
         // TinyASR is made for the CPU and has no GPU variant; four threads were enough for about 40-110 times real time.
         if(Models.IsTinyAsr(Models.IdFor(model)))return new("cpu",requestedThreads>0?requestedThreads:4);
         string? forced=Environment.GetEnvironmentVariable("LIVE_TRANSCRIPT_FORCE_BACKEND");if(forced is "cpu" or "vulkan")return new(forced,Models.IsWhisper(Models.IdFor(model))?Math.Max(4,requestedThreads):requestedThreads);
-        // Cohere Transcribe 2 (transcribe.cpp): no calibration, loading 2.4 GB for every candidate would take too long. Auto takes the GPU when there
-        // is one; a GPU start that fails is repeated on the CPU (Engine.Launch).
-        if(Models.IsCohere(Models.IdFor(model))){
-            int threads=requestedThreads>0?requestedThreads:Math.Clamp(Environment.ProcessorCount/2,4,8)&~1;var gpu=choice==Compute.Cpu?null:VulkanDevices.Read().FirstOrDefault();
-            if(choice==Compute.Gpu&&gpu==null)status("GPU is not available for this model on this PC · using the CPU");
-            return gpu!=null?new("vulkan",threads,Device:gpu.Index,DeviceName:gpu.Name):new("cpu",threads);
-        }
+        // Cohere Transcribe 2 (transcribe.cpp) is measured like the others since 0.15.6.3 (before, Auto took any GPU unmeasured). Its threads are fixed first.
+        if(Models.IsCohere(Models.IdFor(model))&&requestedThreads<=0)requestedThreads=Math.Clamp(Environment.ProcessorCount/2,4,8)&~1;
         string key=Fingerprint(Models.IdFor(model),requestedThreads);
         string folder=Environment.GetEnvironmentVariable("LIVE_TRANSCRIPT_DIAGNOSTICS_ROOT")??PortablePaths.Diagnostics;
         // A forced CPU or GPU choice is measured and cached on its own, so the automatic result stays valid.
@@ -97,6 +101,10 @@ internal static class Acceleration
                 using var translator=new WhisperTranslation(model,new(){CpuThreads=threads},backend);
                 translator.Translate(audio);timer.Start();var words=translator.Translate(audio);timer.Stop();
                 if(!string.Join(" ",words.Select(x=>x.Text)).Contains("Monday",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Synthetic translation verification failed.");
+            }else if(Models.IsCohere(Models.IdFor(model))){
+                using var transcriber=new CohereTranscription(model,new(){CpuThreads=threads},backend=="vulkan");if(backend=="vulkan")Console.Error.WriteLine("backend=Vulkan"); // the host ends when the GPU does not start
+                transcriber.Transcribe(audio);timer.Start();var chunks=transcriber.Transcribe(audio);timer.Stop();
+                if(!string.Join(" ",chunks.Select(x=>x.Text)).Contains("Monday",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Synthetic recognition verification failed.");
             }else{
                 NativeRuntime.Configure();using var recognizer=new Recognizer(model,threads);
                 string Recognize(){

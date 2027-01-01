@@ -168,8 +168,7 @@ internal sealed class VoiceProfiles
     // in acmStreamPrepareHeader (seen in the release check of the extracted package), which no catch can stop and which ended the program.
     internal static float[]? Decode(string mp3)=>Task.Run(()=>{
         try{
-            NAudio.MediaFoundation.MediaFoundationApi.Startup();
-            using var reader=new NAudio.Wave.MediaFoundationReader(mp3);NAudio.Wave.ISampleProvider samples=new NAudio.Wave.SampleProviders.Pcm16BitToSampleProvider(reader);if(samples.WaveFormat.Channels>1)samples=new NAudio.Wave.SampleProviders.StereoToMonoSampleProvider(samples);
+            using var reader=Mp3.Open(mp3);NAudio.Wave.ISampleProvider samples=new NAudio.Wave.SampleProviders.Pcm16BitToSampleProvider(reader);if(samples.WaveFormat.Channels>1)samples=new NAudio.Wave.SampleProviders.StereoToMonoSampleProvider(samples);
             var resampled=new NAudio.Wave.SampleProviders.WdlResamplingSampleProvider(samples,16000);var all=new List<float>();var buffer=new float[16000];int n;while((n=resampled.Read(buffer.AsSpan()))>0)all.AddRange(buffer.AsSpan(0,n).ToArray());
             return all.Count>=16000?all.ToArray():null;
         }catch(Exception fault){Faults.Note("reading a voice sample",fault);return null;}

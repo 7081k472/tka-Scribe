@@ -34,8 +34,8 @@ internal sealed class MeetingSearchWindow : Window
     internal MeetingSearchWindow(string folder,string theme){
         search=new(folder);Title="Search All Meetings · tka-Scribe";Width=860;Height=600;MinWidth=560;MinHeight=360;WindowStartupLocation=WindowStartupLocation.CenterOwner;
         Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse(MainWindow.Styles));AppTheme.Apply(this,theme);
-        var root=new DockPanel{Margin=new Thickness(16)};AppTheme.Bind(root,Panel.BackgroundProperty,"Bg");Content=Page=root;
-        var heading=title=new TextBlock{Text="Search All Meetings",FontSize=20,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,8)};AppTheme.Bind(heading,TextBlock.ForegroundProperty,"Ink");DockPanel.SetDock(heading,Dock.Top);root.Children.Add(heading);
+        var root=new DockPanel{Margin=new Thickness(16)};AppTheme.Bind(root,Panel.BackgroundProperty,"Bg");Content=root;
+        var heading=new TextBlock{Text="Search All Meetings",FontSize=20,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,8)};AppTheme.Bind(heading,TextBlock.ForegroundProperty,"Ink");DockPanel.SetDock(heading,Dock.Top);root.Children.Add(heading);
         var field=new Grid();field.Children.Add(query);AppTheme.Bind(hint,TextBlock.ForegroundProperty,"Muted");field.Children.Add(hint);DockPanel.SetDock(field,Dock.Top);root.Children.Add(field);AutomationProperties.SetName(query,"Search all meetings");
         query.ToolTip="Several words must all occur in one text of a meeting. \"Words in quotation marks\" are searched exactly as they stand.";
         AppTheme.Bind(status,TextBlock.ForegroundProperty,"Muted");AutomationProperties.SetLiveSetting(status,AutomationLiveSetting.Polite);DockPanel.SetDock(status,Dock.Top);root.Children.Add(status);
@@ -48,11 +48,8 @@ internal sealed class MeetingSearchWindow : Window
         PreviewKeyDown+=(_,e)=>{if(e.Key==Key.Escape){e.Handled=true;Close();}else if(e.Key==Key.F&&Keyboard.Modifiers==ModifierKeys.Control){e.Handled=true;query.Focus();query.SelectAll();}};
         list.SelectionChanged+=(_,_)=>ShowMeeting();list.MouseDoubleClick+=(_,_)=>OpenText();
         openText.Click+=(_,_)=>OpenText();openFolder.Click+=(_,_)=>{if(Selected is {} m)TryOpen(m.Folder);};
-        root.Loaded+=async(_,_)=>await Run();Closed+=(_,_)=>{pause.Stop();running?.Cancel();};
+        Loaded+=async(_,_)=>await Run();Closed+=(_,_)=>{pause.Stop();running?.Cancel();};
     }
-    // The window layout "Sheet" shows the content on its page: without the heading and the margins of the window.
-    internal DockPanel Page {get;private set;}=null!;TextBlock title=null!;
-    internal void Embed(){Content=null;Page.Margin=new Thickness(0);AppTheme.Bind(Page,Panel.BackgroundProperty,"Clear");title.Visibility=Visibility.Collapsed;}
     FlowDocument NewPage(){var page=new FlowDocument{PagePadding=new Thickness(0),FontFamily=AppTheme.UiFont,FontSize=14};page.SetResourceReference(FlowDocument.ForegroundProperty,"Ink");return page;}
     MeetingSearch.Meeting? Selected=>(list.SelectedItem as ListBoxItem)?.Tag as MeetingSearch.Meeting;
     internal IReadOnlyList<MeetingSearch.Meeting> Results=>list.Items.OfType<ListBoxItem>().Select(i=>(MeetingSearch.Meeting)i.Tag).ToArray();
@@ -104,5 +101,5 @@ internal sealed class MeetingSearchWindow : Window
         if(at<text.Length)line.Inlines.Add(new Run(text[at..]));return line;
     }
     void OpenText(){if(Selected?.Texts.FirstOrDefault() is {} text)TryOpen(text.Path);}
-    void TryOpen(string path){try{Open(path);}catch(Exception ex){NoticeWindow.Show(GetWindow(Page)??this,ex.Message,"Search all meetings");}}
+    void TryOpen(string path){try{Open(path);}catch(Exception ex){NoticeWindow.Show(this,ex.Message,"Search all meetings");}}
 }

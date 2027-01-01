@@ -243,7 +243,7 @@ internal sealed class SessionFiles
         var buffer=new byte[1<<20];while(length>0){int read=source.Read(buffer,0,(int)Math.Min(buffer.Length,length));if(read==0)break;target.Write(buffer,0,read);length-=read;}
     }
     static void CommitAudio(string partial,string destination){if(new FileInfo(partial).Length==0)throw new IOException("Empty MP3 file");using(var stream=new FileStream(partial,FileMode.Open,FileAccess.ReadWrite,FileShare.Read))stream.Flush(true);File.Move(partial,destination,true);}
-    internal static Task EncodeMp3(string wave,string target)=>Task.Run(()=>{NAudio.MediaFoundation.MediaFoundationApi.Startup();using var input=new WaveFileReader(wave);using var resample=new MediaFoundationResampler(input,new WaveFormat(48000,16,2));MediaFoundationEncoder.EncodeToMp3(resample,target,128000);});
+    internal static Task EncodeMp3(string wave,string target)=>Task.Run(()=>Mp3.Encode(wave,target,48000,2,128000));
     // Short legacy CLI tests supply un-timed text; live UI supplies paragraphs.
     public void Text(string text){if(!settings.SaveText||Folder.Length==0)return;/* legacy CLI path: TextPath of part 1 */try{var p=GetPart(0);lock(p.Gate){if(p.CachedText==text)return;AtomicText(TextPath,text);p.CachedText=text;}}catch(Exception ex){Error("Could not save text: "+ex.Message);}}
     // 0.14.0.7: the window hands its texts over and never waits for the drive (a network folder, OneDrive, a part being copied); they are

@@ -59,7 +59,7 @@ internal static class ScreenVideo
         arguments.AddRange(["-filter_complex",graph.ToString(),"-map","[out]","-fps_mode","vfr","-c:v","libx265","-preset","fast","-crf",crf.ToString(CultureInfo.InvariantCulture),"-pix_fmt","yuv420p","-tag:v","hvc1","-x265-params","log-level=error:pools="+Math.Max(1,threads)+":frame-threads=1","-threads",Math.Max(1,threads).ToString(CultureInfo.InvariantCulture),"-movflags","+faststart","-f","mp4",output+".partial"]);
         return new VideoPlan(output,lists.ToArray(),arguments.ToArray(),width,height,slots.Count,own.Count);
     }
-    static ProcessJob? BindToLifetime(Process process){try{return new ProcessJob(process);}catch{return null;}}
+    internal static ProcessJob? BindToLifetime(Process process){try{return new ProcessJob(process);}catch{return null;}}
     // Encodes one part. Returns the finished video path or null (reason via status). Never touches the screenshots.
     internal static async Task<string?> Encode(VideoPlan plan,string encoder,Action<string> status,CancellationToken token){
         string partial=plan.Output+".partial";

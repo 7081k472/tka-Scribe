@@ -1,3 +1,20 @@
+v0.15.7.0 2027-01-01 07:59 CET
+
+- Neu: Anleitung neu aufgebaut: eine Seite je Thema, links Inhalt und Suche (Strg+F), Schritt für Schritt mit Bildern, seltene Fälle zum Aufklappen
+- Neu: „Auto“ misst CPU und Grafikkarte einmal je Modell auf diesem PC, jetzt auch für Zusammenfassung, Scribe Helper, Übersetzung, Qwen3-ASR und Cohere
+- Neu: Zusammenfassungs- und Übersetzungsmodelle nutzen so viel Grafikspeicher, wie frei ist; der Rest bleibt auf der CPU
+- Neu: MP3-Dateien auch auf Windows ohne eigenen MP3-Encoder (Windows N)
+- Neu: Klare Meldung, wenn der Prozessor das gewählte Transkriptionsmodell nicht ausführen kann
+- Geändert: Scribe Helper antwortet in der Sprache der Frage
+- Geändert: Scribe Helper reagiert auf Fragen zu anderen Themen mit Witz und Sarkasmus
+- Geändert: Lange Besprechungen: Neuer Text erscheint nach Stunden so schnell wie am Anfang
+- Geändert: Computerton: Das Satzende erscheint sofort, wenn der Ton endet
+- Geändert: Der Speicherplatz wird schon geprüft, während die Modelle laden
+- Geändert: Nur noch ein Fensteraufbau: „Blatt“ und die Einstellung dazu sind entfernt, der Aufbau mit Karten bleibt
+- Geändert: Die Schaltfläche „AC“ in den Transkript-Werkzeugen heißt jetzt „Clear All“
+- Behoben: Scribe Helper wiederholt als Antwort nicht mehr die Frage oder denselben Satz
+
+
 v0.15.6.0 2026-12-31 12:00 CET
 
 - Neu: Fensteraufbau in den Einstellungen wählbar: Mosaik mit Karten (Standard) oder Blatt mit Seitenleiste und einer Seite; Modelle, Last und Status stehen unter der Seite

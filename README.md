@@ -38,7 +38,7 @@ A scribe is a person who writes for others: in earlier times scribes copied text
 | **Glossary** | Your own names and terms: dictations, meetings and files spell them your way. One switch turns it off. |
 | **Models** | Parakeet, Nemotron, Whisper, Qwen3-ASR, Cohere Transcribe 2 and 2 Nano, TinyASR (74 languages in small packages, only the chosen ones are downloaded) for speech; Qwen3.5/3.6 and Ternary Bonsai for summaries and prompts. All run locally; the app chooses between CPU and graphics card (Vulkan) by itself. |
 
-The interface, the manual and the built-in help assistant (*Scribe Helper*) are available in English and German. It starts in the **Simple** view (transcribe and translate, nothing else); the **Extended** view adds everything else (see [below](#the-extended-view)). Colour schemes A · Orange/Blue, B · Black/Grey and C · Teal/Amber, each light, dark or following Windows. Two window layouts: **Mosaic** with cards, or **Sheet** with a sidebar and one page.
+The interface, the manual and the built-in help assistant (*Scribe Helper*) are available in English and German. It starts in the **Simple** view (transcribe and translate, nothing else); the **Extended** view adds everything else (see [below](#the-extended-view)). Colour schemes A · Orange/Blue, B · Black/Grey and C · Teal/Amber, each light, dark or following Windows.
 
 ## The Extended view
 
@@ -65,7 +65,6 @@ Click **Extended** at the top right when you need more than the transcript. The 
 </tr>
 </table>
 
-<p align="center"><img src="Source/src/assets/manual/images/main-sheet-light.png" width="760" alt="The window layout Sheet: sidebar on the left, one page beside it"><br><sub>The window layout <b>Sheet</b>: a sidebar and one page (Settings › General › Window layout)</sub></p>
 
 ## Getting started
 

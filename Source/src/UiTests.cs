@@ -9,6 +9,7 @@ internal static class UiTests
 {
     static readonly (string Name,Func<MainWindow,Task> Check)[] All=[
         ("window",w=>w.CheckScrolling()),
+        ("long-transcript",w=>w.CheckLongTranscript()),
         ("translation",w=>w.CheckTranslation()),
         ("topic",w=>w.CheckTopicAfterStop()),
         ("stop",w=>w.CheckAudioFirstOnStop()),
@@ -20,7 +21,7 @@ internal static class UiTests
         ("update",UpdateTests.CheckUi),
         ("search",MeetingSearchTests.CheckUi),
         ("design-rules",DesignUiTests.Check),
-        ("layout",WindowLayoutTests.Check),
+        ("layout",LayoutTests.Check),
         ("design",PrecisionUiTests.Check)];
     static readonly TimeSpan Limit=TimeSpan.FromMinutes(4);
     internal static int Run(string[] names){

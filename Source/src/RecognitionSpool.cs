@@ -27,15 +27,15 @@ internal sealed class RecognitionSpool : IFrameQueue
         if(frame.Samples.Length>16000)throw new InvalidDataException("Audio frame exceeds spool capacity");
         lock(sync){
             ObjectDisposedException.ThrowIf(disposed,this);file.Position=write;
-            writer.Write(frame.Stream);writer.Write(frame.Sequence);writer.Write(frame.StartNs);writer.Write(frame.Reset);writer.Write(frame.Finish);writer.Write(frame.GapStartNs.HasValue);if(frame.GapStartNs.HasValue)writer.Write(frame.GapStartNs.Value);
+            writer.Write(frame.Stream);writer.Write(frame.Sequence);writer.Write(frame.StartNs);writer.Write(frame.Reset);writer.Write(frame.Finish);writer.Write(frame.Pause);writer.Write(frame.GapStartNs.HasValue);if(frame.GapStartNs.HasValue)writer.Write(frame.GapStartNs.Value);
             writer.Write(frame.Samples.Length);writer.Write(System.Runtime.InteropServices.MemoryMarshal.AsBytes(frame.Samples.AsSpan()));writer.Flush();write=file.Position;samples=checked(samples+frame.Samples.Length);return null;
         }
     }
     public bool TryDequeue(out Frame? frame){
         lock(sync){
             if(read>=write){frame=null;return false;}file.Position=read;
-            int stream=reader.ReadInt32();long sequence=reader.ReadInt64(),start=reader.ReadInt64();bool reset=reader.ReadBoolean(),finish=reader.ReadBoolean();long? gap=reader.ReadBoolean()?reader.ReadInt64():null;int count=reader.ReadInt32();
-            if(count<0||count>16000)throw new InvalidDataException("Invalid recognition spool frame");var audio=new float[count];file.ReadExactly(System.Runtime.InteropServices.MemoryMarshal.AsBytes(audio.AsSpan()));frame=new(stream,sequence,start,audio,reset,finish,gap);read=file.Position;samples-=count;
+            int stream=reader.ReadInt32();long sequence=reader.ReadInt64(),start=reader.ReadInt64();bool reset=reader.ReadBoolean(),finish=reader.ReadBoolean(),pause=reader.ReadBoolean();long? gap=reader.ReadBoolean()?reader.ReadInt64():null;int count=reader.ReadInt32();
+            if(count<0||count>16000)throw new InvalidDataException("Invalid recognition spool frame");var audio=new float[count];file.ReadExactly(System.Runtime.InteropServices.MemoryMarshal.AsBytes(audio.AsSpan()));frame=new(stream,sequence,start,audio,reset,finish,gap,pause);read=file.Position;samples-=count;
             if(read==write){file.SetLength(0);read=write=0;}return true;
         }
     }

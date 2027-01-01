@@ -42,7 +42,7 @@ internal static class DesignTests
         Spacings();
         Check(AppTheme.DefaultScheme=="classic"&&new AppSettings().ColorScheme=="classic","Orange/Blue stays the default colour scheme (user decision 2026-12-31)");
         Check(AppTheme.Schemes.SequenceEqual(["classic","ink","quiet"])&&AppTheme.SchemeName("classic")=="A · Orange / Blue"&&AppTheme.SchemeName("ink")=="B · Black / Grey"&&AppTheme.SchemeName("quiet")=="C · Teal / Amber","Design spec 1.10.0, 2.1: three schemes in the order of the spec, internal names unchanged");
-        Changelogs();FirstStart();WindowLayoutTests.Unit();
+        Changelogs();FirstStart();LayoutTests.Unit();
         // 0.12.9.16 (user request 2026-12-07): the EXE shows A (blue/orange) as its icon and carries B as a second, selectable icon; the tray follows the scheme.
         Check(TrayController.TrayIconFile("classic")=="tka-Scribe-classic.ico"&&TrayController.TrayIconFile("quiet")=="tka-Scribe.ico"&&TrayController.TrayIconFile("ink",true)=="tka-Scribe-ink-dark.ico"&&TrayController.TrayIconFile("ink",false)=="tka-Scribe-ink.ico","0.12.9.16: the tray icon follows the colour scheme, ink also the taskbar");
         if(Environment.ProcessPath is {} exe&&Path.GetFileName(exe)=="tka-Scribe.exe"){

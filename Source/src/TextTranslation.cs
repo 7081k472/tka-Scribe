@@ -122,7 +122,7 @@ internal sealed class TranslateGemmaService : ITranslator
     readonly Process process;ProcessJob? job;readonly HttpClient http;readonly TranslateGemmaClient client;readonly Task stdout,stderr;bool disposed;
     // GPU (Vulkan runtime) or CPU as chosen in Settings; an automatic GPU start that fails is repeated on the CPU.
     internal static TranslateGemmaService Start(TranslationOptions options,Action<string>? status=null){
-        var plan=Compute.Llama(options.Backend);
+        var plan=LlamaAcceleration.Select(options.Backend,ModelStore.PathOf(ModelStore.TranslationOf(options.Model).Files[0]),LlamaWork.Translation,Math.Clamp(options.CpuThreads,1,8),status,CancellationToken.None).GetAwaiter().GetResult();
         try{return new(options,plan,status);}
         catch(Exception) when(Compute.CanFallBack(options.Backend,plan)){status?.Invoke("GPU did not start · translating on the CPU");return new(options,Compute.CpuPlan,status);}
     }
@@ -144,7 +144,7 @@ internal sealed class TranslateGemmaService : ITranslator
         // Relative path: a Unicode portable root never enters the native argv.
         // --cache-ram 0 (0.15.3.1): the server kept a copy of every former request, up to 8 GB, and never used one (measured 2026-12-24: 2.07 -> 2.94 GB
         // after 18 paragraphs, without it 2.07 GB at the same speed).
-        foreach(string arg in new[]{"-m",Path.GetRelativePath(info.WorkingDirectory,model),"--host","127.0.0.1","--port",port.ToString(CultureInfo.InvariantCulture),"-c","4096","-t",threads.ToString(CultureInfo.InvariantCulture),"-tb",threads.ToString(CultureInfo.InvariantCulture),"-np","1","-ngl",plan.GpuLayers.ToString(CultureInfo.InvariantCulture),"--no-webui","--no-slots","--cache-ram","0","--no-jinja"})info.ArgumentList.Add(arg);
+        foreach(string arg in new[]{"-m",Path.GetRelativePath(info.WorkingDirectory,model),"--host","127.0.0.1","--port",port.ToString(CultureInfo.InvariantCulture),"-c","4096","-t",threads.ToString(CultureInfo.InvariantCulture),"-tb",threads.ToString(CultureInfo.InvariantCulture),"-np","1","--no-webui","--no-slots","--cache-ram","0","--no-jinja"})info.ArgumentList.Add(arg);plan.Apply(info);
         string? memory=MemoryCheck.Warning(package.Title.Split(" · ")[0],MemoryCheck.Need([model],4096));if(memory!=null)Diagnostics.Mark("memory_tight","translation");
         status?.Invoke("Loading "+package.Title+" locally …"+(memory!=null?" · "+memory:""));
         process=Process.Start(info)??throw new IOException("Could not start the local translation runtime.");ProcessProbe.Track("translation",process);Diagnostics.Mark("translation_server_start",plan.Label);

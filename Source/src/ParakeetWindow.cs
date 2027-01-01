@@ -15,7 +15,7 @@ internal sealed class ParakeetWindow
     static string Letters(string text)=>string.Concat(text.Where(char.IsLetterOrDigit)).ToLowerInvariant();
     static bool Same((double Start,double End,string Text) a,(double Start,double End,string Text) b)=>Letters(a.Text) is {Length:>0} t&&t==Letters(b.Text);
     public ParakeetWindow(Guid session,int stream,double originMs,ParakeetOptions options,Func<float[],List<(double Start,double End,string Text)>> recognize,Action<TranscriptEvent> emit,long firstSegment=0){this.session=session;this.stream=stream;this.originMs=originMs;window=options.WindowSeconds*16000;left=options.LeftContextSeconds*16000;right=(int)(options.RightContextSeconds*16000);this.recognize=recognize;this.emit=emit;segment=firstSegment;}
-    public long NextSegment=>segment;
+    public long NextSegment=>segment;public bool Finished=>finished;
     public void Push(float[] samples){if(finished)throw new InvalidOperationException("Window already finished.");buffer.AddRange(samples);Drain(false);}
     public void Finish(){if(finished)return;Drain(true);finished=true;}
     void Drain(bool final){

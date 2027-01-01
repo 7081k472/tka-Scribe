@@ -108,7 +108,7 @@ internal static class Localization
     static string[] Sentences(Dictionary<string,string> map)=>map.Keys.Where(k=>k.Length>20&&k.EndsWith('.')&&!k.Contains('\n')).OrderByDescending(k=>k.Length).ToArray();
     // Numbers, sizes, times, shortcuts, model names: the same in both languages.
     static bool Neutral(string part)=>Regex.IsMatch(part,@"^[\d\s.,:%×x/+\-–()≈~<>=°]*(ms|s|GB|MB|KB|px|dB|Hz|kHz|%|×)?[\d\s.,:%×x/+\-–()≈~]*$")||KeepAsIs.Contains(part.Trim());
-    internal static readonly HashSet<string> KeepAsIs=new(StringComparer.Ordinal){"tka-Scribe","TinyASR","Parakeet","Whisper","Cohere","Vulkan","CUDA","CPU","GPU","SSD","RAM","NPU","MP3","MP4","JPEG","PNG","OCR","AC","OK","Ctrl","Alt","Shift","Win"};
+    internal static readonly HashSet<string> KeepAsIs=new(StringComparer.Ordinal){"tka-Scribe","TinyASR","Parakeet","Whisper","Cohere","Vulkan","CUDA","CPU","GPU","SSD","RAM","NPU","MP3","MP4","JPEG","PNG","OCR","OK","Ctrl","Alt","Shift","Win"};
 
     // Installed once: every TextBlock and window is translated when it gets its size (before it is drawn) and whenever its text changes.
     // 0.15.2.2 (user report 2026-12-23: "Start recording" in the German program): this used Loaded until then, but WPF raises Loaded only in

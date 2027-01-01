@@ -85,7 +85,7 @@ internal sealed class HelpPanel : Border
     }
     internal void PreviewConversation(string question,string answer){Bubble(question,true);Bubble(answer,false);var notes=HelpNotes.Find(question);if(notes.Count>0){SettingButton(new HelpAnswer("",notes,true).Setting);NoteButton(notes[0]);state.Text="From the help notes: "+string.Join(" · ",notes.Select(n=>n.Title));}}
     internal void Send(){
-        string text=question.Text.Trim();if(text.Length==0||running!=null)return;question.Text="";Bubble(text,true);var answer=Bubble("…",false);
+        string text=question.Text.Trim();if(text.Length==0||running!=null)return;question.Text="";Localization.Keep(Bubble(text,true));var answer=Localization.Keep(Bubble("…",false));
         var cancel=running=new CancellationTokenSource();ask.Content="Stop";state.Text="Thinking …";Current=Answer(text,answer,cancel);
     }
     async Task Answer(string text,TextBlock answer,CancellationTokenSource cancel){
@@ -93,10 +93,10 @@ internal sealed class HelpPanel : Border
             var result=await assistant.Ask(text,earlier,value=>Dispatcher.InvokeAsync(()=>{if(running==cancel){answer.Text=value;state.Text="Writing …";scroller.ScrollToEnd();}}),message=>Dispatcher.InvokeAsync(()=>{if(running==cancel)state.Text=message;}),cancel.Token);
             if(running!=cancel)return; // the conversation was closed meanwhile
             answer.Text=result.Text;LastAnswer=result.Text;LastNotes=result.Notes;earlier.Add((text,result.Text));
-            state.Text=result.Notes.Count>0?"From the help notes: "+string.Join(" · ",result.Notes.Take(3).Select(n=>n.Title))+(result.FromModel?"":" · shown as written"):"Not a question about tka-Scribe";
+            state.Text=result.Notes.Count>0?"From the help notes: "+string.Join(" · ",result.Notes.Take(3).Select(n=>n.Title))+(result.FromModel?"":" · shown as written"):result.OffTopic?"Not a question about tka-Scribe · not meant seriously":"";
             SettingButton(result.Setting);
             if(result.FromModel&&result.Notes.Count>0)NoteButton(result.Notes[0]);
-        }catch(OperationCanceledException){if(running==cancel){answer.Text=answer.Text=="…"?"Stopped.":answer.Text+" …";state.Text="Stopped";}}
+        }catch(OperationCanceledException){if(running==cancel){answer.Text=answer.Text=="…"?Localization.T("Stopped."):answer.Text+" …";state.Text="Stopped";}}
         catch(Exception ex){if(running==cancel){var notes=HelpNotes.Find(text);answer.Text=HelpNotes.Plain(notes,text,assistant.Settings);SettingButton(new HelpAnswer("",notes,false).Setting);LastAnswer=answer.Text;LastNotes=notes;state.Text="The summary model did not answer ("+ex.Message+") · shown the matching help note";}}
         finally{if(running==cancel){running=null;ask.Content="Ask";scroller.ScrollToEnd();if(IsVisible)question.Focus();}cancel.Dispose();}
     }

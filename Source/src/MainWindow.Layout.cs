@@ -5,7 +5,7 @@ using System.Windows.Controls.Primitives;
 namespace TkaScribe;
 // Main window layout 0.12 (user decision 2026-12-02): the header holds only the logo, the name, the view switch and the global actions; the
 // models are chips in a status bar at the bottom (transcription, summary in the extended view, translation), each opening the same model
-// list; Clear all is the small "AC" button in the transcript tools (0.12.3).
+// list; the button "Clear All" is in the transcript tools (0.12.3).
 internal sealed partial class MainWindow
 {
     // 0.12.2 (user decision 2026-12-02): the summary model appears once, as the chip at the foot of the summary column, level with the
@@ -86,12 +86,12 @@ internal sealed partial class MainWindow
     internal Border? LoadGroup=>loadGroup;
     // Opens the Windows Task Manager (replaceable in tests).
     internal Action OpenTaskManager=()=>{try{System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("taskmgr.exe"){UseShellExecute=true});}catch(Exception){}};
-    // 0.12.3 (user request 2026-12-02): Clear all is visible again in the transcript tools, as a small "AC" button like on a calculator
+    // 0.12.3 (user request 2026-12-02): Clear all is visible again in the transcript tools, since 0.15.6.2 (user request 2026-12-31) with its name instead of "AC"
     // (the ⋯ menu that only held it is gone). Saved recordings are kept; a running recording is stopped and saved first.
     Button ClearButton(){
-        clearAll.SetResourceReference(StyleProperty,"IconButton");clearAll.Content=new TextBlock{Text="AC",FontSize=14,FontWeight=FontWeights.SemiBold,VerticalAlignment=VerticalAlignment.Center};
-        clearAll.Padding=new Thickness(6,2,6,2);clearAll.MinWidth=30;clearAll.Margin=new Thickness(0);clearAll.ToolTip="AC · Clear all · start a new meeting\nStops and saves a running recording, then clears transcript, translation and summary. Saved recordings are kept.";
-        AutomationProperties.SetName(clearAll,"AC · Clear all · start a new meeting");return clearAll;
+        clearAll.SetResourceReference(StyleProperty,"IconButton");clearAll.Content=new TextBlock{Text="Clear All",FontSize=14,FontWeight=FontWeights.SemiBold,VerticalAlignment=VerticalAlignment.Center};
+        clearAll.Padding=new Thickness(6,2,6,2);clearAll.MinWidth=30;clearAll.Margin=new Thickness(0);clearAll.ToolTip="Clear all · start a new meeting\nStops and saves a running recording, then clears transcript, translation and summary. Saved recordings are kept.";
+        AutomationProperties.SetName(clearAll,"Clear all · start a new meeting");return clearAll;
     }
 }
 

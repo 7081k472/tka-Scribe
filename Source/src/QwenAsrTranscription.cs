@@ -37,7 +37,8 @@ internal sealed class QwenAsrTranscription : IDisposable
     readonly Process process;ProcessJob? job;readonly HttpClient http;readonly QwenAsrClient client;readonly Task stdout,stderr;readonly WhisperVad? vad;
     // GPU (Vulkan runtime) or CPU, as chosen in Settings; an automatic GPU start that fails is repeated on the CPU.
     internal static QwenAsrTranscription Create(string model,WhisperOptions options,string? backend){
-        var plan=Compute.Llama(backend);
+        // measured by Acceleration.Select before the recognizer starts
+        var plan=LlamaAcceleration.Plan(backend,model,LlamaWork.Speech,options.CpuThreads>0?options.CpuThreads:4);
         try{return new(model,options,plan);}
         catch(Exception) when(Compute.CanFallBack(backend,plan)){return new(model,options,Compute.CpuPlan);}
     }
@@ -52,7 +53,7 @@ internal sealed class QwenAsrTranscription : IDisposable
         info.Environment["LLAMA_API_KEY"]=key;
         int threads=options.CpuThreads>0?options.CpuThreads:4;
         // Relative paths keep Unicode portable roots out of the native argv.
-        foreach(string arg in new[]{"-m",Path.GetRelativePath(info.WorkingDirectory,model),"--mmproj",Path.GetRelativePath(info.WorkingDirectory,projector),"--host","127.0.0.1","--port",port.ToString(CultureInfo.InvariantCulture),"-c","4096","-t",threads.ToString(CultureInfo.InvariantCulture),"-tb",threads.ToString(CultureInfo.InvariantCulture),"-np","1","-ngl",plan.GpuLayers.ToString(CultureInfo.InvariantCulture),"--no-webui","--no-slots","--log-disable"})info.ArgumentList.Add(arg);
+        foreach(string arg in new[]{"-m",Path.GetRelativePath(info.WorkingDirectory,model),"--mmproj",Path.GetRelativePath(info.WorkingDirectory,projector),"--host","127.0.0.1","--port",port.ToString(CultureInfo.InvariantCulture),"-c","4096","-t",threads.ToString(CultureInfo.InvariantCulture),"-tb",threads.ToString(CultureInfo.InvariantCulture),"-np","1","--no-webui","--no-slots","--log-disable"})info.ArgumentList.Add(arg);plan.Apply(info);
         process=Process.Start(info)??throw new IOException("Could not start the local Qwen3-ASR runtime.");
         stdout=Task.Run(async()=>{while(await process.StandardOutput.ReadLineAsync()!=null){}});stderr=Task.Run(async()=>{while(await process.StandardError.ReadLineAsync()!=null){}});
         http=LocalHttp.Create($"http://127.0.0.1:{port}/",TimeSpan.FromMinutes(15));

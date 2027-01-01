@@ -74,6 +74,12 @@ internal sealed class Capture : IDisposable
     internal bool UsePrepared;
     // Emits the audio that waits for a full frame (the tail) without closing the device: the dictation keeps an open microphone running.
     internal Task Flush(){var done=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);if(!TryQueue(new([],0,0,0,0,0,-1,WaveFormat.CreateIeeeFloatWaveFormat(16000,1),false){Flushed=done}))done.TrySetResult();return done.Task;}
+    // 0.15.6.1: Windows delivers no computer audio while nothing plays. The last words of a sentence then waited for the next sound, in one case
+    // for twenty minutes. After this time without a packet the waiting audio goes on and the recognizer finishes the sentence. Longer than the
+    // one second from which PacketClock starts a new timeline anyway, so no sentence is divided that was not divided before.
+    internal const int SilenceMs=1200;
+    // Tests: a packet as the device would deliver it (16 kHz mono).
+    internal void PacketForTest(float[] samples,long position,long qpc100ns){var bytes=new byte[samples.Length*4];Buffer.BlockCopy(samples,0,bytes,0,bytes.Length);TryQueue(new(bytes,samples.Length,position,qpc100ns,0,qpc100ns*100,0,WaveFormat.CreateIeeeFloatWaveFormat(16000,1),false));}
     // Stopwatch time when the device was opened and started (0 until then); the dictation reports it ("device open").
     internal long StartedTicks;
     internal int QueuedPackets=>packets.Count;
@@ -81,8 +87,12 @@ internal sealed class Capture : IDisposable
         var finished=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);processor=finished.Task;
         processorThread=new Thread(()=>{try{Process();finished.TrySetResult();}catch(Exception ex){finished.TrySetException(ex);}}){IsBackground=true,Name=$"tka-Scribe capture processing {stream}",Priority=ThreadPriority.AboveNormal};
         void Process(){
-            PacketClock? clock=null;int epoch=-1;
-            foreach(var packet in packets.GetConsumingEnumerable()){
+            PacketClock? clock=null;int epoch=-1;bool settled=true;
+            while(true){
+                if(!packets.TryTake(out var packet,loopback&&!settled?SilenceMs:Timeout.Infinite)){
+                    if(packets.IsCompleted)break;settled=true;if(resampler==null)continue;
+                    Emit(true);send(new(stream,sequence++,start+(long)(total/16000.0*1e9),[],Pause:true));diagnostics?.Invoke(new{kind="capture_pause",stream,endNs=start+(long)(total/16000.0*1e9)});continue;
+                }
                 if(packet.Flushed!=null){if(resampler!=null)Emit(true);packet.Flushed.TrySetResult();continue;}
                 bool reopened=epoch!=-1&&epoch!=packet.Epoch;
                 if(epoch!=packet.Epoch){clock=new(packet.Format.SampleRate);epoch=packet.Epoch;}
@@ -94,7 +104,7 @@ internal sealed class Capture : IDisposable
                     diagnostics?.Invoke(new{kind="capture_reset",stream,epoch,reopened,dropped=packet.Dropped,startNs=start,gapStartNs=gapStart,clockReset=stamp.Reset,discontinuityFlag=(packet.Flags&AudioClientBufferFlags.DataDiscontinuity)!=0,gapMs=(start-gapStart)/1e6});
                 }
                 else if(stamp.MissingFrames>0)pending.AddRange(resampler.Push(new float[checked((int)stamp.MissingFrames)]));
-                var samples=resampler.Push(Decode(packet.Bytes,packet.Bytes.Length,packet.Format));if(samples.Length>0)meter?.Invoke(stream,Spectrum.Measure(samples));pending.AddRange(samples);Emit(false);
+                var samples=resampler.Push(Decode(packet.Bytes,packet.Bytes.Length,packet.Format));if(samples.Length>0)meter?.Invoke(stream,Spectrum.Measure(samples));pending.AddRange(samples);Emit(false);settled=false;
             }
             if(resampler!=null)FlushPending();
         }
